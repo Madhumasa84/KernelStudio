@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>KernelStudio: turn your cloud notebook into an AI-powered development machine</title>
-<meta name="description" content="An open-source IDE inside a notebook cell: Linux terminal, code editor, Git and coding agents such as Claude Code and Codex CLI. Rust runtime, no browser extension, no extra server.">
+<meta name="description" content="An open-source IDE inside a notebook cell: Linux terminal, code editor, Git and coding agents. Rust runtime, no browser extension, no extra server.">
 <style>
   :root {
     --bg: #ffffff; --fg: #1d2330; --muted: #5a6475; --line: #e3e6ec; --card: #f6f7f9;
@@ -50,7 +50,7 @@
 <main class="wrap">
   <header>
     <h1>Turn your cloud notebook into an AI-powered development machine.</h1>
-    <p class="lead">KernelStudio is an open-source IDE that runs inside a notebook cell: a real Linux terminal, a code editor, Git, and coding agents such as Claude Code and Codex CLI, all on the notebook's own machine. No browser extension, no local IDE, no extra server.</p>
+    <p class="lead">KernelStudio is an open-source IDE that runs inside a notebook cell: a real Linux terminal, a code editor, Git, and coding agents, all on the notebook's own machine. No browser extension, no local IDE, no extra server.</p>
     <pre><code>%pip install kernelstudio
 import kernelstudio
 kernelstudio.launch()</code></pre>
@@ -73,7 +73,7 @@ kernelstudio.launch()</code></pre>
     <div class="grid">
       <div class="card"><h3>Terminal</h3><p>Real PTYs with multiple and split terminals, search, and reconnect. Flow control keeps a flooding program from freezing the page.</p></div>
       <div class="card"><h3>Editor</h3><p>CodeMirror 6 with tabs, diffs and run-file. Files changed by an agent produce a conflict, never a silent overwrite.</p></div>
-      <div class="card"><h3>Coding agents</h3><p>Claude Code, Codex CLI, Gemini CLI, OpenCode, Aider or your own CLI, each running natively in its own terminal, optionally on its own Git worktree.</p></div>
+      <div class="card"><h3>Coding agents</h3><p>Run a coding agent or your own CLI in a terminal. Give each session a separate Git worktree if needed.</p></div>
       <div class="card"><h3>Git</h3><p>Status, diffs, staging, commits, branches and worktrees. Pushes run visibly after you confirm, and never automatically.</p></div>
       <div class="card"><h3>Resources</h3><p>CPU, memory and GPU as your container really has them (cgroups), plus every process KernelStudio started.</p></div>
       <div class="card"><h3>Experiments</h3><p><code>Experiment("name").log({...})</code> from any script, stored locally in SQLite, with curves and comparisons.</p></div>
@@ -87,8 +87,8 @@ kernelstudio.launch()</code></pre>
     <h2 id="see">See it working</h2>
     <div class="two">
       <figure>
-        <img src="screenshots/jupyterlab/10b-claude-code.png" width="1068" height="761" loading="lazy" alt="Claude Code's first-run screen in a KernelStudio terminal, with the resource panel on the left and the coding agents panel on the right">
-        <figcaption>Claude Code in a KernelStudio terminal, with resources and the agent manager.</figcaption>
+        <img src="screenshots/jupyterlab/02-terminal.png" width="1068" height="761" loading="lazy" alt="An interactive Linux terminal inside KernelStudio">
+        <figcaption>A Linux terminal running in the notebook runtime.</figcaption>
       </figure>
       <figure>
         <img src="screenshots/jupyterlab/08-experiments.png" width="1068" height="761" loading="lazy" alt="Experiments view: a run of the demo experiment selected, with its accuracy and loss curves open in the editor area">
