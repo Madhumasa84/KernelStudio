@@ -7,7 +7,8 @@ tag, approve the PyPI deployment, and publish the draft GitHub release.
 
 Semantic versioning. Before 1.0, minor versions may change the Python API.
 The source of truth is `version` in `[workspace.package]` of `Cargo.toml`
-(`0.1.0-rc.1`). maturin turns it into the Python version (`0.1.0rc1`).
+(`0.1.0-rc.2` at the time of this checklist). Maturin turns it into the Python
+version (`0.1.0rc2`).
 `frontend/package.json` and the fallback in `python/kernelstudio/_version.py`
 must match. `python scripts/check_version.py` checks this, and CI runs it.
 
@@ -26,28 +27,28 @@ Bump it only for incompatible changes.
    No API token is stored anywhere.
 2. **GitHub environment.** Settings → Environments → `pypi`. Add required
    reviewers (maintainers). Optionally restrict deployments to `v*` tags.
-3. **Repository URLs.** Replace `OWNER` in `pyproject.toml`
-   (`[project.urls]`) with the real GitHub owner.
-4. **Private vulnerability reporting.** Settings → Code security, so the
+3. **Private vulnerability reporting.** Settings → Code security, so the
    process in SECURITY.md works.
 
 ## Checklist
 
 1. All of CI is green on `main`.
-2. Live validation for every platform the release advertises
-   (COMPATIBILITY.md): run the feasibility notebook in a real session,
-   attach the report and screenshots, and update the provider's
-   `validation` entry. A platform without evidence stays "not validated".
+2. Choose and document the supported platform modes. For Kaggle CPU, require
+   the interactive terminal checks and busy-cell typing check to pass. For
+   Colab CPU, validate the supported reduced mode; do not imply terminal or
+   agent support there. A platform without live evidence stays experimental.
 3. Re-run `e2e/jupyter.mjs` against the wheel built from the release
    commit, and commit the evidence JSON and screenshots.
 4. Run the benchmarks if runtime or frontend code changed, and update
    docs/PERFORMANCE.md.
 5. Update `CHANGELOG.md`, the version (all three places), and
    RELEASE_READINESS.md.
-6. Tag and push (maintainer):
+6. Tag and push (maintainer), using the version selected for this release:
    ```bash
-   git tag -s v0.1.0-rc.1 -m "KernelStudio 0.1.0-rc.1"
-   git push origin v0.1.0-rc.1
+   VERSION=<version-from-Cargo.toml>
+   TAG="v${VERSION}"
+   git tag -s "$TAG" -m "KernelStudio ${VERSION}"
+   git push origin "$TAG"
    ```
 7. The `Release` workflow:
    * runs the full CI (including the no-compiler install tests);
@@ -55,14 +56,37 @@ Bump it only for incompatible changes.
    * writes CycloneDX SBOMs and `SHA256SUMS`;
    * creates build-provenance attestations;
    * opens a **draft** GitHub release;
-   * then waits for approval of the `pypi` environment.
-8. Check the draft: download a wheel, then
+   * waits for the required `pypi` environment approval before running the
+     hosted-evidence check and PyPI upload.
+8. Download the exact x86_64 wheel from the draft and run the hosted quickstarts
+   in live Kaggle and Colab CPU sessions, following
+   [MANUAL_VALIDATION.md](../MANUAL_VALIDATION.md). The release gate requires:
+   * at least 100 widget round trips, p95 at most 500 ms and max at most 2,000 ms;
+   * Kaggle typing echo and fast typing without loss, plus input during a busy
+     cell before that cell finishes;
+   * Colab's reduced-mode checks, with its terminal remaining disabled by policy;
+   * two sanitized reports whose version and wheel SHA-256 match the exact
+     release assets. Do not include credentials, terminal contents with secrets,
+     or screenshots containing sign-in material.
+
+   Upload the reports to the draft under these exact names before approving
+   PyPI:
+   ```bash
+   gh release upload "$TAG" kernelstudio-quickstart-kaggle.json kernelstudio-quickstart-colab.json \
+     --repo Madhumasa84/KernelStudio
+   ```
+
+   The `pypi` job downloads the draft assets and fails closed unless both
+   reports meet the criteria, match the release wheel, and the PyPI artifact
+   is byte-for-byte the same wheel. If a report is absent or fails, do not
+   approve publishing; fix the issue, rebuild and validate a new version.
+9. Verify checksums and provenance:
    ```bash
    sha256sum -c SHA256SUMS --ignore-missing
-   gh attestation verify kernelstudio-*.whl --repo OWNER/kernelstudio
+   gh attestation verify kernelstudio-*.whl --repo Madhumasa84/KernelStudio
    ```
-   Install it in a clean notebook.
-9. Approve the `pypi` deployment, then publish the GitHub release.
+   Install it in a clean notebook. Only after the evidence gate and this review
+   pass, approve the `pypi` deployment, then publish the GitHub release.
 
 ## Yanking
 

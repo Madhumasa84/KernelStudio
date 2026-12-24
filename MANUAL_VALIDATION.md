@@ -1,30 +1,31 @@
 # Manual validation on Kaggle and Google Colab
 
-These steps check release candidate **0.1.0rc2** in a real Kaggle or Colab
-notebook and produce a report that the maintainers can use. You need no
-knowledge of the repository. Allow 30 to 45 minutes per platform. No GPU is
-used.
+These steps check the exact x86_64 wheel attached to a draft release in a real
+Kaggle or Colab notebook. They produce a report that the PyPI release gate
+checks. You need no knowledge of the repository. Allow 30 to 45 minutes per
+platform. No GPU is used.
 
 ## What you need
 
 | Item | Where |
 |---|---|
-| The wheel | `dist/kernelstudio-0.1.0rc2-py3-none-manylinux2014_x86_64.manylinux_2_17_x86_64.whl` |
-| Its SHA-256 | `f5bfb1334004c7713ac80f62e65de2b92b726fdc870986f0721ebfd54c5702d8` (also in `dist/SHA256SUMS`) |
+| The wheel | The x86_64 wheel asset from the draft GitHub release |
+| Its SHA-256 | The matching entry in that release's `SHA256SUMS` |
 | Kaggle notebook | `notebooks/kaggle_quickstart.ipynb` |
 | Colab notebook | `notebooks/colab_quickstart.ipynb` |
 | Accounts | A Kaggle account that is phone-verified, which Kaggle requires for Internet access. A Google account for Colab |
-| Optional, for Steps 10 and 11 | A Claude subscription or Anthropic Console account (Claude Code). A ChatGPT or OpenAI account (Codex) |
 | Browser | A desktop Chrome, Edge or Firefox |
 
-Before uploading, check that the wheel is the right file. The command must
-print the SHA-256 above:
+Before uploading, verify the wheel against the draft release's checksum file:
 
 ```
-sha256sum kernelstudio-0.1.0rc2-py3-none-manylinux2014_x86_64.manylinux_2_17_x86_64.whl
+sha256sum -c SHA256SUMS --ignore-missing
 ```
 
 On macOS use `shasum -a 256 <file>`, on Windows `certutil -hashfile <file> SHA256`.
+In a temporary copy of each quickstart notebook, set `WHEEL_NAME` and
+`EXPECTED_SHA256` to the exact draft wheel filename and digest. Do not commit
+that temporary copy; the report must name and hash the actual wheel.
 
 ## How the notebooks work
 
@@ -48,7 +49,7 @@ On macOS use `shasum -a 256 <file>`, on Windows `certutil -hashfile <file> SHA25
 
 1. On kaggle.com, click **Create**, then **New Dataset**.
 2. Drag the wheel file in. Keep the file name and do not zip it. Give the
-   dataset a name such as `kernelstudio-rc2-wheel`. Keep it **Private**.
+   dataset a name such as `kernelstudio-release-wheel`. Keep it **Private**.
    Click **Create**.
 
 Alternatively, put the wheel at an `https://` address you control and paste
@@ -61,7 +62,7 @@ that address into `WHEEL_URL` in Step 3. The checksum is enforced either way.
 2. In the right sidebar, under **Session options**, set **Accelerator** to
    **None** and turn **Internet** on.
 3. In the right sidebar, click **Add Input**. Choose **Your Work** or
-   **Datasets**, find `kernelstudio-rc2-wheel`, and click **+**. The wheel
+   **Datasets**, find `kernelstudio-release-wheel`, and click **+**. The wheel
    now appears under `/kaggle/input/`.
 
 ### 3. Install and launch (Steps 0 to 7)
@@ -108,55 +109,14 @@ one of `"at once"`, `"after the cell finished"` or `"never"`.
 4. Run the check cell 9b. It confirms that your edit reached the disk.
    Then set the MANUAL values.
 
-### 6. Claude Code and Codex (Steps 10 and 11)
+### 6. Coding agents (Steps 10 and 11)
 
-**Is it allowed?** Coding agents send your prompts and code to Anthropic or
-OpenAI. Run these steps only if Kaggle's terms
-(https://www.kaggle.com/aup) and your project allow it. Otherwise leave
-`AGENTS_PERMITTED = False`, and the steps are recorded as skipped.
-
-**Signing in.** Choose one way:
-
-* **API keys through Kaggle Secrets (recommended on Kaggle).** No secret is
-  typed into the terminal.
-  1. Use **Add-ons > Secrets** and add `ANTHROPIC_API_KEY` and/or
-     `OPENAI_API_KEY`. Tick them for this notebook.
-  2. In the settings cell before Step 10, set `USE_PLATFORM_SECRETS = True`
-     and run it. It restarts KernelStudio. Wait for **Connected**.
-  3. Codex: in a new IDE terminal, run
-     `printenv OPENAI_API_KEY | codex login --with-api-key`.
-* **Interactive sign-in**, in the agent's own terminal only.
-  * Claude Code: choose a sign-in method, open the link it shows, then paste
-    the code you get back into its terminal.
-  * Codex: in a new IDE terminal, run `codex login --device-auth`. Open the
-    link and enter the code shown.
-
-  On Kaggle the terminal's text passes through hidden widget controls that
-  Kaggle may save with the notebook. So on Kaggle, use only Codex's device
-  code interactively, and do not use *Save Version* while a code is on
-  screen. Claude Code's interactive sign-in asks you to paste a code into
-  the terminal, so on Kaggle use the API key through Kaggle Secrets
-  instead.
-
-Never paste keys or codes into notebook cells. The notebook never reads,
-stores or prints credentials. The IDE's agents panel has the same
-instructions under **Sign-in help**.
-
-Then, for each agent:
-
-1. Set `AGENTS_PERMITTED = True` in the settings cell and run it.
-2. Run Step 10 (Claude Code) or Step 11 (Codex). It installs the agent with
-   the vendor's official installer, in a visible IDE terminal. Then it
-   starts the agent in its own copy of a small Python project.
-3. Sign in as above.
-4. Run the next cell. It prints a task. Paste the task into the agent's
-   terminal. When the agent asks before changing files or running commands,
-   approve each request. Do not turn approvals off.
-5. When the agent has finished, run the check cell (10b or 11b). It verifies
-   the agent's work by itself: new files, a changed `main.py` and passing
-   tests. Set the MANUAL values.
-6. Afterwards, sign out: `/logout` in Claude Code, `codex logout` in a
-   terminal. Delete any API key you created only for this test.
+Agent sign-in and authenticated tasks are not part of the hosted release gate.
+Leave `AGENTS_PERMITTED = False` on Kaggle and Colab for these validation runs.
+Kaggle's synchronized widget values may be retained, and its transport is not
+confidential; do not enter credentials, load platform secrets into agents, or
+mount sensitive data. The notebooks mark every agent observation `n/a` and
+report the agent steps as skipped.
 
 ### 7. Run code, export, report (Steps 12 to 16)
 
@@ -180,12 +140,12 @@ Then, for each agent:
 3. Take screenshots of:
    * the IDE showing Connected,
    * the terminal running `top`,
-   * the busy-cell test,
-   * each agent's first screen.
+   * the busy-cell test.
 
-   Never capture sign-in pages, codes or keys.
-4. Send the report and screenshots to the maintainers, for example attached
-   to an issue.
+   Do not capture agent screens, sign-in pages, codes, keys or other sensitive
+   content. Screenshots are optional supporting evidence.
+4. Upload the sanitized report to the draft GitHub release as
+   `kernelstudio-quickstart-kaggle.json`.
 5. Stop the session with the power button at the top. You may delete the
    private dataset afterwards.
 
@@ -197,21 +157,15 @@ Then, for each agent:
 3. Open the **Files** panel (folder icon on the left). Use its upload
    button to upload the wheel into `/content`. Or set `WHEEL_URL` in
    Step 3.
-4. **Free or paid runtime.** On a free runtime, Colab's FAQ restricts remote
-   shells. KernelStudio therefore keeps its terminal and agents off.
-   * Leave `PAID_RUNTIME = False` in Step 7. Steps 8, 10 and 11 are then
-     recorded as skipped by design, and Steps 12 to 14 run in the notebook
-     kernel.
-   * Record `"n/a"` for the terminal MANUAL values.
-   * Set `PAID_RUNTIME = True` only if you have permission and a positive
-     compute-unit balance. Then follow Part 1, sections 4 and 6.
+4. For release validation, keep `PAID_RUNTIME = False` in Step 7. Colab's
+   reduced mode is the supported scope: Steps 8, 10 and 11 are skipped, and
+   terminal observations are recorded as `"n/a"`. Paid-mode checks are
+   separate and do not qualify this release gate.
 5. Run the cells one at a time, exactly as in Part 1, sections 3 to 7.
-6. **Secrets on Colab.** Use the key icon on the left to add
-   `ANTHROPIC_API_KEY` or `OPENAI_API_KEY`, and turn on **Notebook
-   access**.
-7. **Results.** Download `/content/kernelstudio-quickstart-colab.json` from
+6. **Results.** Download `/content/kernelstudio-quickstart-colab.json` from
    the Files panel *before* the runtime is recycled. Then use **Runtime >
-   Disconnect and delete runtime**.
+   Disconnect and delete runtime. Upload the sanitized report to the draft
+   GitHub release as `kernelstudio-quickstart-colab.json`.
 
 ## What counts as a pass
 
@@ -223,6 +177,22 @@ in the report:
   is expected to skip.
 * `verdict.manual_false` is empty.
 * `wheel_sha256` matches the SHA-256 above.
+* Manual checks confirm the IDE is visible and connected, the explorer/editor
+  saves work, and experiment curves/axes are readable.
+
+The release workflow applies these additional latency and mode checks:
+
+* Step 6 includes at least 100 round trips, p95 at most 500 ms and max at most
+  2,000 ms.
+* Kaggle Step 8 passes; `typing_echoes_at_once` and
+  `fast_typing_without_pauses` are `true`; `busy_cell_input` is `at once`.
+  The prompt, full-screen programs and keyboard-shortcut checks must also pass.
+* Colab Step 8 is skipped by the provider in reduced mode; all terminal
+  observations are `n/a`, and terminal/agent support are not claimed.
+* Agent steps 10/11 and their task checks remain skipped on both hosted
+  platforms.
+* The report and x86_64 wheel are uploaded to the same draft release. The
+  report's version and SHA-256 must match that exact wheel.
 
 The report does not count as validation in any of these cases:
 
@@ -240,5 +210,7 @@ The report does not count as validation in any of these cases:
 | An agent install fails | Check that Internet is on. The install terminal in the IDE shows the installer's own error |
 | Step 14 cannot install MuJoCo | Set `RUN_MUJOCO = False`, rerun the cell and note it in the report |
 
-Do not change notebook files other than the MANUAL values and the switches
-named here. If you have to, mention it when you send the report.
+The only allowed edits in each temporary notebook copy are the release
+wheel's `WHEEL_NAME`/`EXPECTED_SHA256` and the MANUAL values. Keep the
+release-gate switches at Kaggle agents off and Colab reduced mode. Do not
+upload the temporary notebook copy or any unsanitized report.

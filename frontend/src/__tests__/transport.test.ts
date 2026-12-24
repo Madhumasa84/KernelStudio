@@ -86,11 +86,14 @@ describe("Transport", () => {
     const t = new Transport(m);
     try {
       m.deliver({ k: "welcome", view: t.view, info: {}, pull: true });
+      expect(t.usesPullTransport).toBe(true);
       const reply = t.call("fs.list");
-      await vi.advanceTimersByTimeAsync(2000);
+      await vi.advanceTimersByTimeAsync(99);
+      expect(m.sent.filter(x => x.content.k === "pull")).toHaveLength(0);
+      await vi.advanceTimersByTimeAsync(1);
       expect(m.sent.filter(x => x.content.k === "pull")).toHaveLength(1);
       m.deliver({ k: "batch", view: t.view, msgs: [] });
-      await vi.advanceTimersByTimeAsync(500);
+      await vi.advanceTimersByTimeAsync(100);
       expect(m.sent.filter(x => x.content.k === "pull")).toHaveLength(2);
       m.deliver({ k: "batch", view: t.view, msgs: [{ t: "res", id: "f:1", ok: true, r: 42 }] });
       expect(await reply).toBe(42);
@@ -118,6 +121,7 @@ describe("Transport", () => {
     const t = new Transport(m);
     try {
       m.deliver({ k: "welcome", view: t.view, info: { alive: true } });
+      expect(t.usesPullTransport).toBe(false);
       const p = t.call("fs.list", {});
       await vi.advanceTimersByTimeAsync(10);
       m.refuse();

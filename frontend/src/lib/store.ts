@@ -153,6 +153,10 @@ export function rpc(): Transport {
   return transport;
 }
 
+export function usesPullTransport(): boolean {
+  return transport?.usesPullTransport ?? false;
+}
+
 // ---------------------------------------------------------------- features
 
 /** Feature gate from the provider: {enabled, reason}. */

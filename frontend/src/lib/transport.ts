@@ -56,6 +56,8 @@ export const UNRESPONSIVE_AFTER_MS = 30_000;
 /** Notes (terminal input) get no reply. After this much silence following
  * one, a single session.ping makes the silence measurable. */
 const PROBE_AFTER_MS = 3000;
+const PULL_POLL_MS = 100;
+const PULL_TIMEOUT_MS = 10_000;
 export const KERNEL_RESTARTED = "Notebook kernel restarted. Reload the page and relaunch KernelStudio.";
 
 /** ipykernel 7.4+ answers a message addressed to a subshell that no longer
@@ -81,6 +83,7 @@ export class Transport {
   info: any = {};
   private pull = false;
   private pullSent = 0;
+  private pullTimer?: ReturnType<typeof setInterval>;
   private lastRequest = 0;
   /** When the first hello went out; 0 once a welcome arrived. */
   private helloAt = 0;
@@ -104,6 +107,10 @@ export class Transport {
     this.hello();
   }
 
+  get usesPullTransport(): boolean {
+    return this.pull;
+  }
+
   hello(takeover = false) {
     // "focused": the user is looking at this view, so it may take the session
     // from another view; a background tab's view only claims a free session.
@@ -114,6 +121,8 @@ export class Transport {
 
   dispose() {
     clearInterval(this.watchdog);
+    clearInterval(this.pullTimer);
+    this.pullTimer = undefined;
     this.model.off("msg:custom", this.onMsg);
     for (const p of this.pending.values()) p.reject(new Error("view closed"));
     this.pending.clear();
@@ -218,6 +227,11 @@ export class Transport {
         this.info = msg.info || this.info;
         this.pull = msg.pull === true;
         this.pullSent = 0;
+        if (this.pull && !this.pullTimer) this.pullTimer = setInterval(() => this.checkPull(), PULL_POLL_MS);
+        else if (!this.pull && this.pullTimer) {
+          clearInterval(this.pullTimer);
+          this.pullTimer = undefined;
+        }
         this.confirmed = false;
         this.setState(this.info.alive === false ? "closed" : "connected");
         this.emit("session.welcome", this.info, null);
@@ -279,14 +293,6 @@ export class Transport {
       return;
     }
     if (this.state !== "connected" && this.state !== "waiting" && this.state !== "unresponsive") return;
-    // Colab delivers custom messages during a callback. Fetch one batch
-    // at a time while waiting, plus a short window for follow-up events.
-    // Stop when hidden or idle. Never send a keepalive.
-    if (this.pull && !document.hidden && (!this.pullSent || now - this.pullSent > 10000)
-        && (this.pending.size > 0 || now - this.lastRequest < 10000)) {
-      this.pullSent = now;
-      this.send({ k: "pull", view: this.view });
-    }
     // Input went out and nothing came back: ask once, so a dead channel shows.
     if (this.noteAt && !this.probing && now - this.noteAt > PROBE_AFTER_MS) {
       this.noteAt = 0;
@@ -297,6 +303,17 @@ export class Transport {
     for (const p of this.pending.values()) if (!p.long) oldest = Math.min(oldest, p.sent);
     const age = now - oldest;
     this.setState(age > UNRESPONSIVE_AFTER_MS ? "unresponsive" : age > WAITING_AFTER_MS ? "waiting" : "connected");
+  }
+
+  private checkPull() {
+    const now = Date.now();
+    // Some hosted widget managers only deliver runtime events during a live
+    // callback. Poll frequently while active, but keep one pull in flight and
+    // stop as soon as the view is hidden or has been idle for ten seconds.
+    if (!this.pull || document.hidden || (this.pullSent && now - this.pullSent <= PULL_TIMEOUT_MS)
+        || (this.pending.size === 0 && now - this.lastRequest >= PULL_TIMEOUT_MS)) return;
+    this.pullSent = now;
+    this.send({ k: "pull", view: this.view });
   }
 }
 

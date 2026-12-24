@@ -1,5 +1,30 @@
 # KernelStudio release readiness
 
+## Reassessment on 2026-12-24
+
+**NOT READY FOR A BROAD RELEASE**
+
+Kaggle CPU and Colab CPU remain in scope, with Colab support limited to the
+validated reduced mode. The December 14 live reports are tied to the rc2 wheel
+and do not qualify a later artifact. The release workflow now requires new
+reports for the exact x86_64 wheel before PyPI upload.
+
+| Gate | Current status | Exit condition |
+|---|---|---|
+| Main CI | PASSED on `81d3193` | 11 hosted jobs passed, including x86_64/aarch64 wheels and compiler-free install checks. The new gate code still needs its own CI run. |
+| JupyterLab 4.6.7, Linux x86_64 | PASSED locally | Existing browser and interactive suites pass. |
+| JupyterLab 4.7.0 | BLOCKED | Reproduced terminal input delay of about 30 seconds; keep it out of the supported baseline until fixed. |
+| Kaggle CPU terminal | FAILED on rc2 | 569.4 ms probe p95; 8.81 s idle echo; 35.15 s during a busy cell; manual fast-typing/echo checks failed. A fresh exact-wheel report must meet the new gate. |
+| Colab CPU reduced mode | PASSED on rc2 | 415 ms probe p95; terminal and agents are disabled. A fresh exact-wheel report is required for each release. |
+| Hosted release publication | GATED, not yet exercised | Upload both sanitized quickstart reports to the draft release. The PyPI job checks wheel version/hash, live-session verdict, latency, and platform mode before publishing. |
+| Security boundary | DOCUMENTED LIMIT | No OS sandbox; terminal and agent processes inherit notebook-user permissions. Kaggle synchronized widget state is not confidential; keep credentials and sensitive data out. |
+| Publishing setup | MAINTAINER CHECK REQUIRED | Verify PyPI Trusted Publishing and that the `pypi` environment requires maintainer approval. |
+
+The latest hosted reports are in [rc2 evidence](docs/evidence/rc2-windows-chrome/README.md).
+Their Kaggle result is a known failure, not a release pass. See the
+[release procedure](docs/RELEASING.md) and
+[manual platform gate](MANUAL_VALIDATION.md).
+
 ## 0.1.0-rc.2: decision on 2026-12-14
 
 **NOT READY FOR RELEASE**

@@ -7,7 +7,8 @@
 import { FitAddon } from "@xterm/addon-fit";
 import { SearchAddon } from "@xterm/addon-search";
 import { Terminal, type ITheme } from "@xterm/xterm";
-import { get, rpc, set, showError, withConfirm, type TermInfo } from "./store";
+import { get, rpc, set, showError, usesPullTransport, withConfirm, type TermInfo } from "./store";
+import { TerminalInputBatcher } from "./terminalInputBatch";
 
 export interface Entry {
   term: Terminal;
@@ -17,6 +18,7 @@ export interface Entry {
   pendingAck: number;
   ackTimer?: ReturnType<typeof setTimeout>;
   resizeTimer?: ReturnType<typeof setTimeout>;
+  inputBatcher?: TerminalInputBatcher;
 }
 
 const entries = new Map<number, Entry>();
@@ -128,9 +130,13 @@ function ensure(id: number): Entry {
   const host = document.createElement("div");
   host.className = "ks-term-host";
   term.open(host);
+  const inputBatcher = usesPullTransport()
+    ? new TerminalInputBatcher((data) => rpc().note("term.input", { id, data }))
+    : undefined;
   // Never let terminal output open links or windows on its own.
-  term.onData((d) => rpc().note("term.input", { id, data: d }));
+  term.onData((d) => inputBatcher ? inputBatcher.push(d) : rpc().note("term.input", { id, data: d }));
   term.onBinary((d) => {
+    inputBatcher?.flush();
     const bytes = Uint8Array.from(d, (c) => c.charCodeAt(0) & 0xff);
     rpc().note("term.input", { id }, bytes);
   });
@@ -153,13 +159,17 @@ function ensure(id: number): Entry {
     }
     return true;
   });
-  e = { term, fit, search, host, pendingAck: 0 };
+  e = { term, fit, search, host, pendingAck: 0, inputBatcher };
   entries.set(id, e);
   return e;
 }
 
 export function termEntry(id: number): Entry | undefined {
   return entries.get(id);
+}
+
+export function cancelPendingTerminalInput() {
+  for (const e of entries.values()) e.inputBatcher?.cancel();
 }
 
 /** Mount a terminal into a container element and fit it. */
@@ -225,10 +235,13 @@ export function adoptTerminal(t: any) {
 }
 
 export function sendInput(id: number, text: string) {
-  rpc().note("term.input", { id, data: text });
+  const inputBatcher = entries.get(id)?.inputBatcher;
+  if (inputBatcher) inputBatcher.push(text);
+  else rpc().note("term.input", { id, data: text });
 }
 
 export async function closeTerminal(id: number) {
+  entries.get(id)?.inputBatcher?.flush();
   try {
     const r = await withConfirm("term.close", { id }, "Close terminal?", "A program is still running in this terminal. It will be stopped.", {
       confirmLabel: "Stop and close",
@@ -243,6 +256,7 @@ export async function closeTerminal(id: number) {
 function dispose(id: number) {
   const e = entries.get(id);
   if (e) {
+    e.inputBatcher?.flush();
     flushAck(id, e);
     e.term.dispose();
     e.host.remove();

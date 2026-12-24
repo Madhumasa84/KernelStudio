@@ -7,9 +7,9 @@ A platform is listed as validated only after a recorded live session.
 
 Use the [five-environment matrix](docs/COMPATIBILITY.md) for feature results and the [audit report](docs/LIVE_VALIDATION_REPORT.md) for exact builds.
 
-**0.1.0rc2** was tested only locally: JupyterLab 4.6.7 on Linux x86_64, with ipykernel 7.3.0 and 7.4.0 (versions and results in the [matrix](docs/COMPATIBILITY.md)). It has not been run on Kaggle or Colab yet. The Kaggle and Colab results below are for rc1. To validate rc2 there, follow [MANUAL_VALIDATION.md](MANUAL_VALIDATION.md). Full interactive validation is limited to Linux x86_64 JupyterLab 4.6.7. First screens were checked for Claude Code and Codex. Both authentication flows and project assignments remain blocked.
+**0.1.0rc2** was tested locally on Linux x86_64 with JupyterLab 4.6.7 and ipykernel 7.3.0/7.4.0, and live on Kaggle and Colab CPU on 2026-12-14. Kaggle rendered the IDE but failed terminal responsiveness; Colab passed only in free-tier reduced mode. The [reports](docs/evidence/rc2-windows-chrome/README.md) identify the tested wheel. Full interactive validation is limited to JupyterLab 4.6.7. Authenticated agent tasks remain unvalidated and are not part of the hosted release gate.
 
-[Kaggle](docs/KAGGLE_VALIDATION.md) loaded the IDE on CPU with experimental stock widgets. Rapid terminal input lagged. [Colab](docs/COLAB_VALIDATION.md) loaded the reduced workspace on CPU after a relay correction. Both trials used Windows Chrome against Linux hosts. Provider detection and design details below do not establish live support. Jupyter Notebook 7, Classic, VS Code and JupyterHub are untested. ARM64 jobs exist in CI but no ARM64 wheel or hardware run was verified. Native macOS and Windows are unsupported.
+[Kaggle](docs/KAGGLE_VALIDATION.md) loaded the IDE on CPU, but the 2026-12-14 report failed the terminal latency checks. [Colab](docs/COLAB_VALIDATION.md) passed the reduced CPU workspace; its terminal remains disabled by default. Both trials used Windows Chrome against Linux hosts. Jupyter Notebook 7, Classic, VS Code and JupyterHub are untested. CI now builds and smoke-installs an ARM64 wheel, but no ARM64 notebook session was verified. Native macOS and Windows are unsupported.
 
 ## Provider details
 
@@ -28,7 +28,7 @@ python -m kernelstudio doctor
 | Roots | `/kaggle/working` (writable, primary), `/kaggle/input` (read-only datasets), `/kaggle/temp` when present |
 | Data directory | `/kaggle/working/.kernelstudio` |
 | Transport | Standard ipywidgets and JavaScript output. Binary payloads use base64. Keep credentials out of synchronized state |
-| Terminal and agents | Enabled by design. Confirm that the ML task and external processing comply with provider and competition rules before use. Terminal text passes through two hidden ipywidgets controls, which Kaggle may save with the notebook. So sign agents in only in ways that type no secret into the terminal: an API key from Kaggle Secrets, or Codex's device code |
+| Terminal and agents | Terminal is enabled by the provider but is not release-validated: the rc2 live run failed typing responsiveness. The transport can retain widget values; do not enter credentials, sign in to agents or use sensitive data. Agent workflows are excluded from hosted release validation |
 | Resources | cgroup CPU and memory limits; GPU via `nvidia-smi` when a GPU accelerator is on. No accelerator is required for editing |
 | Session limits | Kaggle documents a 12-hour maximum per session and an inactivity timeout; GPU/TPU have weekly quotas. When the session ends, everything stops |
 | Persistence | `/kaggle/working` is kept as notebook output only when you save a version (size-limited). Use workspace export, a Git remote, Kaggle datasets or the Hugging Face Hub |
@@ -63,8 +63,10 @@ python -m kernelstudio doctor
   * In JupyterLab with ipykernel 7.4.0, rc1 could hold terminal input
     until the running cell finished. rc2 fixes this: busy-cell p95 is
     under 200 ms with both 7.3.0 and 7.4.0 ([details](docs/IPYKERNEL_LATENCY.md)).
-  * Kaggle and Colab have not been measured with rc2. Some providers
-    queue actions, and the provider warning describes a possible delay.
+  * Kaggle rc2 probe p95 was 569.4 ms; terminal output took 8.81 s while
+    idle and 35.15 s during a busy cell. Its current live report fails the
+    release gate. Colab's reduced-mode probe p95 was 415 ms; terminals are
+    disabled there by default. See the [hosted evidence](docs/evidence/rc2-windows-chrome/README.md).
 * **Keystroke latency** depends on the notebook server and system load. See [measurements](docs/BENCHMARKS.md).
 * **One active view per session.** If the output cell is shown in two tabs,
   only one is live. The other shows "Use it here".
@@ -93,11 +95,10 @@ python -m kernelstudio doctor
 
 ## Validating a platform
 
-1. Open the platform's feasibility notebook (`notebooks/feasibility_*.ipynb`)
-   in a real session and run cells individually with the matching wheel attached.
-2. The notebook prints a JSON report covering detection, transport,
-   terminal, agents, files, resources, persistence and cleanup.
-3. Retain sanitized reports and screenshots privately for review. Update the provider's
-   `validation` (status and evidence) in
-   `python/kernelstudio/providers/<name>.py` and this file. Without
-   evidence, the status stays "not validated".
+1. For a release, open the platform's quickstart notebook
+   (`notebooks/kaggle_quickstart.ipynb` or `notebooks/colab_quickstart.ipynb`)
+   with the exact x86_64 draft wheel and run cells individually in a real session.
+2. Upload the sanitized report to that draft release. The PyPI job checks its
+   platform, mode, latency results, version and wheel digest.
+3. Keep feasibility notebooks for exploratory checks. Update the provider's
+   `validation` entry and this matrix only from recorded live evidence.

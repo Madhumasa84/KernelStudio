@@ -46,9 +46,9 @@ wheels are built by the release workflow but have not been tested yet.
 
 | Platform | Status |
 |---|---|
-| JupyterLab 4 (Linux) | Validated end to end with ipykernel 7.3 and 7.4 |
-| Kaggle | Experimental. Not yet validated with this release candidate. Avoid credentials |
-| Google Colab | Experimental, reduced mode. Not yet validated with this release candidate. Terminal and agents are off on free runtimes per Colab's usage policy |
+| JupyterLab 4.6.7 (Linux x86_64) | Validated end to end with ipykernel 7.3 and 7.4; JupyterLab 4.7.0 has a reproduced terminal stall |
+| Kaggle CPU | Experimental. The rc2 live report failed terminal responsiveness; do not use credentials or sensitive data |
+| Google Colab CPU | Experimental. rc2 passed only in reduced mode; terminal and agents remain off by default |
 
 ## Optional extras
 
