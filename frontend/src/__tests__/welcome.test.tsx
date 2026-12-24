@@ -1,4 +1,6 @@
 import { createElement } from "react";
+import { flushSync } from "react-dom";
+import { createRoot } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it } from "vitest";
 import { commands } from "../lib/commands";
@@ -25,18 +27,22 @@ describe("welcome onboarding", () => {
     });
 
     const welcome = document.createElement("div");
-    welcome.innerHTML = renderToStaticMarkup(createElement(Welcome));
+    const welcomeRoot = createRoot(welcome);
+    flushSync(() => welcomeRoot.render(createElement(Welcome)));
     const welcomeButton = welcome.querySelector<HTMLButtonElement>('button[aria-label="Coding agents"]');
     expect(welcomeButton?.disabled).toBe(true);
     expect(welcomeButton?.title).toBe("Disabled on this runtime.");
     expect(welcome.textContent).toContain("Disabled on this runtime.");
+    welcomeRoot.unmount();
 
     const activityBar = document.createElement("div");
-    activityBar.innerHTML = renderToStaticMarkup(createElement(ActivityBar));
+    const activityRoot = createRoot(activityBar);
+    flushSync(() => activityRoot.render(createElement(ActivityBar)));
     const activityButton = activityBar.querySelector<HTMLButtonElement>('button[aria-label="Coding agents"]');
     expect(activityButton?.disabled).toBe(true);
     expect(activityButton?.title).toBe("Disabled on this runtime.");
     expect(commands().some((command) => command.id === "view.agents")).toBe(false);
+    activityRoot.unmount();
   });
 
   it("keeps the coding-agent command available when the provider allows it", () => {
