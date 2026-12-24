@@ -15,9 +15,8 @@ class KaggleProvider(NotebookProvider):
     validation = Validation(
         status="partial",
         evidence=[
-            "Kaggle CPU ran the Rust backend but the notebook frontend could not load anywidget. The stock widget"
-            " adapter is experimental. Use only private ML work without credentials.",
-            "Release 0.1.0rc2 has not been validated on Kaggle yet: run notebooks/kaggle_quickstart.ipynb.",
+            "The 2026-12-14 0.1.0rc2 live CPU report rendered the IDE but failed terminal responsiveness: 569.4 ms transport p95, 8.81 s idle echo, and 35.15 s during a busy cell.",
+            "Do not enter credentials, sign in to agents or use sensitive data while widget values may be retained. A release requires a passing live quickstart report for the exact wheel.",
         ],
     )
 

@@ -61,6 +61,12 @@ protocol version 1, unchanged.
 
 ### Changed
 
+* Pull-based hosted transports batch rapid terminal input and poll for replies
+  more frequently. Live Kaggle/Colab latency remains a release gate.
+* PyPI publication requires sanitized live Kaggle and Colab reports matching
+  the exact wheel queued for upload.
+* Hosted quickstarts keep authenticated agent flows disabled; Kaggle validation
+  does not accept credentials or sensitive data.
 * Notebook cell ids are now stable between regenerations.
 * The browser test fixture's home has `.hushlogin`, so terminal screenshots
   show no login notice with the fixture path.
@@ -133,8 +139,9 @@ version 1.
 ### Validation status
 
 Validated end to end in JupyterLab 4.6 (28 checks, plus a dark-theme
-check). Kaggle CPU now renders via standard widgets with delayed terminal echo. Colab CPU required a reduced-mode transport fix. aarch64
-wheels are configured in CI but have not been built yet. See
-COMPATIBILITY.md and RELEASE_READINESS.md.
+check). The 2026-12-14 Kaggle CPU report records delayed terminal echo and a
+failed responsiveness check; Colab CPU passed in reduced mode. CI now builds
+and smoke-installs aarch64 wheels, but no aarch64 notebook runtime was tested.
+See COMPATIBILITY.md and RELEASE_READINESS.md.
 
-[0.1.0-rc.1]: https://github.com/OWNER/kernelstudio/releases/tag/v0.1.0-rc.1
+[0.1.0-rc.1]: https://github.com/Madhumasa84/KernelStudio/releases/tag/v0.1.0-rc.1

@@ -1,5 +1,17 @@
 # Kaggle validation
 
+## 0.1.0rc2 hosted quickstart (2026-12-14)
+
+The live quickstart rendered the IDE and passed its automated functional
+checks, but it did **not** pass interactive terminal validation. The browser
+probe p95 was 569.4 ms; the terminal took 8.81 s to show an idle `echo` result
+and 35.15 s for a command sent during a 30-second busy cell. Rapid input also
+failed the echo checks. See the [full report](evidence/rc2-windows-chrome/README.md)
+and [sanitized JSON](evidence/rc2-windows-chrome/kernelstudio-quickstart-kaggle.json).
+Do not treat Kaggle terminal support as production-ready until a later
+release-wheel report passes the release gate. Do not use credentials or
+sensitive data with the synchronized widget transport.
+
 ## CPU retest with 7bdd84e3
 
 **14 passed, 0 failed. GPU BLOCKED.** In Windows Chrome the same private CPU notebook received the wheel via FileUpload. I verified its SHA-256, force-reinstalled without dependencies in the diagnostic kernel, checked the installed JavaScript against the wheel, cleared loaded KernelStudio modules and launched again. This was a live rerun of the launch, probe, feasibility and cleanup logic in individual cells. A fresh kernel run of the entire regenerated notebook remains outstanding.
@@ -25,18 +37,23 @@
 
 Reviewed the [Terms](https://www.kaggle.com/terms), [Acceptable Use Policy](https://www.kaggle.com/aup) (both displayed June 22, 2025 as active), [notebook documentation](https://www.kaggle.com/docs/notebooks) and [community guidelines](https://www.kaggle.com/community-guidelines). The AUP lists activity unrelated to ML data science as resource abuse and bars interference and circumvention. The Terms restrict use to personal, internal, non-commercial purposes subject to the applicable agreement. Notebook docs describe shell commands, pip installs, Internet settings, session limits and a clean session for Save & Run All.
 
-Use only an authorized private ML project. Observe competition rules, data licenses and quotas. Do not present this as general remote development hosting. No blanket permission for third-party coding agents was established. Keep the agent list empty unless the specific ML task, external processing and data transfers are permitted. The standalone agent exercise needs that determination first.
+Use only an authorized private ML project. Observe competition rules, data licenses and quotas. Do not present this as general remote development hosting. No blanket permission for third-party coding agents was established; agent validation is excluded from the release gate. Leave the agent list empty and never enter credentials or sensitive data in this transport.
 
-## Validating 0.1.0rc2
+## Validating a release wheel
 
-Release candidate 2 has not been run on Kaggle. To validate it, use [kaggle_quickstart.ipynb](../notebooks/kaggle_quickstart.ipynb) and follow [MANUAL_VALIDATION.md](../MANUAL_VALIDATION.md).
+Use [kaggle_quickstart.ipynb](../notebooks/kaggle_quickstart.ipynb) and follow
+[MANUAL_VALIDATION.md](../MANUAL_VALIDATION.md) with the exact x86_64 wheel
+downloaded from the draft release. Upload the sanitized
+`kernelstudio-quickstart-kaggle.json` to that same draft. The release workflow
+rejects reports with failed manual observations, excessive transport latency,
+or a different wheel hash.
 
 * The notebook pins the rc2 wheel by SHA-256 (`dist/SHA256SUMS`) and runs the 16 validation steps.
 * It writes a sanitized report, `/kaggle/working/kernelstudio-quickstart-kaggle.json`.
 * The steps that need a person watching the IDE are marked MANUAL. A run with nobody watching, such as Save & Run All, cannot establish that the IDE works.
-* The coding-agent steps stay off unless `AGENTS_PERMITTED = True`. Set it only where running third-party agents is allowed, as explained above.
+* Coding-agent steps are disabled in hosted release validation and are recorded as skipped.
 
-## Reproduce on a real account (rc1 procedure)
+## Historical reproduction: rc1 procedure
 
 The above run used c4ad9163. The rc1 notebook pinned 7bdd84e3 and used standard controls. Do not reuse the earlier input with this pin. For rc2, use the quickstart notebook instead.
 

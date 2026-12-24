@@ -11,7 +11,7 @@ import { App } from "./App";
 import { onFsChanged } from "./lib/files";
 import { startResources } from "./lib/resources";
 import { loadSettings, log, set, setTransport } from "./lib/store";
-import { syncTerminals, wireTerminalEvents } from "./lib/terminals";
+import { cancelPendingTerminalInput, syncTerminals, wireTerminalEvents } from "./lib/terminals";
 import { Transport, type WidgetModel } from "./lib/transport";
 import "./styles.css";
 import { onTreeChanged } from "./views/Explorer";
@@ -87,6 +87,7 @@ function mount(model: WidgetModel, el: HTMLElement, takeover = false): () => voi
   const l: Live = {
     el, root, transport,
     dispose: () => {
+      cancelPendingTerminalInput();
       offs.forEach((f) => f());
       model.off("change:info", onInfo);
       root.unmount();

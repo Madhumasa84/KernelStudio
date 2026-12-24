@@ -29,9 +29,8 @@ class ColabProvider(NotebookProvider):
     validation = Validation(
         status="partial",
         evidence=[
-            "CPU reduced mode rendered on Colab. Delayed widget delivery requires callback-based retrieval."
-            " Terminal and agent operation remain unverified.",
-            "Release 0.1.0rc2 has not been validated on Colab yet: run notebooks/colab_quickstart.ipynb.",
+            "The 2026-12-14 0.1.0rc2 live CPU report passed in free-tier reduced mode with 415 ms transport p95.",
+            "Terminal and agents were disabled by design; full/paid mode remains unvalidated. A release requires a passing live quickstart report for the exact wheel.",
         ],
     )
 

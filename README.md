@@ -2,7 +2,7 @@
 
 KernelStudio puts a code editor, file explorer, Git client and interactive Linux terminals inside a Jupyter notebook output cell. Edit a training script, run it in a terminal and compare experiment curves without leaving the notebook. Files and processes live on the machine running the kernel.
 
-**0.1.0rc2 is an unpublished release candidate.** Start with JupyterLab 4 on Linux x86_64. Hosted notebook support is experimental. See the [compatibility matrix](docs/COMPATIBILITY.md) and [release checklist](RELEASE_READINESS.md).
+**0.1.0rc2 is an unpublished release candidate.** Start with the tested JupyterLab 4.6.7 baseline on Linux x86_64. Hosted CPU modes remain experimental: Kaggle terminal responsiveness fails, and Colab is validated only in reduced mode. See the [compatibility matrix](docs/COMPATIBILITY.md) and [release checklist](RELEASE_READINESS.md).
 
 ![KernelStudio showing the file explorer, editor and terminal in a JupyterLab cell](docs/screenshots/jupyterlab/03-editor.png)
 
@@ -87,7 +87,7 @@ Call `studio.close()` when finished. This stops the runtime and its terminals, a
 
 | Environment | RC2 observations |
 | --- | --- |
-| JupyterLab 4 on Linux x86_64 | Local browser and interactive checks passed with ipykernel 7.3.0 and 7.4.0. |
+| JupyterLab 4.6.7 on Linux x86_64 | Local browser and interactive checks passed with ipykernel 7.3.0 and 7.4.0. JupyterLab 4.7.0 has a reproduced terminal stall. |
 | Kaggle CPU | The widget loaded, but terminal output took 8.81 seconds even at idle. Avoid interactive work and credential entry. The input dataset directory is read-only. |
 | Google Colab CPU | Reduced mode passed on the free tier. Terminals and agents default to off. Full mode requires permission and a positive compute-unit balance and remains unverified. |
 

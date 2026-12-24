@@ -74,7 +74,7 @@ the GUI as a person sees it.
 | Colab CPU | Passed in free-tier reduced mode. Full mode remains unverified. [Report](evidence/rc2-windows-chrome/kernelstudio-quickstart-colab.json) |
 | Kaggle and Colab GPU | BLOCKED: no accelerator session |
 | Notebook 7, VS Code, JupyterHub | UNTESTED |
-| Linux aarch64 | Built by the release workflow, never run |
+| Linux aarch64 | CI built the wheel and passed compiler-free install smoke tests; no ARM64 notebook runtime was tested |
 | Optional extras (`hub`, `kaggle`, `data`, `all`) | Python 3.11 or newer. The resolutions for 3.9 to 3.13 audit clean ([audit](SECURITY_AUDIT.md)) |
 
 ## 0.1.0rc1 (2026-12-13)

@@ -217,7 +217,7 @@ that may have been exported.
    in the page.
 6. **Platform transports.** On hosted platforms, messages pass through the
    provider's infrastructure, as all notebook traffic does.
-7. **Optional extras on Python 3.9 and 3.10** retain dependency findings. Prefer Python 3.12 for extras. Avoid shared writable caches and untrusted input on older environments. The fixed filelock versions require at least 3.11. Additional Python 3.9 findings extend beyond filelock. Core installs were clean in the tested resolutions.
+7. **Optional extras require Python 3.11+.** On Python 3.9 and 3.10 the extras install nothing because the available dependency releases have unresolved advisories. The core install was clean in the tested Python 3.9/3.10 resolutions; do not claim those extras are supported there.
 
 The full audit, with the tests behind each control, is in
 [docs/SECURITY_AUDIT.md](docs/SECURITY_AUDIT.md).

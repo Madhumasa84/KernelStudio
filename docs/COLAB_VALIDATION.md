@@ -1,5 +1,14 @@
 # Google Colab validation
 
+## 0.1.0rc2 hosted quickstart (2026-12-14)
+
+The live CPU quickstart passed in free-tier reduced mode, with a 415 ms
+transport-probe p95. The terminal and agents were skipped by design; this is
+not evidence for paid-mode terminal support. See the [full report](evidence/rc2-windows-chrome/README.md)
+and [sanitized JSON](evidence/rc2-windows-chrome/kernelstudio-quickstart-colab.json).
+Future releases must validate the exact wheel from the draft release in the
+same reduced mode and upload its report before PyPI approval.
+
 **Reduced CPU workspace rendered. Full mode and GPU BLOCKED.** On 2026-12-13 the signed-in Windows Chrome 159.0.8154.59 session opened the [feasibility notebook](../notebooks/feasibility_colab.ipynb) and selected [CPU](evidence/colab-cpu-2026-12-13/colab-runtime.png). Drive was never mounted. The terminal and coding agents remained disabled. The notebook was uploaded to Colab and remains in the account.
 
 ## Initial trial
@@ -22,12 +31,16 @@ Reviewed the [official FAQ](https://research.google.com/colaboratory/faq.html) o
 
 Use normal in-notebook programming only. By default terminal and agents are disabled. This also prevents terminal-backed actions such as remote Git commands. No policy endorsement of an embedded IDE was found. The reduced mode keeps notebook-native editing, file and experiment views available by design. Leave the opt-in false if there is any doubt. A literal True is a user attestation of permission and positive compute units, never proof of eligibility. KernelStudio cannot verify billing state. Close any existing session before changing mode. Stop discretionary functions if eligibility changes.
 
-## Validating 0.1.0rc2
+## Validating a release wheel
 
-Release candidate 2 has not been run on Colab. To validate it, use [colab_quickstart.ipynb](../notebooks/colab_quickstart.ipynb) and follow [MANUAL_VALIDATION.md](../MANUAL_VALIDATION.md).
+Use [colab_quickstart.ipynb](../notebooks/colab_quickstart.ipynb) and follow
+[MANUAL_VALIDATION.md](../MANUAL_VALIDATION.md) with the exact x86_64 wheel
+downloaded from the draft release. Keep the default reduced mode and upload the
+sanitized `kernelstudio-quickstart-colab.json` to that same draft. This does
+not establish terminal or agent support.
 
 * The notebook pins the rc2 wheel by SHA-256 and enables Colab's custom widget manager before the transport probe.
-* It keeps reduced mode unless you set `PAID_RUNTIME = True`, which states that the terminal is permitted on your runtime.
+* Keep reduced mode for the release gate. Paid-mode terminal checks require a separate, explicitly permitted validation.
 * It writes a sanitized report, `/content/kernelstudio-quickstart-colab.json`.
 * In reduced mode, the steps that need the terminal are skipped, with the reason Colab's provider gives. Such a run cannot establish terminal compatibility.
 

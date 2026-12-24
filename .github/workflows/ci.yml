@@ -78,6 +78,8 @@ jobs:
       - run: cd frontend && pnpm install --frozen-lockfile
       - name: Version is consistent
         run: python3 scripts/check_version.py
+      - name: Hosted release validation gate tests
+        run: python3 scripts/test_hosted_validation.py
       - name: THIRD_PARTY_LICENSES.md matches the dependency graph
         run: python3 scripts/third_party_licenses.py --check
 
