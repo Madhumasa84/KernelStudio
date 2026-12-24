@@ -141,7 +141,11 @@ jobs:
         env:
           KERNELSTUDIO_TEST_INSTALLED: "1"
         run: cd python/tests && python -m pytest -q -p no:cacheprovider
-      - run: pip-audit --skip-editable
+      - name: Audit the installed wheel's dependencies
+        run: |
+          audit_dir="$(mktemp -d)"
+          python -m pip install --target "$audit_dir" dist/*.whl
+          pip-audit --path "$audit_dir"
 
   install-without-compiler:
     needs: wheels
