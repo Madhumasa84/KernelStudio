@@ -5,7 +5,7 @@ import { Icon } from "../components/common";
 import { commands, fuzzy } from "../lib/commands";
 import { openFile } from "../lib/files";
 import { useRes } from "../lib/resources";
-import { fmtBytes, primaryRoot, rpc, set, useStore, type Activity } from "../lib/store";
+import { feature, fmtBytes, primaryRoot, rpc, set, useStore, type Activity } from "../lib/store";
 import { editorLanguage } from "./EditorArea";
 
 const ACTIVITIES: [Activity, string, string][] = [
@@ -25,6 +25,7 @@ export function ActivityBar() {
   const activity = useStore((s) => s.activity);
   const open = useStore((s) => s.sidebarOpen);
   const agentsOpen = useStore((s) => s.agentsOpen);
+  const agents = feature("agents");
   const pick = (a: Activity) => set((s) => (s.activity === a && s.sidebarOpen ? { sidebarOpen: false } : { activity: a, sidebarOpen: true }));
   return (
     <nav className="ks-activity" aria-label="Views">
@@ -34,7 +35,7 @@ export function ActivityBar() {
         </button>
       ))}
       <span className="ks-spacer" />
-      <button className={agentsOpen ? "active" : ""} title="Coding agents" aria-label="Coding agents" aria-pressed={agentsOpen} onClick={() => set({ agentsOpen: !agentsOpen })}>
+      <button className={agentsOpen ? "active" : ""} title={agents.reason ?? "Coding agents"} aria-label="Coding agents" aria-pressed={agentsOpen} disabled={!agents.enabled} onClick={() => set({ agentsOpen: !agentsOpen })}>
         <Icon name="agents" size={20} />
       </button>
       <button className={activity === "settings" && open ? "active" : ""} title="Settings" aria-label="Settings" onClick={() => pick("settings")}>

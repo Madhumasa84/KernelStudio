@@ -2,14 +2,29 @@
 
 ## 1. Install
 
-Use a fresh kernel and the [audited wheel](docs/evidence/kaggle-adapter/SHA256SUMS) in the local dist directory. RC1 has not been published. Kaggle CPU uses experimental synchronized widgets. Use private synthetic data and keep credentials out. If output stalls, check the last action before repeating it. The hosted [Kaggle](docs/KAGGLE_VALIDATION.md) and [Colab](docs/COLAB_VALIDATION.md) checks use a pinned installer. In a local notebook opened from the repository root, run
+The first PyPI release is not published yet. When it is available, run this
+in the notebook kernel and restart the kernel before launching KernelStudio:
 
 ```python
-%pip install ./dist/kernelstudio-0.1.0rc2-py3-none-manylinux2014_x86_64.manylinux_2_17_x86_64.whl
+%pip install --upgrade kernelstudio
 ```
 
-The wheel contains the prebuilt Rust runtime and the frontend. No compiler,
-Node.js or Rust toolchain is needed. Optional extras:
+The release wheel includes the frontend and prebuilt Rust runtime; no compiler,
+Node.js or Rust toolchain is needed. For a fresh local JupyterLab install, use
+the tested baseline in one shell:
+
+```bash
+python -m pip install kernelstudio "jupyterlab==4.6.7" ipykernel
+python -m kernelstudio doctor
+jupyter lab
+```
+
+Until the first release is published, the install commands above cannot
+download KernelStudio from PyPI. Maintainers testing candidate wheels should
+follow [the checksum-pinned validation instructions](MANUAL_VALIDATION.md);
+do not use an old wheel from a local `dist/` directory as release evidence.
+
+Optional integrations:
 
 | Extra | Adds |
 |---|---|
@@ -18,7 +33,7 @@ Node.js or Rust toolchain is needed. Optional extras:
 | `kernelstudio[data]` | Parquet previews (`pyarrow`) |
 | `kernelstudio[all]` | All of the above |
 
-Use Python 3.12 for optional dependencies. See [open advisories](docs/SECURITY_AUDIT.md). Enable Internet only where allowed.
+Optional integrations require Python 3.11+. See [open advisories](docs/SECURITY_AUDIT.md). Enable Internet only where allowed.
 
 ## 2. Launch
 
