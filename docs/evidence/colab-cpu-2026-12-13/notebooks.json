@@ -1,0 +1,41 @@
+{
+  "feasibility_colab.ipynb": {
+    "code_cells": 9,
+    "digest_present": true,
+    "empty_outputs": true,
+    "install_negative_cases": 2,
+    "default_agent_list_empty": true
+  },
+  "feasibility_jupyter.ipynb": {
+    "code_cells": 7,
+    "digest_present": true,
+    "empty_outputs": true,
+    "install_negative_cases": 2,
+    "default_agent_list_empty": true
+  },
+  "feasibility_kaggle.ipynb": {
+    "code_cells": 7,
+    "digest_present": true,
+    "empty_outputs": true,
+    "install_negative_cases": 2,
+    "default_agent_list_empty": true
+  },
+  "gpu_demo.ipynb": {
+    "code_cells": 4,
+    "digest_present": true,
+    "empty_outputs": true,
+    "install_negative_cases": 0
+  },
+  "kaggle_demo.ipynb": {
+    "code_cells": 12,
+    "digest_present": true,
+    "empty_outputs": true,
+    "install_negative_cases": 0
+  },
+  "mujoco_demo.ipynb": {
+    "code_cells": 5,
+    "digest_present": true,
+    "empty_outputs": true,
+    "install_negative_cases": 0
+  }
+}

@@ -1,0 +1,365 @@
+{
+    "kind": "kernelstudio-feasibility",
+    "version": 1,
+    "kernelstudio": "0.1.0rc1",
+    "provider": "kaggle",
+    "date": "2026-12-13T12:36:42Z",
+    "summary": {
+        "passed": 13,
+        "failed": 1,
+        "skipped": 0
+    },
+    "checks": {
+        "environment": {
+            "status": "passed",
+            "ms": 0.2,
+            "detail": {
+                "provider": "kaggle",
+                "detected": true,
+                "kernelstudio": "0.1.0rc1",
+                "python": "3.13.18",
+                "platform": "Linux-6.18.55+-x86_64-with-glibc2.39",
+                "machine": "x86_64",
+                "libc": "glibc 2.39",
+                "cpus_visible": 4,
+                "tools": {
+                    "git": true,
+                    "node": true,
+                    "npm": true,
+                    "bash": true,
+                    "nvidia-smi": false
+                }
+            }
+        },
+        "capabilities": {
+            "status": "passed",
+            "ms": 0.4,
+            "detail": {
+                "features": {
+                    "terminal": {
+                        "enabled": true,
+                        "reason": null
+                    },
+                    "agents": {
+                        "enabled": true,
+                        "reason": null
+                    },
+                    "git": {
+                        "enabled": true,
+                        "reason": null
+                    },
+                    "models": {
+                        "enabled": true,
+                        "reason": null
+                    },
+                    "datasets": {
+                        "enabled": true,
+                        "reason": null
+                    },
+                    "experiments": {
+                        "enabled": true,
+                        "reason": null
+                    },
+                    "workspace": {
+                        "enabled": true,
+                        "reason": null
+                    }
+                },
+                "roots": [
+                    {
+                        "id": "working",
+                        "path": "/kaggle/working",
+                        "writable": true
+                    },
+                    {
+                        "id": "input",
+                        "path": "/kaggle/input",
+                        "writable": false
+                    }
+                ],
+                "persistence": {
+                    "workspace_persists": false,
+                    "notes": [
+                        "/kaggle/working is saved as notebook output only when you save a version (Kaggle limits its size).",
+                        "/kaggle/input is read-only. /kaggle/temp is discarded.",
+                        "Use workspace export, a Git remote, Kaggle datasets or the Hugging Face Hub to keep work."
+                    ]
+                },
+                "limitations": null
+            }
+        },
+        "runtime": {
+            "status": "passed",
+            "ms": 4.1,
+            "detail": {
+                "protocol": 1,
+                "runtime": "0.1.0-rc.1",
+                "ping_ms_median": 0.19,
+                "ping_ms_max": 0.39
+            }
+        },
+        "frontend_transport": {
+            "status": "failed",
+            "ms": 0.0,
+            "detail": {
+                "error": "AssertionError: The IDE has not connected to the kernel yet. Run this cell again after the IDE shows 'Connected' (widget messages arrive between cell executions). Status: {'displayed': True, 'connected': False, 'hello': 0, 'from_frontend': 0, 'batches_to_frontend': 0, 'to_frontend': 0}"
+            }
+        },
+        "files": {
+            "status": "passed",
+            "ms": 5.6,
+            "detail": {
+                "revision": "10000e-6-6b1e915a.127c96d4",
+                "read_only_root": "input",
+                "read_only_refused": true
+            }
+        },
+        "terminal": {
+            "status": "passed",
+            "ms": 102.6,
+            "detail": {
+                "shell_ms": 102,
+                "pty": true
+            }
+        },
+        "git": {
+            "status": "passed",
+            "ms": 67.6,
+            "detail": {
+                "branch": {
+                    "head": "master",
+                    "oid": "(initial)"
+                },
+                "files": 2
+            }
+        },
+        "resources": {
+            "status": "passed",
+            "ms": 1.1,
+            "detail": {
+                "cpu": {
+                    "allocation": 4.0,
+                    "cores_used": null,
+                    "percent": null,
+                    "quota": 4.0,
+                    "source": "cgroup",
+                    "visible_cores": 4.0
+                },
+                "memory": {
+                    "limit": 32212254720,
+                    "percent": 2.1,
+                    "source": "cgroup",
+                    "used": 671506432
+                },
+                "gpu": {
+                    "available": false,
+                    "reason": "No NVIDIA GPU detected (nvidia-smi not found). CPU-only mode."
+                },
+                "disk": [
+                    {
+                        "label": "Working (/kaggle/working)",
+                        "total": 20957446144,
+                        "free": 20940439552
+                    },
+                    {
+                        "label": "Input datasets (read-only)",
+                        "total": 20957446144,
+                        "free": 20940439552
+                    }
+                ]
+            }
+        },
+        "agents_detected": {
+            "status": "passed",
+            "ms": 5.7,
+            "detail": {
+                "claude": null,
+                "codex": null,
+                "gemini": null,
+                "opencode": null,
+                "aider": null
+            }
+        },
+        "experiments": {
+            "status": "passed",
+            "ms": 45.4,
+            "detail": {
+                "run_logged_and_removed": "f4be60ad",
+                "database": "/kaggle/working/.kernelstudio/experiments.db"
+            }
+        },
+        "export_excludes_credentials": {
+            "status": "passed",
+            "ms": 3.1,
+            "detail": {
+                "files": 3,
+                ".env": "blocked"
+            }
+        },
+        "network": {
+            "status": "passed",
+            "ms": 47.8,
+            "detail": {
+                "internet": true
+            }
+        },
+        "cleanup": {
+            "status": "passed",
+            "ms": 1.6,
+            "detail": {
+                "removed": ".kernelstudio-feasibility-d0b22cca"
+            }
+        },
+        "close_and_cleanup": {
+            "status": "passed",
+            "ms": 117.3,
+            "detail": {
+                "exit_code": 0,
+                "processes_checked": 1
+            }
+        }
+    },
+    "wheel_sha256": "c4ad9163f395937355da52bfb0013d4ae365ff04027ee4ac9e2de2cf39eb1a38",
+    "binary_probe_ms": [],
+    "ml_project": {
+        "correct": 141,
+        "n": 150,
+        "accuracy": 0.94,
+        "loss": 0.21500669988955456,
+        "files": 20,
+        "metrics": 24,
+        "rerun": true
+    },
+    "pty_extra": {
+        "ping_ms": [
+            0.1357600001483661,
+            0.1361499998893123,
+            0.13964999993731908,
+            0.1396999998632964,
+            0.1398400002017297,
+            0.14038999984222755,
+            0.14076000002205546,
+            0.1419000000169035,
+            0.14220000002751476,
+            0.14222000004338042,
+            0.14237000004868605,
+            0.14349999992191442,
+            0.14370000008057104,
+            0.1441199999590026,
+            0.14418999990084558,
+            0.14445000010709919,
+            0.14446999989559117,
+            0.14452000004894217,
+            0.14455999985329981,
+            0.14508000003843335,
+            0.14514999998027633,
+            0.14525999995385064,
+            0.14613999996981875,
+            0.1465400000597583,
+            0.1470499998958985,
+            0.1479899999594636,
+            0.14813999996476923,
+            0.1486599999225291,
+            0.14866000014990277,
+            0.14923000003363995,
+            0.14985000007072813,
+            0.15028000007077935,
+            0.150370000028488,
+            0.1505800000813906,
+            0.15083000016602455,
+            0.15093000001797918,
+            0.15096999982233683,
+            0.15111000016077014,
+            0.15139000015551574,
+            0.15211999993880454,
+            0.15267000003404974,
+            0.1528000000234897,
+            0.15325999993365258,
+            0.1538599999548751,
+            0.1544599999760976,
+            0.15483000015592552,
+            0.15533000009781972,
+            0.15572000006613962,
+            0.1559500001349079,
+            0.1561199999287055,
+            0.1565199997912714,
+            0.15727000004517322,
+            0.15738999991299352,
+            0.158059999876059,
+            0.15815999995538732,
+            0.15886000005593814,
+            0.15931999996610102,
+            0.15968999991855526,
+            0.16002999996089784,
+            0.16007999988687516,
+            0.16064999999798601,
+            0.16153999990820012,
+            0.16168999991350574,
+            0.16175999985534872,
+            0.16219999997701962,
+            0.16223000011450495,
+            0.16277999998237647,
+            0.1632000000881817,
+            0.16327000003002468,
+            0.16415999994023878,
+            0.16534999986106413,
+            0.16621999998278625,
+            0.16639000000395754,
+            0.16667999989294913,
+            0.16706999986126903,
+            0.16830000004119938,
+            0.16857000014169898,
+            0.16881000010471325,
+            0.17107000007854367,
+            0.1714900001843489,
+            0.17219999995177204,
+            0.17381999987264862,
+            0.17550000006849586,
+            0.17630000002100132,
+            0.1791400000001886,
+            0.1845500000854372,
+            0.18541999997978564,
+            0.18563000003268826,
+            0.1880499999060703,
+            0.1888199999484641,
+            0.19282000016573875,
+            0.20793999988200085,
+            0.22664000016447972,
+            0.22674999991068034,
+            0.22802000012234203,
+            0.22951099981582956,
+            0.2646200000526733,
+            0.2844000000550295,
+            0.3846100000828301,
+            0.6272890000218467
+        ],
+        "parallel": 20,
+        "state": true
+    },
+    "manual": {
+        "observations": {
+            "ide_rendered_in_output_cell": false,
+            "status_bar_shows_connected": false,
+            "terminal_typing_works_and_does_not_trigger_notebook_shortcuts": null,
+            "full_screen_program_renders (run htop or vim in a terminal)": null,
+            "file_opens_edits_and_saves_with_ctrl_s": null,
+            "agent_first_screen_visible (if an agent was launched)": null,
+            "resources_panel_shows_cpu_and_memory": null,
+            "expanded_mode_works (Ctrl+Shift+F11, Esc)": null,
+            "reload_page_then_studio.show()_reconnects_with_scrollback": null,
+            "busy_cell_and_queued_input": null,
+            "binary_probe_100_samples": false,
+            "multiple_simultaneous_requests": null
+        },
+        "notes": "Kaggle AnyModel load failed. Built-in Button round-trip and Image succeeded. Twenty concurrent calls via Python succeeded. GUI controls unavailable."
+    },
+    "after_refresh": {
+        "displayed": false,
+        "connected": false
+    },
+    "client": {
+        "browser": "Windows Chrome 159.0.8154.59",
+        "ipywidgets": "8.1.5",
+        "anywidget": "0.9.21"
+    }
+}

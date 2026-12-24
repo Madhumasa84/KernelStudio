@@ -1,0 +1,158 @@
+{
+  "started": "2026-12-14T12:17:34.230Z",
+  "checks": [
+    {
+      "name": "IDE renders and connects in JupyterLab",
+      "ok": true,
+      "detail": "461 ms from Shift+Enter"
+    },
+    {
+      "name": "Interactive terminal runs shell commands",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Keystroke echo latency measured",
+      "ok": true,
+      "detail": "median 68 ms, p90 80 ms"
+    },
+    {
+      "name": "Typing in the terminal does not trigger notebook shortcuts",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "30 MB output flood completes with bounded UI stalls",
+      "ok": true,
+      "detail": "2424 ms total, worst frame gap 33 ms"
+    },
+    {
+      "name": "File explorer opens files in the editor",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Run current file: CPU experiment runs and logs metrics",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Editor saves with Ctrl+S",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "External change to a dirty buffer shows a conflict instead of overwriting",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Side-by-side diff of disk vs buffer",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Reload from disk keeps the agent's change",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "CSV preview with schema and statistics",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Git stage and commit",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Experiment tracking: run listed and curves plotted",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Resource dashboard shows CPU, memory, disk",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Agent manager detects agents",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Claude Code runs interactively in a KernelStudio terminal and stops cleanly",
+      "ok": true,
+      "detail": "first-run screen after 1267 ms; listed=true, stopped=true"
+    },
+    {
+      "name": "Codex CLI runs interactively in a KernelStudio terminal and stops cleanly",
+      "ok": true,
+      "detail": "first-run screen after 1029 ms; listed=true, stopped=true"
+    },
+    {
+      "name": "Export review lists .env as never exported",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Command palette opens with Ctrl+Shift+P",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Process manager lists managed processes",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Every view opens without errors or raw objects",
+      "ok": true,
+      "detail": "11 views"
+    },
+    {
+      "name": "Feasibility checks pass from a notebook cell, including the live frontend transport",
+      "ok": true,
+      "detail": "12 passed, 0 failed, frontend passed"
+    },
+    {
+      "name": "Reconnecting from a new tab restores terminals and scrollback",
+      "ok": true,
+      "detail": "2 terminals, scrollback after 29 ms"
+    },
+    {
+      "name": "Only the tab that ran the cell is live; the background tab yields",
+      "ok": true,
+      "detail": "tab1 inactive=true, tab2 live=true"
+    },
+    {
+      "name": "'Use it here' moves the session to that view",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Kernel shutdown stops the runtime and its terminals",
+      "ok": true,
+      "detail": "1 runtime(s) before, 0 after"
+    },
+    {
+      "name": "No browser console errors from KernelStudio",
+      "ok": true,
+      "detail": ""
+    }
+  ],
+  "timings": {
+    "launch_to_connected_ms": 461,
+    "keystroke_echo_ms": {
+      "median": 68,
+      "p90": 80,
+      "max": 98,
+      "note": "includes ~5 ms polling granularity of the test"
+    },
+    "flood_30MB_ms": 2424,
+    "flood_worst_frame_gap_ms": 33
+  },
+  "console_errors": [],
+  "finished": "2026-12-14T12:19:07.137Z"
+}

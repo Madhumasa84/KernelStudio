@@ -1,0 +1,14 @@
+{
+  "correct": 141,
+  "n": 150,
+  "accuracy": 0.94,
+  "loss": 0.21500669988955456,
+  "reference_rebased": false,
+  "restored_files": 20,
+  "hashes_checked": 20,
+  "metrics_restored": 24,
+  "dependencies": [
+    "requirements.txt"
+  ],
+  "rerun": true
+}

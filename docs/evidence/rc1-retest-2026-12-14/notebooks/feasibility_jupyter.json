@@ -1,0 +1,229 @@
+{
+ "kind": "kernelstudio-feasibility",
+ "version": 1,
+ "kernelstudio": "0.1.0rc1",
+ "provider": "jupyter",
+ "date": "2026-12-14T06:39:37Z",
+ "summary": {
+  "passed": 13,
+  "failed": 1,
+  "skipped": 0
+ },
+ "checks": {
+  "environment": {
+   "status": "passed",
+   "ms": 0.9,
+   "detail": {
+    "provider": "jupyter",
+    "detected": true,
+    "kernelstudio": "0.1.0rc1",
+    "python": "3.12.13",
+    "platform": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.35",
+    "machine": "x86_64",
+    "libc": "glibc 2.35",
+    "cpus_visible": 12,
+    "tools": {
+     "git": true,
+     "node": true,
+     "npm": true,
+     "bash": true,
+     "nvidia-smi": false
+    }
+   }
+  },
+  "capabilities": {
+   "status": "passed",
+   "ms": 1.6,
+   "detail": {
+    "features": {
+     "terminal": {
+      "enabled": true,
+      "reason": null
+     },
+     "agents": {
+      "enabled": true,
+      "reason": null
+     },
+     "git": {
+      "enabled": true,
+      "reason": null
+     },
+     "models": {
+      "enabled": true,
+      "reason": null
+     },
+     "datasets": {
+      "enabled": true,
+      "reason": null
+     },
+     "experiments": {
+      "enabled": true,
+      "reason": null
+     },
+     "workspace": {
+      "enabled": true,
+      "reason": null
+     }
+    },
+    "roots": [
+     {
+      "id": "work",
+      "path": "~",
+      "writable": true
+     }
+    ],
+    "persistence": {
+     "workspace_persists": true,
+     "notes": [
+      "Files live on the Jupyter server's disk."
+     ]
+    },
+    "limitations": null
+   }
+  },
+  "runtime": {
+   "status": "passed",
+   "ms": 18.7,
+   "detail": {
+    "protocol": 1,
+    "runtime": "0.1.0-rc.1",
+    "ping_ms_median": 0.93,
+    "ping_ms_max": 1.25
+   }
+  },
+  "frontend_transport": {
+   "status": "failed",
+   "ms": 0.1,
+   "detail": {
+    "error": "AssertionError: The IDE has not confirmed receipt of a runtime reply yet. Run this cell again after the IDE shows 'Connected' (widget messages arrive between cell executions). Status: {'displayed': True, 'connected': False, 'confirmed': False, 'hello': 0, 'from_frontend': 0, 'batches_to_frontend': 0, 'to_frontend': 0}"
+   }
+  },
+  "files": {
+   "status": "passed",
+   "ms": 473.3,
+   "detail": {
+    "revision": "11668e-6-6b1f8f26.242ac486",
+    "read_only_root": null,
+    "read_only_refused": null
+   }
+  },
+  "terminal": {
+   "status": "passed",
+   "ms": 2544.4,
+   "detail": {
+    "shell_ms": 2535,
+    "pty": true
+   }
+  },
+  "git": {
+   "status": "passed",
+   "ms": 48.0,
+   "detail": {
+    "branch": {
+     "head": "master",
+     "oid": "(initial)"
+    },
+    "files": 2
+   }
+  },
+  "resources": {
+   "status": "passed",
+   "ms": 7.8,
+   "detail": {
+    "cpu": {
+     "allocation": 12.0,
+     "cores_used": null,
+     "percent": null,
+     "quota": null,
+     "source": "cgroup",
+     "visible_cores": 12.0
+    },
+    "memory": {
+     "limit": 6214668288,
+     "percent": 24.7,
+     "source": "cgroup",
+     "used": 1532198912
+    },
+    "gpu": {
+     "available": false,
+     "reason": "No NVIDIA GPU detected (nvidia-smi not found). CPU-only mode."
+    },
+    "disk": [
+     {
+      "label": "Workspace (feasibility_jupyter)",
+      "total": 1081101176832,
+      "free": 907559944192
+     }
+    ]
+   }
+  },
+  "agents_detected": {
+   "status": "passed",
+   "ms": 18.9,
+   "detail": {
+    "claude": "2.1.346 (Claude Code)",
+    "codex": "codex-cli 0.177.4",
+    "gemini": null,
+    "opencode": null,
+    "aider": null
+   }
+  },
+  "experiments": {
+   "status": "passed",
+   "ms": 97.3,
+   "detail": {
+    "run_logged_and_removed": "4493ad98",
+    "database": "~/.kernelstudio/experiments.db"
+   }
+  },
+  "export_excludes_credentials": {
+   "status": "passed",
+   "ms": 35.7,
+   "detail": {
+    "files": 3,
+    ".env": "blocked"
+   }
+  },
+  "network": {
+   "status": "passed",
+   "ms": 213.1,
+   "detail": {
+    "internet": true
+   }
+  },
+  "cleanup": {
+   "status": "passed",
+   "ms": 4.0,
+   "detail": {
+    "removed": ".kernelstudio-feasibility-17038320"
+   }
+  },
+  "close_and_cleanup": {
+   "status": "passed",
+   "ms": 183.3,
+   "detail": {
+    "exit_code": 0,
+    "processes_checked": 1
+   }
+  }
+ },
+ "wheel_sha256": "7bdd84e32103881138bc8f44fe789b82b78b5c1026d2c4ed256f3d38088f1183",
+ "binary_probe_ms": [],
+ "manual": {
+  "observations": {
+   "ide_rendered_in_output_cell": null,
+   "status_bar_shows_connected": null,
+   "terminal_typing_works_and_does_not_trigger_notebook_shortcuts": null,
+   "full_screen_program_renders (run htop or vim in a terminal)": null,
+   "file_opens_edits_and_saves_with_ctrl_s": null,
+   "agent_first_screen_visible (if an agent was launched)": null,
+   "resources_panel_shows_cpu_and_memory": null,
+   "expanded_mode_works (Ctrl+Shift+F11, Esc)": null,
+   "reload_page_then_studio.show()_reconnects_with_scrollback": null,
+   "busy_cell_and_queued_input": null,
+   "binary_probe_100_samples": false,
+   "multiple_simultaneous_requests": null
+  },
+  "notes": ""
+ }
+}

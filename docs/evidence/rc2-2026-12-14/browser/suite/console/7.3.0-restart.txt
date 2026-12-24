@@ -1,0 +1,6 @@
+Launch and terminal before any restart 
+Lab menu restart: relaunch works without a reload, one runtime 
+REST restart: the old view stops claiming a connection "closed"
+REST restart then relaunch: works, or reports the restart instead of a dead terminal {"state":"unresponsive","ms":30462}
+Reload and relaunch: new terminal works, one runtime "Reload page button"
+{"old_view_after_rest_restart":"closed","relaunch_without_reload":{"state":"unresponsive","ms":30462},"recovered_with":"Reload page button","runtimes_after_recovery":1}

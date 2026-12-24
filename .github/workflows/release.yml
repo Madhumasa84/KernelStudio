@@ -1,0 +1,98 @@
+# Release: on a version tag, run CI, assemble wheels + sdist with SHA256SUMS,
+# an SBOM and build-provenance attestations, and open a DRAFT GitHub release.
+# PyPI upload uses Trusted Publishing (no API token) and runs in the "pypi"
+# environment, which must require a maintainer's approval (repository
+# Settings > Environments > pypi > Required reviewers). Nothing is published
+# without that approval. See docs/RELEASING.md.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+
+  assemble:
+    needs: ci
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Tag matches the package version
+        run: python3 scripts/check_version.py "${GITHUB_REF_NAME}"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: dist-*
+          merge-multiple: true
+          path: dist/
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1
+        with:
+          toolchain: stable
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: 10.33.0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: SBOMs and checksums
+        run: |
+          (cd frontend && pnpm install --frozen-lockfile)
+          python -m venv /tmp/sbom-env
+          /tmp/sbom-env/bin/pip install -q dist/*x86_64.whl
+          mkdir -p release
+          python scripts/sbom.py --python-env /tmp/sbom-env/bin/python --target x86_64-unknown-linux-gnu > release/kernelstudio-${GITHUB_REF_NAME#v}-x86_64.cdx.json
+          python scripts/sbom.py --python-env /tmp/sbom-env/bin/python --target aarch64-unknown-linux-gnu > release/kernelstudio-${GITHUB_REF_NAME#v}-aarch64.cdx.json
+          cp dist/* release/
+          (cd release && sha256sum * > SHA256SUMS)
+          ls -l release
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: "dist/*"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release
+          path: release/
+          if-no-files-found: error
+
+  github-release:
+    needs: assemble
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release
+          path: release/
+      - name: Draft release (a maintainer reviews and publishes it)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${GITHUB_REF_NAME}" release/* --repo "${GITHUB_REPOSITORY}" --draft --verify-tag \
+            --title "KernelStudio ${GITHUB_REF_NAME}" --notes "See CHANGELOG.md. Verify downloads with SHA256SUMS and \`gh attestation verify <file> --repo ${GITHUB_REPOSITORY}\`."
+
+  pypi:
+    needs: assemble
+    runs-on: ubuntu-24.04
+    environment:
+      name: pypi
+      url: https://pypi.org/p/kernelstudio
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: dist-*
+          merge-multiple: true
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
+        with:
+          packages-dir: dist/

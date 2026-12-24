@@ -1,0 +1,668 @@
+{
+ "kind": "kernelstudio-quickstart",
+ "notebook": "kaggle_quickstart",
+ "date": "2026-12-14T17:47:47Z",
+ "kernelstudio": "0.1.0rc2",
+ "wheel_sha256": "f5bfb1334004c7713ac80f62e65de2b92b726fdc870986f0721ebfd54c5702d8",
+ "environment": {
+  "platform": "kaggle",
+  "expected": "kaggle",
+  "kaggle_run_type": "Interactive",
+  "headless_batch_run": false,
+  "internet": true,
+  "gpu_attached": null
+ },
+ "transport": {
+  "provider": "kaggle",
+  "transport": "ipywidgets controls with a JavaScript output (KernelStudio's Kaggle adapter)",
+  "versions": {
+   "ipykernel": "6.17.1",
+   "ipywidgets": "8.1.5",
+   "anywidget": "0.9.21",
+   "jupyterlab_widgets": "3.0.17",
+   "comm": "0.2.3",
+   "traitlets": "5.16.1",
+   "jupyter_server": "2.12.5",
+   "jupyterlab": "4.5.11",
+   "notebook": "6.5.7"
+  },
+  "kernel_subshells": false,
+  "provider_transports": {
+   "anywidget": true,
+   "ipywidgets": true,
+   "comm": true,
+   "notes": "Kaggle uses built-in ipywidgets controls and a JavaScript output. Payloads can appear in widget state during transfer."
+  }
+ },
+ "steps": {
+  "1": {
+   "name": "Runtime environment",
+   "status": "passed",
+   "seconds": 0.02,
+   "detail": {
+    "platform": "kaggle",
+    "expected": "kaggle",
+    "kaggle_run_type": "Interactive",
+    "headless_batch_run": false,
+    "internet": true,
+    "gpu_attached": null
+   }
+  },
+  "2": {
+   "name": "Python and Linux",
+   "status": "passed",
+   "seconds": 0.0,
+   "detail": {
+    "python": "3.13.18",
+    "machine": "x86_64",
+    "libc": "glibc 2.39",
+    "os": "Ubuntu 24.04.5 LTS",
+    "linux_kernel": "6.18.55+",
+    "cpus": 4,
+    "memory_gb": 32.9,
+    "optional_extras": "supported"
+   }
+  },
+  "3": {
+   "name": "Install the release wheel",
+   "status": "passed",
+   "seconds": 0.0,
+   "detail": {
+    "wheel": "kernelstudio-0.1.0rc2-py3-none-manylinux2014_x86_64.manylinux_2_17_x86_64.whl",
+    "sha256": "f5bfb1334004c7713ac80f62e65de2b92b726fdc870986f0721ebfd54c5702d8",
+    "source": "attached file"
+   }
+  },
+  "4": {
+   "name": "Rust runtime",
+   "status": "passed",
+   "seconds": 0.24,
+   "detail": {
+    "kernelstudio": "0.1.0rc2",
+    "runtime": "kernelstudio-runtime 0.1.0-rc.2 (protocol 1)",
+    "protocol": 1,
+    "ping_ms_p50": 0.22,
+    "ping_ms_max": 0.5,
+    "exit_code": 0
+   }
+  },
+  "5": {
+   "name": "Widget transport",
+   "status": "passed",
+   "seconds": 0.01,
+   "detail": {
+    "provider": "kaggle",
+    "transport": "ipywidgets controls with a JavaScript output (KernelStudio's Kaggle adapter)",
+    "versions": {
+     "ipykernel": "6.17.1",
+     "ipywidgets": "8.1.5",
+     "anywidget": "0.9.21",
+     "jupyterlab_widgets": "3.0.17",
+     "comm": "0.2.3",
+     "traitlets": "5.16.1",
+     "jupyter_server": "2.12.5",
+     "jupyterlab": "4.5.11",
+     "notebook": "6.5.7"
+    },
+    "kernel_subshells": false,
+    "provider_transports": {
+     "anywidget": true,
+     "ipywidgets": true,
+     "comm": true,
+     "notes": "Kaggle uses built-in ipywidgets controls and a JavaScript output. Payloads can appear in widget state during transfer."
+    }
+   }
+  },
+  "6": {
+   "name": "Messages in both directions",
+   "status": "passed",
+   "seconds": 0.0,
+   "detail": {
+    "round_trips": 100,
+    "p50_ms": 480.1,
+    "p95_ms": 569.4,
+    "max_ms": 713.2
+   }
+  },
+  "7": {
+   "name": "IDE connected",
+   "status": "passed",
+   "seconds": 0.0,
+   "detail": {
+    "connected": true,
+    "confirmed": true,
+    "hello": 1,
+    "from_frontend": 15,
+    "batches_to_frontend": 6
+   }
+  },
+  "8": {
+   "name": "Terminal runs commands",
+   "status": "passed",
+   "seconds": 0.5,
+   "detail": {
+    "terminal": 1,
+    "first_command_ms": 503,
+    "pty": "/dev/pts/0",
+    "TERM": "xterm-256color"
+   }
+  },
+  "9": {
+   "name": "File service",
+   "status": "passed",
+   "seconds": 0.02,
+   "detail": {
+    "files": [
+     "edit_me.py",
+     "renamed.txt"
+    ],
+    "refused": {
+     "stale_revision": "conflict",
+     "outside_workspace": "outside_workspace",
+     "read_only_root": "read_only"
+    }
+   }
+  },
+  "10": {
+   "name": "Claude Code starts",
+   "status": "skipped",
+   "seconds": 0.0,
+   "detail": "AGENTS_PERMITTED is False: running third-party coding agents here was not confirmed as allowed"
+  },
+  "10b": {
+   "name": "Claude Code completed the project task",
+   "status": "skipped",
+   "seconds": 0.0,
+   "detail": "calc/stats.py does not exist: the agent task was not done (yet)"
+  },
+  "11": {
+   "name": "Codex starts",
+   "status": "skipped",
+   "seconds": 0.0,
+   "detail": "AGENTS_PERMITTED is False: running third-party coding agents here was not confirmed as allowed"
+  },
+  "11b": {
+   "name": "Codex completed the project task",
+   "status": "skipped",
+   "seconds": 0.0,
+   "detail": "calc/stats.py does not exist: the agent task was not done (yet)"
+  },
+  "12": {
+   "name": "Multi-file project and tests",
+   "status": "passed",
+   "seconds": 1.06,
+   "detail": {
+    "ran_in": "IDE terminal 4",
+    "tests_run": 4,
+    "failures": 0,
+    "errors": 0,
+    "main_exit": 0,
+    "main_output": [
+     "sum: 31",
+     "add: 5",
+     "scaled: [30, 10, 40]",
+     "words: 4"
+    ]
+   }
+  },
+  "13": {
+   "name": "CPU training run",
+   "status": "passed",
+   "seconds": 1.02,
+   "detail": {
+    "ran_in": "IDE terminal 5",
+    "run": "81cd6fc6",
+    "final_accuracy": 0.932,
+    "final_loss": 0.1743
+   }
+  },
+  "14": {
+   "name": "MuJoCo CPU simulation",
+   "status": "passed",
+   "seconds": 7.38,
+   "detail": {
+    "ran_in": "IDE terminal 7",
+    "mujoco": "4.1.0",
+    "steps": 4000,
+    "simulated_s": 20.0,
+    "wall_s": 0.19,
+    "final_error_m": 0.0233
+   }
+  },
+  "15": {
+   "name": "Export and restore",
+   "status": "passed",
+   "seconds": 1.4,
+   "detail": {
+    "archive_bytes": 22633,
+    "files_exported": 12,
+    "files_compared": 12,
+    "env_file_excluded": true
+   }
+  },
+  "9b": {
+   "name": "Editor saves to disk",
+   "status": "passed",
+   "seconds": 0.0,
+   "detail": {
+    "saved_from_editor": true
+   }
+  },
+  "16": {
+   "name": "Diagnostic report",
+   "status": "passed",
+   "seconds": 0.0,
+   "detail": {
+    "saved": "/kaggle/working/kernelstudio-quickstart-kaggle.json",
+    "feasibility": {
+     "passed": 13,
+     "failed": 0,
+     "skipped": 0
+    }
+   }
+  }
+ },
+ "manual": {
+  "7": {
+   "ide_visible_in_the_output_cell": true,
+   "status_bar_shows_connected": true
+  },
+  "10": {
+   "agent_first_screen_visible": "n/a",
+   "signed_in_with_the_official_flow": "n/a",
+   "agent_asked_before_changing_files_or_running_commands": "n/a",
+   "agent_ran_python_and_the_tests_itself": "n/a"
+  },
+  "11": {
+   "agent_first_screen_visible": "n/a",
+   "signed_in_with_the_official_flow": "n/a",
+   "agent_asked_before_changing_files_or_running_commands": "n/a",
+   "agent_ran_python_and_the_tests_itself": "n/a"
+  },
+  "13": {
+   "experiments_view_shows_loss_and_accuracy_curves": null,
+   "chart_axis_numbers_are_readable": null
+  },
+  "8": {
+   "new_terminal_opens_with_a_prompt": true,
+   "typing_echoes_at_once": false,
+   "fast_typing_without_pauses": false,
+   "full_screen_programs_render": true,
+   "terminal_keys_do_not_trigger_notebook_shortcuts": null,
+   "busy_cell_input": "after the cell finished"
+  },
+  "9": {
+   "explorer_shows_the_quickstart_folder": true,
+   "file_opens_in_the_editor": true,
+   "ctrl_s_saves_without_a_notebook_shortcut_firing": true
+  }
+ },
+ "verdict": {
+  "automated_failed": [],
+  "manual_not_recorded": [
+   "13.chart_axis_numbers_are_readable",
+   "13.experiments_view_shows_loss_and_accuracy_curves",
+   "8.terminal_keys_do_not_trigger_notebook_shortcuts"
+  ],
+  "manual_false": [
+   "8.fast_typing_without_pauses",
+   "8.typing_echoes_at_once"
+  ],
+  "interactive_gui": "not established: browser observations are missing"
+ },
+ "feasibility": {
+  "kind": "kernelstudio-feasibility",
+  "version": 1,
+  "kernelstudio": "0.1.0rc2",
+  "provider": "kaggle",
+  "date": "2026-12-14T17:47:47Z",
+  "summary": {
+   "passed": 14,
+   "failed": 0,
+   "skipped": 0
+  },
+  "checks": {
+   "environment": {
+    "status": "passed",
+    "ms": 1.0,
+    "detail": {
+     "provider": "kaggle",
+     "detected": true,
+     "kernelstudio": "0.1.0rc2",
+     "python": "3.13.18",
+     "platform": "Linux-6.18.55+-x86_64-with-glibc2.39",
+     "machine": "x86_64",
+     "libc": "glibc 2.39",
+     "cpus_visible": 4,
+     "tools": {
+      "git": true,
+      "node": true,
+      "npm": true,
+      "bash": true,
+      "nvidia-smi": false
+     }
+    }
+   },
+   "capabilities": {
+    "status": "passed",
+    "ms": 0.7,
+    "detail": {
+     "features": {
+      "terminal": {
+       "enabled": true,
+       "reason": null
+      },
+      "agents": {
+       "enabled": true,
+       "reason": null
+      },
+      "git": {
+       "enabled": true,
+       "reason": null
+      },
+      "models": {
+       "enabled": true,
+       "reason": null
+      },
+      "datasets": {
+       "enabled": true,
+       "reason": null
+      },
+      "experiments": {
+       "enabled": true,
+       "reason": null
+      },
+      "workspace": {
+       "enabled": true,
+       "reason": null
+      }
+     },
+     "roots": [
+      {
+       "id": "working",
+       "path": "/kaggle/working",
+       "writable": true
+      },
+      {
+       "id": "input",
+       "path": "/kaggle/input",
+       "writable": false
+      }
+     ],
+     "persistence": {
+      "workspace_persists": false,
+      "notes": [
+       "/kaggle/working is saved as notebook output only when you save a version (Kaggle limits its size).",
+       "/kaggle/input is read-only. /kaggle/temp is discarded.",
+       "Use workspace export, a Git remote, Kaggle datasets or the Hugging Face Hub to keep work."
+      ]
+     },
+     "limitations": null
+    }
+   },
+   "runtime": {
+    "status": "passed",
+    "ms": 7.5,
+    "detail": {
+     "protocol": 1,
+     "runtime": "0.1.0-rc.2",
+     "ping_ms_median": 0.37,
+     "ping_ms_max": 0.61
+    }
+   },
+   "frontend_transport": {
+    "status": "passed",
+    "ms": 0.0,
+    "detail": {
+     "displayed": true,
+     "connected": true,
+     "confirmed": true,
+     "hello": 1,
+     "from_frontend": 1070,
+     "batches_to_frontend": 469,
+     "to_frontend": 1621
+    }
+   },
+   "files": {
+    "status": "passed",
+    "ms": 10.7,
+    "detail": {
+     "revision": "8003e-6-6b202bc3.117af520",
+     "read_only_root": "input",
+     "read_only_refused": true
+    }
+   },
+   "terminal": {
+    "status": "passed",
+    "ms": 105.0,
+    "detail": {
+     "shell_ms": 104,
+     "pty": true
+    }
+   },
+   "git": {
+    "status": "passed",
+    "ms": 10.4,
+    "detail": {
+     "branch": {
+      "head": "master",
+      "oid": "(initial)"
+     },
+     "files": 2
+    }
+   },
+   "resources": {
+    "status": "passed",
+    "ms": 2.5,
+    "detail": {
+     "cpu": {
+      "allocation": 4.0,
+      "cores_used": 0.0,
+      "percent": 1.1,
+      "quota": 4.0,
+      "source": "cgroup",
+      "visible_cores": 4.0
+     },
+     "memory": {
+      "limit": 32212254720,
+      "percent": 2.4,
+      "source": "cgroup",
+      "used": 779239424
+     },
+     "gpu": {
+      "available": false,
+      "reason": "No NVIDIA GPU detected (nvidia-smi not found). CPU-only mode."
+     },
+     "disk": [
+      {
+       "label": "Working (/kaggle/working)",
+       "total": 20957446144,
+       "free": 20940099584
+      },
+      {
+       "label": "Input datasets (read-only)",
+       "total": 20957446144,
+       "free": 20940099584
+      }
+     ]
+    }
+   },
+   "agents_detected": {
+    "status": "passed",
+    "ms": 9.0,
+    "detail": {
+     "claude": null,
+     "codex": null,
+     "gemini": null,
+     "opencode": null,
+     "aider": null
+    }
+   },
+   "experiments": {
+    "status": "passed",
+    "ms": 47.3,
+    "detail": {
+     "run_logged_and_removed": "64f66c56",
+     "database": "/kaggle/working/.kernelstudio/experiments.db"
+    }
+   },
+   "export_excludes_credentials": {
+    "status": "passed",
+    "ms": 2.4,
+    "detail": {
+     "files": 3,
+     ".env": "blocked"
+    }
+   },
+   "network": {
+    "status": "passed",
+    "ms": 14.8,
+    "detail": {
+     "internet": true
+    }
+   },
+   "cleanup": {
+    "status": "passed",
+    "ms": 1.8,
+    "detail": {
+     "removed": ".kernelstudio-feasibility-cd3a5dbe"
+    }
+   },
+   "close_and_cleanup": {
+    "status": "passed",
+    "ms": 222.5,
+    "detail": {
+     "exit_code": 0,
+     "processes_checked": 5
+    }
+   }
+  }
+ },
+ "diagnostics": {
+  "python": "3.13.18",
+  "executable": "/usr/bin/python3",
+  "platform": "linux",
+  "machine": "x86_64",
+  "in_ipython_kernel": true,
+  "roots": [
+   {
+    "id": "working",
+    "path": "/kaggle/working",
+    "writable": true,
+    "label": "Working (/kaggle/working)",
+    "exists": true
+   },
+   {
+    "id": "input",
+    "path": "/kaggle/input",
+    "writable": false,
+    "label": "Input datasets (read-only)",
+    "exists": true
+   }
+  ],
+  "tools": {
+   "git": "/usr/bin/git",
+   "node": "/tools/node/bin/node",
+   "npm": "/tools/node/bin/npm",
+   "bash": "/usr/bin/bash",
+   "nvidia-smi": null
+  },
+  "packages": {
+   "anywidget": "0.9.21",
+   "ipywidgets": "8.1.5",
+   "ipykernel": "6.17.1",
+   "huggingface_hub": "1.33.0",
+   "kagglehub": "1.0.3",
+   "pyarrow": "23.0.1"
+  },
+  "internet": true,
+  "kernelstudio": "0.1.0rc2",
+  "capabilities": {
+   "provider": "kaggle",
+   "display_name": "Kaggle",
+   "validation": {
+    "status": "partial",
+    "evidence": [
+     "Kaggle CPU ran the Rust backend but the notebook frontend could not load anywidget. The stock widget adapter is experimental. Use only private ML work without credentials.",
+     "Release 0.1.0rc2 has not been validated on Kaggle yet: run notebooks/kaggle_quickstart.ipynb."
+    ]
+   },
+   "transports": {
+    "anywidget": true,
+    "ipywidgets": true,
+    "comm": true,
+    "notes": "Kaggle uses built-in ipywidgets controls and a JavaScript output. Payloads can appear in widget state during transfer."
+   },
+   "terminal": true,
+   "resources": {
+    "cpus_visible": 4,
+    "gpu": false,
+    "tpu": false
+   },
+   "session_limits": [
+    "Sessions have a maximum run time (Kaggle documents 12 hours for CPU/GPU sessions) and stop after inactivity.",
+    "GPU and TPU time is limited by a weekly quota.",
+    "When the session ends, every terminal, agent and process stops."
+   ],
+   "persistence": {
+    "workspace_persists": false,
+    "notes": [
+     "/kaggle/working is saved as notebook output only when you save a version (Kaggle limits its size).",
+     "/kaggle/input is read-only. /kaggle/temp is discarded.",
+     "Use workspace export, a Git remote, Kaggle datasets or the Hugging Face Hub to keep work."
+    ]
+   },
+   "restrictions": [
+    "Internet access can be switched off in notebook settings; agent installs, git clone/push and model downloads then fail.",
+    "Follow Kaggle's terms and competition rules (some competitions forbid internet access or external data).",
+    "Terminal input and output pass through two hidden ipywidgets controls, and Kaggle may keep their latest values with the notebook. So sign coding agents in only in ways that type no secret into the terminal: an API key stored in Kaggle Secrets, or a device-code sign-in such as codex login --device-auth. Do not paste sign-in codes into the terminal, and do not Save Version while a sign-in code is on screen."
+   ],
+   "known_incompatibilities": [
+    "Some notebook frontends queue IDE actions while another cell is running. If input stalls, wait for the cell to finish."
+   ],
+   "features": {
+    "terminal": {
+     "enabled": true,
+     "reason": null
+    },
+    "agents": {
+     "enabled": true,
+     "reason": null
+    },
+    "git": {
+     "enabled": true,
+     "reason": null
+    },
+    "models": {
+     "enabled": true,
+     "reason": null
+    },
+    "datasets": {
+     "enabled": true,
+     "reason": null
+    },
+    "experiments": {
+     "enabled": true,
+     "reason": null
+    },
+    "workspace": {
+     "enabled": true,
+     "reason": null
+    }
+   }
+  },
+  "runtime": {
+   "alive": true,
+   "pid": 170,
+   "log_tail": "[kernelstudio-runtime] session started for kernelstudio-python 0.1.0rc2"
+  }
+ },
+ "close": {
+  "status": "passed",
+  "ms": 222.5,
+  "detail": {
+   "exit_code": 0,
+   "processes_checked": 5
+  }
+ }
+}

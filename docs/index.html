@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KernelStudio: turn your cloud notebook into an AI-powered development machine</title>
+<meta name="description" content="An open-source IDE inside a notebook cell: Linux terminal, code editor, Git and coding agents such as Claude Code and Codex CLI. Rust runtime, no browser extension, no extra server.">
+<style>
+  :root {
+    --bg: #ffffff; --fg: #1d2330; --muted: #5a6475; --line: #e3e6ec; --card: #f6f7f9;
+    --accent: #2f6fcc; --accent-ink: #ffffff; --code: #f1f3f6; --warn-bg: #fff6e0; --warn-line: #e8c46a;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #14171d; --fg: #e6e9ef; --muted: #a2abba; --line: #2a303b; --card: #1b1f27;
+      --accent: #6ea3ef; --accent-ink: #0d1117; --code: #1f242d; --warn-bg: #2b2414; --warn-line: #7a6330;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  a { color: var(--accent); }
+  a:focus-visible, button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 0 20px; }
+  header { padding: 56px 0 28px; }
+  h1 { font-size: clamp(28px, 4.2vw, 44px); line-height: 1.15; margin: 0 0 14px; letter-spacing: -0.01em; }
+  h2 { font-size: 24px; margin: 48px 0 14px; }
+  h3 { font-size: 17px; margin: 0 0 6px; }
+  .lead { font-size: 19px; color: var(--muted); max-width: 760px; margin: 0 0 22px; }
+  pre, code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 14px; }
+  pre { background: var(--code); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; overflow-x: auto; margin: 0; }
+  .cta { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin: 18px 0 0; }
+  .btn { display: inline-block; padding: 10px 18px; border-radius: 8px; text-decoration: none; font-weight: 600; border: 1px solid var(--line); color: var(--fg); }
+  .btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  figure { margin: 28px 0 0; }
+  figure img { width: 100%; height: auto; border: 1px solid var(--line); border-radius: 10px; display: block; }
+  figcaption { color: var(--muted); font-size: 14px; margin-top: 8px; }
+  .status { background: var(--warn-bg); border: 1px solid var(--warn-line); border-radius: 10px; padding: 14px 18px; margin: 28px 0 0; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; }
+  .card p { margin: 0; color: var(--muted); font-size: 15px; overflow-wrap: anywhere; }
+  .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 18px; }
+  table { border-collapse: collapse; width: 100%; font-size: 15px; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-weight: 600; }
+  ul { padding-left: 20px; }
+  footer { margin: 56px 0 0; padding: 24px 0 40px; border-top: 1px solid var(--line); color: var(--muted); font-size: 14px; }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header>
+    <h1>Turn your cloud notebook into an AI-powered development machine.</h1>
+    <p class="lead">KernelStudio is an open-source IDE that runs inside a notebook cell: a real Linux terminal, a code editor, Git, and coding agents such as Claude Code and Codex CLI, all on the notebook's own machine. No browser extension, no local IDE, no extra server.</p>
+    <pre><code>%pip install kernelstudio
+import kernelstudio
+kernelstudio.launch()</code></pre>
+    <div class="cta">
+      <a class="btn primary" href="https://github.com/Madhumasa84/KernelStudio">View on GitHub</a>
+      <a class="btn" href="https://github.com/Madhumasa84/KernelStudio/blob/main/QUICKSTART.md">Quickstart</a>
+      <a class="btn" href="https://github.com/Madhumasa84/KernelStudio/blob/main/COMPATIBILITY.md">Compatibility</a>
+    </div>
+    <div class="status" role="note">
+      <strong>Status: release candidate.</strong> JupyterLab 4 passed interactive checks on Linux. Kaggle CPU loaded the widget but terminal input lagged. Colab CPU ran in reduced mode. Authenticated agent tasks remain unverified. The <a href="https://github.com/Madhumasa84/KernelStudio/tree/main/notebooks">feasibility notebooks</a> are how you can help.
+    </div>
+    <figure>
+      <img src="screenshots/jupyterlab/03-editor.png" width="1068" height="761" alt="KernelStudio inside JupyterLab: file explorer on the left, train.py open in the editor, and a terminal panel below showing the script's output">
+      <figcaption>Real screenshot from the JupyterLab end-to-end test: explorer, editor and terminal in one output cell.</figcaption>
+    </figure>
+  </header>
+
+  <section aria-labelledby="what">
+    <h2 id="what">What's inside</h2>
+    <div class="grid">
+      <div class="card"><h3>Terminal</h3><p>Real PTYs with multiple and split terminals, search, and reconnect. Flow control keeps a flooding program from freezing the page.</p></div>
+      <div class="card"><h3>Editor</h3><p>CodeMirror 6 with tabs, diffs and run-file. Files changed by an agent produce a conflict, never a silent overwrite.</p></div>
+      <div class="card"><h3>Coding agents</h3><p>Claude Code, Codex CLI, Gemini CLI, OpenCode, Aider or your own CLI, each running natively in its own terminal, optionally on its own Git worktree.</p></div>
+      <div class="card"><h3>Git</h3><p>Status, diffs, staging, commits, branches and worktrees. Pushes run visibly after you confirm, and never automatically.</p></div>
+      <div class="card"><h3>Resources</h3><p>CPU, memory and GPU as your container really has them (cgroups), plus every process KernelStudio started.</p></div>
+      <div class="card"><h3>Experiments</h3><p><code>Experiment("name").log({...})</code> from any script, stored locally in SQLite, with curves and comparisons.</p></div>
+      <div class="card"><h3>Models and datasets</h3><p>Hugging Face and Kaggle search, metadata, licenses and downloads, plus sampled previews of CSV, Parquet, images and video.</p></div>
+      <div class="card"><h3>Save your work</h3><p>Export a workspace archive that leaves out keys and sign-ins, after you review it. Or push to GitHub.</p></div>
+    </div>
+    <p>Everything works without a GPU, so it doesn't use your GPU quota.</p>
+  </section>
+
+  <section aria-labelledby="see">
+    <h2 id="see">See it working</h2>
+    <div class="two">
+      <figure>
+        <img src="screenshots/jupyterlab/10b-claude-code.png" width="1068" height="761" loading="lazy" alt="Claude Code's first-run screen in a KernelStudio terminal, with the resource panel on the left and the coding agents panel on the right">
+        <figcaption>Claude Code in a KernelStudio terminal, with resources and the agent manager.</figcaption>
+      </figure>
+      <figure>
+        <img src="screenshots/jupyterlab/08-experiments.png" width="1068" height="761" loading="lazy" alt="Experiments view: a run of the demo experiment selected, with its accuracy and loss curves open in the editor area">
+        <figcaption>A run logged with <code>Experiment.log()</code>, with its metric curves.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section aria-labelledby="how">
+    <h2 id="how">How it works</h2>
+    <pre aria-label="Architecture diagram"><code>React + TypeScript UI (CodeMirror 6, xterm.js) in the output cell
+        │  the notebook's own widget channel (anywidget)
+Thin Python layer in the kernel
+        │  framed messages over stdin/stdout
+Rust runtime: terminals, files, Git, processes, resources
+        │
+The notebook's Linux environment</code></pre>
+    <p>The browser can only talk to the kernel, so a thin Python layer relays messages. The systems work happens in a small Rust runtime that ships prebuilt in the wheel: it starts in about 5&nbsp;ms and idles at about 5&nbsp;MB of RAM on the test machine (<a href="https://github.com/Madhumasa84/KernelStudio/blob/main/docs/PERFORMANCE.md">measurements</a>). It opens no network port.</p>
+  </section>
+
+  <section aria-labelledby="platforms">
+    <h2 id="platforms">Platforms</h2>
+    <table>
+      <thead><tr><th scope="col">Platform</th><th scope="col">Status</th></tr></thead>
+      <tbody>
+        <tr><td>JupyterLab 4 (Linux)</td><td>Validated end to end</td></tr>
+        <tr><td>Kaggle</td><td>CPU backend worked. The GUI failed to load anywidget.</td></tr>
+        <tr><td>Google Colab</td><td>Reduced CPU mode tested. Terminal and agents are off on free runtimes, following Colab's usage policy</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section aria-labelledby="security">
+    <h2 id="security">Security, plainly</h2>
+    <ul>
+      <li>File access is confined to the workspace. Writes are revision-checked and atomic.</li>
+      <li>Destructive and remote actions ask first. Only processes KernelStudio started can be stopped.</li>
+      <li>No telemetry, accounts or hosted backend.</li>
+      <li>No operating-system sandbox: terminals and agents run with your notebook's permissions, as any terminal would.</li>
+    </ul>
+    <p><a href="https://github.com/Madhumasa84/KernelStudio/blob/main/SECURITY.md">Security model and audit</a></p>
+  </section>
+
+  <footer>
+    KernelStudio is open source under the Apache-2.0 license. It is an independent project, not affiliated with Kaggle, Google, Anthropic, OpenAI or Project Jupyter.
+  </footer>
+</main>
+</body>
+</html>

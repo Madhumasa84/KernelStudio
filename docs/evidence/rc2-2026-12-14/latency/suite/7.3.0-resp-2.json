@@ -1,0 +1,28 @@
+{
+ "kernelstudio": "0.1.0rc2",
+ "kernelstudio_installed": true,
+ "ipykernel": "7.3.0",
+ "anywidget": "0.11.0",
+ "jupyterlab_widgets": "3.0.17",
+ "busy_cell_s": 30,
+ "idle_ms": {
+  "n": 40,
+  "p50": 63,
+  "p95": 81,
+  "p99": 90,
+  "max": 90
+ },
+ "busy_ms": {
+  "n": 40,
+  "p50": 61,
+  "p95": 71,
+  "p99": 84,
+  "max": 84
+ },
+ "targets_ms": {
+  "idle_p95": 200,
+  "busy_p95": 500,
+  "max": 2000
+ },
+ "failures": []
+}

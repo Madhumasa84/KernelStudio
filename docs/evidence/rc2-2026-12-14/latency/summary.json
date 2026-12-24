@@ -1,0 +1,542 @@
+{
+ "development": {
+  "7.3.0-fix-1": {
+   "kernelstudio_installed_wheel": false,
+   "idle_ms": {
+    "n": 40,
+    "p50": 85,
+    "p95": 130,
+    "p99": 206,
+    "max": 206
+   },
+   "busy_ms": {
+    "n": 40,
+    "p50": 71,
+    "p95": 126,
+    "p99": 128,
+    "max": 128
+   },
+   "failures": 0
+  },
+  "7.3.0-fix-2": {
+   "kernelstudio_installed_wheel": false,
+   "idle_ms": {
+    "n": 40,
+    "p50": 88,
+    "p95": 109,
+    "p99": 129,
+    "max": 129
+   },
+   "busy_ms": {
+    "n": 40,
+    "p50": 72,
+    "p95": 108,
+    "p99": 116,
+    "max": 116
+   },
+   "failures": 0
+  },
+  "7.3.0-fix-3": {
+   "kernelstudio_installed_wheel": false,
+   "idle_ms": {
+    "n": 40,
+    "p50": 101,
+    "p95": 178,
+    "p99": 222,
+    "max": 222
+   },
+   "busy_ms": {
+    "n": 40,
+    "p50": 112,
+    "p95": 610,
+    "p99": 2444,
+    "max": 2444
+   },
+   "failures": 2
+  },
+  "7.3.0-fix-4": {
+   "kernelstudio_installed_wheel": false,
+   "idle_ms": {
+    "n": 40,
+    "p50": 66,
+    "p95": 89,
+    "p99": 103,
+    "max": 103
+   },
+   "busy_ms": {
+    "n": 40,
+    "p50": 60,
+    "p95": 94,
+    "p99": 164,
+    "max": 164
+   },
+   "failures": 0
+  },
+  "7.3.0-fix-5": {
+   "kernelstudio_installed_wheel": false,
+   "idle_ms": {
+    "n": 40,
+    "p50": 62,
+    "p95": 73,
+    "p99": 74,
+    "max": 74
+   },
+   "busy_ms": {
+    "n": 40,
+    "p50": 63,
+    "p95": 71,
+    "p99": 74,
+    "max": 74
+   },
+   "failures": 0
+  },
+  "7.3.0-fix-6": {
+   "kernelstudio_installed_wheel": false,
+   "idle_ms": {
+    "n": 40,
+    "p50": 63,
+    "p95": 77,
+    "p99": 78,
+    "max": 78
+   },
+   "busy_ms": {
+    "n": 40,
+    "p50": 66,
+    "p95": 84,
+    "p99": 105,
+    "max": 105
+   },
+   "failures": 0
+  },
+  "7.3.0-rc1-2": {
+   "kernelstudio_installed_wheel": true,
+   "idle_ms": {
+    "n": 40,
+    "p50": 79,
+    "p95": 111,
+    "p99": 115,
+    "max": 115
+   },
+   "busy_ms": {
+    "n": 40,
+    "p50": 70,
+    "p95": 117,
+    "p99": 119,
+    "max": 119
+   },
+   "failures": 0
+  },
+  "7.3.0-rc1-3": {
+   "kernelstudio_installed_wheel": true,
+   "idle_ms": {
+    "n": 40,
+    "p50": 76,
+    "p95": 119,
+    "p99": 125,
+    "max": 125
+   },
+   "busy_ms": {
+    "n": 40,
+    "p50": 72,
+    "p95": 101,
+    "p99": 105,
+    "max": 105
+   },
+   "failures": 0
+  },
+  "7.3.0-rc1-5": {
+   "kernelstudio_installed_wheel": true,
+   "idle_ms": {
+    "n": 40,
+    "p50": 64,
+    "p95": 82,
+    "p99": 122,
+    "max": 122
+   },
+   "busy_ms": {
+    "n": 40,
+    "p50": 62,
+    "p95": 92,
+    "p99": 116,
+    "max": 116
+   },
+   "failures": 0
+  },
+  "7.3.0-rc1-6": {
+   "kernelstudio_installed_wheel": true,
+   "idle_ms": {
+    "n": 40,
+    "p50": 71,
+    "p95": 96,
+    "p99": 101,
+    "max": 101
+   },
+   "busy_ms": {
+    "n": 40,
+    "p50": 69,
+    "p95": 92,
+    "p99": 98,
+    "max": 98
+   },
+   "failures": 0
+  },
+  "7.4.0-fix-1": {
+   "kernelstudio_installed_wheel": false,
+   "idle_ms": {
+    "n": 40,
+    "p50": 62,
+    "p95": 77,
+    "p99": 116,
+    "max": 116
+   },
+   "busy_ms": {
+    "n": 40,
+    "p50": 62,
+    "p95": 78,
+    "p99": 84,
+    "max": 84
+   },
+   "failures": 0
+  },
+  "7.4.0-fix-2": {
+   "kernelstudio_installed_wheel": false,
+   "idle_ms": {
+    "n": 40,
+    "p50": 63,
+    "p95": 87,
+    "p99": 100,
+    "max": 100
+   },
+   "busy_ms": {
+    "n": 40,
+    "p50": 61,
+    "p95": 81,
+    "p99": 86,
+    "max": 86
+   },
+   "failures": 0
+  },
+  "7.4.0-fix-3": {
+   "kernelstudio_installed_wheel": false,
+   "idle_ms": {
+    "n": 40,
+    "p50": 67,
+    "p95": 94,
+    "p99": 122,
+    "max": 122
+   },
+   "busy_ms": {
+    "n": 40,
+    "p50": 63,
+    "p95": 91,
+    "p99": 111,
+    "max": 111
+   },
+   "failures": 0
+  },
+  "7.4.0-rc1-1": {
+   "kernelstudio_installed_wheel": true,
+   "idle_ms": {
+    "n": 40,
+    "p50": 74,
+    "p95": 106,
+    "p99": 370,
+    "max": 370
+   },
+   "busy_ms": {
+    "n": 1,
+    "p50": 30770,
+    "p95": 30770,
+    "p99": 30770,
+    "max": 30770
+   },
+   "failures": 3
+  },
+  "7.4.0-rc1-2": {
+   "kernelstudio_installed_wheel": true,
+   "idle_ms": {
+    "n": 40,
+    "p50": 70,
+    "p95": 102,
+    "p99": 127,
+    "max": 127
+   },
+   "busy_ms": {
+    "n": 1,
+    "p50": 29803,
+    "p95": 29803,
+    "p99": 29803,
+    "max": 29803
+   },
+   "failures": 3
+  },
+  "7.4.0-rc1-3": {
+   "kernelstudio_installed_wheel": true,
+   "idle_ms": {
+    "n": 40,
+    "p50": 64,
+    "p95": 77,
+    "p99": 103,
+    "max": 103
+   },
+   "busy_ms": {
+    "n": 40,
+    "p50": 62,
+    "p95": 81,
+    "p99": 289,
+    "max": 289
+   },
+   "failures": 0
+  }
+ },
+ "repro": {
+  "7.3.0-repro": {
+   "handler": {
+    "idle_ms": {
+     "n": 20,
+     "p50": 13,
+     "p95": 21,
+     "max": 48
+    },
+    "busy_ms": {
+     "n": 20,
+     "p50": 10,
+     "p95": 15,
+     "max": 21
+    }
+   },
+   "background": {
+    "idle_ms": {
+     "n": 20,
+     "p50": 15,
+     "p95": 53,
+     "max": 59
+    },
+    "busy_ms": {
+     "n": 20,
+     "p50": 12,
+     "p95": 50,
+     "max": 56
+    }
+   },
+   "background-ctx": {
+    "idle_ms": {
+     "n": 20,
+     "p50": 14,
+     "p95": 54,
+     "max": 55
+    },
+    "busy_ms": {
+     "n": 20,
+     "p50": 11,
+     "p95": 50,
+     "max": 51
+    }
+   }
+  },
+  "7.4.0-repro": {
+   "handler": {
+    "idle_ms": {
+     "n": 20,
+     "p50": 13,
+     "p95": 19,
+     "max": 52
+    },
+    "busy_ms": {
+     "n": 20,
+     "p50": 11,
+     "p95": 15,
+     "max": 16
+    }
+   },
+   "background": {
+    "idle_ms": {
+     "n": 20,
+     "p50": 14,
+     "p95": 51,
+     "max": 54
+    },
+    "busy_ms": {
+     "n": 20,
+     "p50": 8036,
+     "p95": 10690,
+     "max": 10988
+    }
+   },
+   "background-ctx": {
+    "idle_ms": {
+     "n": 20,
+     "p50": 14,
+     "p95": 49,
+     "max": 53
+    },
+    "busy_ms": {
+     "n": 20,
+     "p50": 13,
+     "p95": 50,
+     "max": 51
+    }
+   }
+  }
+ },
+ "suite": {
+  "7.3.0-resp-1": {
+   "ipykernel": "7.3.0",
+   "kernelstudio": "0.1.0rc2",
+   "idle_ms": {
+    "n": 40,
+    "p50": 66,
+    "p95": 83,
+    "p99": 94,
+    "max": 94
+   },
+   "busy_ms": {
+    "n": 40,
+    "p50": 61,
+    "p95": 78,
+    "p99": 82,
+    "max": 82
+   },
+   "failures": []
+  },
+  "7.3.0-resp-2": {
+   "ipykernel": "7.3.0",
+   "kernelstudio": "0.1.0rc2",
+   "idle_ms": {
+    "n": 40,
+    "p50": 63,
+    "p95": 81,
+    "p99": 90,
+    "max": 90
+   },
+   "busy_ms": {
+    "n": 40,
+    "p50": 61,
+    "p95": 71,
+    "p99": 84,
+    "max": 84
+   },
+   "failures": []
+  },
+  "7.3.0-resp-3": {
+   "ipykernel": "7.3.0",
+   "kernelstudio": "0.1.0rc2",
+   "idle_ms": {
+    "n": 40,
+    "p50": 63,
+    "p95": 70,
+    "p99": 86,
+    "max": 86
+   },
+   "busy_ms": {
+    "n": 40,
+    "p50": 61,
+    "p95": 73,
+    "p99": 81,
+    "max": 81
+   },
+   "failures": []
+  },
+  "7.4.0-resp-1": {
+   "ipykernel": "7.4.0",
+   "kernelstudio": "0.1.0rc2",
+   "idle_ms": {
+    "n": 40,
+    "p50": 65,
+    "p95": 79,
+    "p99": 80,
+    "max": 80
+   },
+   "busy_ms": {
+    "n": 40,
+    "p50": 60,
+    "p95": 74,
+    "p99": 79,
+    "max": 79
+   },
+   "failures": []
+  },
+  "7.4.0-resp-2": {
+   "ipykernel": "7.4.0",
+   "kernelstudio": "0.1.0rc2",
+   "idle_ms": {
+    "n": 40,
+    "p50": 64,
+    "p95": 75,
+    "p99": 82,
+    "max": 82
+   },
+   "busy_ms": {
+    "n": 40,
+    "p50": 64,
+    "p95": 76,
+    "p99": 89,
+    "max": 89
+   },
+   "failures": []
+  },
+  "7.4.0-resp-3": {
+   "ipykernel": "7.4.0",
+   "kernelstudio": "0.1.0rc2",
+   "idle_ms": {
+    "n": 40,
+    "p50": 63,
+    "p95": 83,
+    "p99": 86,
+    "max": 86
+   },
+   "busy_ms": {
+    "n": 40,
+    "p50": 60,
+    "p95": 77,
+    "p99": 80,
+    "max": 80
+   },
+   "failures": []
+  }
+ },
+ "final": {
+  "7.3.0-resp-1": {
+   "ipykernel": "7.3.0",
+   "kernelstudio": "0.1.0rc2",
+   "idle_ms": {
+    "n": 40,
+    "p50": 65,
+    "p95": 75,
+    "p99": 82,
+    "max": 82
+   },
+   "busy_ms": {
+    "n": 40,
+    "p50": 61,
+    "p95": 81,
+    "p99": 89,
+    "max": 89
+   },
+   "failures": []
+  },
+  "7.4.0-resp-1": {
+   "ipykernel": "7.4.0",
+   "kernelstudio": "0.1.0rc2",
+   "idle_ms": {
+    "n": 40,
+    "p50": 62,
+    "p95": 76,
+    "p99": 77,
+    "max": 77
+   },
+   "busy_ms": {
+    "n": 40,
+    "p50": 64,
+    "p95": 89,
+    "p99": 93,
+    "max": 93
+   },
+   "failures": []
+  }
+ },
+ "wheels": {
+  "suite": "d59334ae15397ac62f06f8ef8f10177e9407a4ce0cc6d113680e3dec86eeff99",
+  "final": "f5bfb1334004c7713ac80f62e65de2b92b726fdc870986f0721ebfd54c5702d8"
+ }
+}

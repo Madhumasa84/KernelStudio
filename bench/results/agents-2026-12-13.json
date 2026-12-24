@@ -1,0 +1,29 @@
+{
+ "date": "2026-12-13",
+ "agents": {
+  "claude": "2.1.346 (Claude Code)",
+  "codex": "codex-cli 0.177.3"
+ },
+ "first_screen_ms_when_launched_together": {
+  "claude": 6002,
+  "codex": 861
+ },
+ "agent_processes": {
+  "Claude Code": {
+   "rss_mb": 124.3,
+   "processes": 1,
+   "cpu_percent": 0.0
+  },
+  "Codex CLI": {
+   "rss_mb": 197.1,
+   "processes": 5,
+   "cpu_percent": 0.0
+  }
+ },
+ "runtime_rss_mb": 6.6,
+ "shell_echo_ms_with_agents_open": {
+  "median": 1.77,
+  "p90": 2.27
+ },
+ "agents_running_after_stop": 0
+}

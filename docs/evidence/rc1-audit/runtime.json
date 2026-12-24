@@ -1,0 +1,118 @@
+{
+  "platform": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.35",
+  "python": "3.10.12",
+  "cpus": 12,
+  "binary_bytes": 6812840,
+  "cpu": "13th Gen Intel(R) Core(TM) i5-1335U",
+  "first_start_ms": 11.313872993923724,
+  "warm_start_ms": {
+    "n": 30,
+    "p50": 6.785,
+    "p95": 14.602
+  },
+  "shutdown_ms": {
+    "n": 31,
+    "p50": 116.173,
+    "p95": 118.784
+  },
+  "python_pty_ms": {
+    "n": 100,
+    "p50": 0.529,
+    "p95": 3.144,
+    "p99": 4.466
+  },
+  "idle": {
+    "rss_mb": 5.5,
+    "rss_mb_at_start": 5.5,
+    "cpu_percent": 0.0,
+    "seconds": 6,
+    "cpu_percent_with_dashboard": 0.0
+  },
+  "ipc_ms": {
+    "n": 100,
+    "p50": 0.664,
+    "p95": 0.937,
+    "p99": 1.034
+  },
+  "rss_mib": {
+    "4": 6.73,
+    "10": 7.45
+  },
+  "shell_roundtrip_ms": {
+    "n": 100,
+    "p50": 1.878,
+    "p95": 3.27,
+    "p99": 4.977
+  },
+  "resize_ms": {
+    "n": 100,
+    "p50": 1.051,
+    "p95": 1.88,
+    "p99": 2.13
+  },
+  "terminals": {
+    "echo_ms_quiet": {
+      "median": 1.78,
+      "p90": 2.7
+    },
+    "echo_ms_while_4_terminals_flood": {
+      "median": 2.27,
+      "p90": 4.04,
+      "max": 66.53
+    },
+    "flood": {
+      "terminals": 4,
+      "mb_each": 5,
+      "seconds_total": 1.16,
+      "per_terminal_seconds": [
+        0.51,
+        0.51,
+        0.51,
+        0.52
+      ],
+      "aggregate_mb_per_s": 17.2,
+      "runtime_cpu_seconds": 0.57
+    },
+    "peak_rss_mb_during_flood": 27.4
+  },
+  "transfer": {
+    "mb": 16,
+    "upload_mb_per_s": 69.8,
+    "upload_chunk_bytes": 1048576,
+    "upload_finish_fsync_ms": 2844,
+    "download_mb_per_s": 79.4,
+    "download_chunk_bytes": 4194304,
+    "peak_rss_mb_after": 23.7
+  },
+  "listing_ms": {
+    "1000": {
+      "n": 100,
+      "p50": 7.639,
+      "p95": 14.002,
+      "p99": 25.688
+    },
+    "10000": {
+      "n": 100,
+      "p50": 19.163,
+      "p95": 40.985,
+      "p99": 54.512
+    }
+  },
+  "save_ms": {
+    "n": 100,
+    "p50": 6.689,
+    "p95": 10.564,
+    "p99": 15.962
+  },
+  "rss_after_mib": 25.07,
+  "checks": [
+    "10 shells",
+    "20 cycles",
+    "100 resizes",
+    "100 concurrent file pairs (8 workers)",
+    "hidden unicode names and search",
+    "60 levels",
+    "empty copy move delete",
+    "7 MiB refusal"
+  ]
+}

@@ -1,0 +1,18 @@
+/target/
+/dist/
+node_modules/
+__pycache__/
+*.pyc
+*.egg-info/
+.venv/
+.pytest_cache/
+/python/kernelstudio/static/
+/frontend/dist/
+.kernelstudio/
+*.ks-*.tmp
+
+# Local validation sessions may include credentials or account details.
+/docs/evidence/**/logs/
+/docs/evidence/**/*.log
+/docs/evidence/**/*.png
+/docs/evidence/**/*.webm

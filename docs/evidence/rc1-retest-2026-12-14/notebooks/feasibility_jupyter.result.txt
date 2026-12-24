@@ -1,0 +1,41 @@
+[IPKernelApp] WARNING | Kernel is running over TCP without encryption. All communication (including code and outputs) is sent in plain text and is susceptible to eavesdropping. Use IPC transport or launch with kernel manager-provisioned CurveZMQ keys to enable transport encryption.
+{"notebook": "feasibility_jupyter.ipynb", "seconds": 16.8, "error": null}
+Installed kernelstudio-0.1.0rc1-py3-none-manylinux2014_x86_64.manylinux_2_17_x86_64.whl 7bdd84e32103881138bc8f44fe789b82b78b5c1026d2c4ed256f3d38088f1183
+Claude Code  2.1.346 (Claude Code)
+Codex CLI    codex-cli 0.177.4
+Gemini CLI   not installed
+OpenCode     not installed
+Aider        not installed
+Binary samples 0
+KernelStudio 0.1.0rc1 on jupyter: 12 passed, 1 failed, 0 skipped
+  passed   environment
+  passed   capabilities
+  passed   runtime
+  failed   frontend_transport - AssertionError: The IDE has not confirmed receipt of a runtime reply yet. Run this cell again after the IDE shows 'Connected' (widget messages arrive between cell executions). Status: {'displayed': True, 'connected': False, 'confirmed': False, 'hello': 0, 'from_frontend': 0, 'batches_to_frontend': 0, 'to_frontend': 0}
+  passed   files
+  passed   terminal
+  passed   git
+  passed   resources
+  passed   agents_detected
+  passed   experiments
+  passed   export_excludes_credentials
+  passed   network
+  passed   cleanup
+Saved kernelstudio-feasibility-jupyter.json
+{'status': 'passed', 'ms': 183.3, 'detail': {'exit_code': 0, 'processes_checked': 1}}
+KernelStudio 0.1.0rc1 on jupyter: 13 passed, 1 failed, 0 skipped
+  passed   environment
+  passed   capabilities
+  passed   runtime
+  failed   frontend_transport - AssertionError: The IDE has not confirmed receipt of a runtime reply yet. Run this cell again after the IDE shows 'Connected' (widget messages arrive between cell executions). Status: {'displayed': True, 'connected': False, 'confirmed': False, 'hello': 0, 'from_frontend': 0, 'batches_to_frontend': 0, 'to_frontend': 0}
+  passed   files
+  passed   terminal
+  passed   git
+  passed   resources
+  passed   agents_detected
+  passed   experiments
+  passed   export_excludes_credentials
+  passed   network
+  passed   cleanup
+  passed   close_and_cleanup
+

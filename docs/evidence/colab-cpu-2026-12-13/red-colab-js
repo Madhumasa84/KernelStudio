@@ -1,0 +1,60 @@
+
+> kernelstudio-frontend@0.1.0-rc.1 test <repository>/frontend
+> vitest run
+
+
+ RUN  v5.1.2 <repository>/frontend
+
+ ❯ src/__tests__/transport.test.ts (5 tests | 1 failed) 48ms
+   ❯ Transport (5)
+     × pulls delayed Colab requests once at a time and confirms delivery 21ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/__tests__/transport.test.ts > Transport > pulls delayed Colab requests once at a time and confirms delivery
+AssertionError: expected [] to have a length of 1 but got +0
+
+- Expected
++ Received
+
+- 1
++ 0
+
+ ❯ src/__tests__/transport.test.ts:87:58
+     85|       const reply = t.call("fs.list");
+     86|       await vi.advanceTimersByTimeAsync(2000);
+     87|       expect(m.sent.filter(x => x.content.k === "pull")).toHaveLength(…
+       |                                                          ^
+     88|       m.deliver({ k: "batch", view: t.view, msgs: [] });
+     89|       await vi.advanceTimersByTimeAsync(500);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+⎯⎯⎯⎯⎯⎯ Unhandled Errors ⎯⎯⎯⎯⎯⎯
+
+Vitest caught 1 unhandled error during the test run.
+This might cause false positive tests. Resolve unhandled errors to make sure your tests are not affected.
+
+⎯⎯⎯⎯ Unhandled Rejection ⎯⎯⎯⎯⎯
+Error: view closed
+ ❯ Transport.dispose src/lib/transport.ts:86:53
+     84|     clearInterval(this.watchdog);
+     85|     this.model.off("msg:custom", this.onMsg);
+     86|     for (const p of this.pending.values()) p.reject(new Error("view cl…
+       |                                                     ^
+     87|     this.pending.clear();
+     88|   }
+ ❯ src/__tests__/transport.test.ts:98:9
+ ❯ node_modules/.pnpm/vitest@5.1.2_jsdom@31.2.0_vite@8.4.2/node_modules/vitest/dist/chunks/run.zBhXlcZQ.js:2864:20
+
+This error originated in "src/__tests__/transport.test.ts" test file. It doesn't mean the error was thrown inside the file itself, but while it was running.
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+
+
+ Test Files  1 failed | 1 passed (2)
+      Tests  1 failed | 13 passed (14)
+     Errors  1 error
+   Start at  18:40:16
+   Duration  3.83s (environment 72%, import 14%, tests 7%, transform 6%, worker 1%)
+
+ ELIFECYCLE  Test failed. See above for more details.

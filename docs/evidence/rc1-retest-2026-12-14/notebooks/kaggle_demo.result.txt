@@ -1,0 +1,28 @@
+[IPKernelApp] WARNING | Kernel is running over TCP without encryption. All communication (including code and outputs) is sent in plain text and is susceptible to eavesdropping. Use IPC transport or launch with kernel manager-provisioned CurveZMQ keys to enable transport encryption.
+{"notebook": "kaggle_demo.ipynb", "seconds": 32.4, "error": null}
+Installed kernelstudio-0.1.0rc1-py3-none-manylinux2014_x86_64.manylinux_2_17_x86_64.whl 7bdd84e32103881138bc8f44fe789b82b78b5c1026d2c4ed256f3d38088f1183
+Workspace: <scratch>/nbrun/kaggle_demo
+Opened terminal 1 running /bin/bash -l
+Skipping Claude Code launch
+Skipping Codex launch
+['README.md', 'train.py']
+branch: master | uncommitted files: 0
+Add tour project
+Running tour/train.py in terminal 2. finished with exit code 0
+accuracy  first=0.932 last=0.932 (40 points)
+loss      first=0.693 last=0.174 (40 points)
+Matplotlib is building the font cache; this may take a moment.
+CPU    0.7% of 12.0 cores
+Memory 1.5 GB of 6.2 GB
+GPU    No NVIDIA GPU detected (nvidia-smi not found). CPU-only mode.
+  tour                   0.0% CPU     5.2 MB
+Export selection: 2 files, 913 bytes.
+Skipped folder .git/: Git metadata can hold credentials in remote URLs; push to a Git remote to keep history
+Files are checked by name and by scanning their first 1 MiB for credential patterns. This cannot guarantee that source files contain no hard-coded secrets: review the list before exporting.
+Selected: ['README.md', 'train.py']
+Export selection: 2 files, 913 bytes.
+Skipped folder .git/: Git metadata can hold credentials in remote URLs; push to a Git remote to keep history
+Files are checked by name and by scanning their first 1 MiB for credential patterns. This cannot guarantee that source files contain no hard-coded secrets: review the list before exporting.
+Wrote tour-workspace.zip (6,783 bytes, 2 files).
+KernelStudio closed, runtime exit code 0
+

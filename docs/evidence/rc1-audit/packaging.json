@@ -1,0 +1,17 @@
+{
+  "record_checked": 29,
+  "sdist_python_assets_match": true,
+  "sbom_components": 169,
+  "changed_from_ccbc4774": [
+    "kernelstudio/_studio.py",
+    "kernelstudio/feasibility.py",
+    "kernelstudio/providers/base.py",
+    "kernelstudio/static/index.js",
+    "kernelstudio-0.1.0rc1.dist-info/RECORD"
+  ],
+  "sizes": {
+    "kernelstudio/static/index.css": 27902,
+    "kernelstudio/static/index.js": 1624051,
+    "kernelstudio-0.1.0rc1.data/scripts/kernelstudio-runtime": 6813096
+  }
+}

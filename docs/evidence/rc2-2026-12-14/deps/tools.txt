@@ -1,0 +1,9 @@
+# Tools used for the 0.1.0rc2 browser tests and build (2026-12-14)
+os: Ubuntu 22.04.5 LTS, kernel 6.18.58.1-microsoft-standard-WSL2, (Ubuntu GLIBC 2.35-0ubuntu3.19) 2.35
+cpu: 13th Gen Intel(R) Core(TM) i5-1335U, 12 logical CPUs, 5.8 GiB RAM visible
+python (kernel and server): Python 3.12.13
+node: v22.23.2
+playwright-core: 1.66.0
+browser: Chromium 159.0.8154.58 snap, headless
+wheel build: maturin 1.16.0 in the ghcr.io/pyo3/maturin container, manylinux2014
+rust toolchain: 1.100.1

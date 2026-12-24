@@ -1,0 +1,66 @@
+[build-system]
+requires = ["maturin>=1.7,<2"]
+build-backend = "maturin"
+
+[project]
+name = "kernelstudio"
+description = "Turn your cloud notebook into an AI-powered development machine: a Rust-powered IDE with a real terminal, editor and coding agents inside Kaggle, Colab and Jupyter."
+readme = "docs/PYPI_README.md"
+requires-python = ">=3.9"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE", "THIRD_PARTY_LICENSES.md"]
+authors = [{ name = "KernelStudio contributors" }]
+keywords = ["jupyter", "kaggle", "colab", "ide", "terminal", "agents", "notebook", "rust"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Framework :: Jupyter",
+    "Framework :: Jupyter :: JupyterLab",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Science/Research",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Rust",
+    "Topic :: Software Development :: User Interfaces",
+]
+dependencies = ["anywidget>=0.9.13"]
+dynamic = ["version"]
+
+[project.optional-dependencies]
+# Optional features need Python >= 3.11. On 3.9 and 3.10 the newest releases
+# that still install have open advisories with no fixed release for those
+# Pythons (filelock on both; on 3.9 also anyio, bleach, fsspec, pyarrow,
+# requests, setuptools and urllib3), so the extras add nothing there and the
+# features explain why. The core package supports 3.9+. docs/SECURITY_AUDIT.md
+hub = ["huggingface_hub>=0.23; python_version>='3.11'", "filelock>=4.3.0; python_version>='3.11'"]
+kaggle = ["kagglehub>=0.2; python_version>='3.11'", "kaggle>=1.6; python_version>='3.11'"]
+data = ["pyarrow>=23.0.1; python_version>='3.11'"]
+all = [
+    "huggingface_hub>=0.23; python_version>='3.11'", "filelock>=4.3.0; python_version>='3.11'",
+    "kagglehub>=0.2; python_version>='3.11'", "kaggle>=1.6; python_version>='3.11'",
+    "pyarrow>=23.0.1; python_version>='3.11'",
+]
+dev = ["pytest>=7", "jupyterlab>=4", "pip-audit"]
+
+[project.urls]
+Homepage = "https://github.com/Madhumasa84/KernelStudio"
+Documentation = "https://github.com/Madhumasa84/KernelStudio/tree/main/docs"
+Issues = "https://github.com/Madhumasa84/KernelStudio/issues"
+
+[tool.maturin]
+bindings = "bin"
+manifest-path = "crates/ks-runtime/Cargo.toml"
+python-source = "python"
+python-packages = ["kernelstudio"]
+strip = true
+include = [
+    # Cargo omits nested crates and ignored dotfiles that templates.rs embeds.
+    { path = "crates/ks-runtime/templates/rust-cli/**/*", format = "sdist" },
+    { path = "crates/ks-runtime/templates/*/.gitignore", format = "sdist" },
+    { path = "python/kernelstudio/_kaggle.js", format = ["sdist", "wheel"] },
+    { path = "python/kernelstudio/static/*", format = ["sdist", "wheel"] },
+    { path = "python/kernelstudio/experiments_schema.sql", format = ["sdist", "wheel"] },
+]
+exclude = ["python/tests/**", "python/kernelstudio/**/__pycache__/**", "python/kernelstudio/**/*.pyc"]
+
+[tool.pytest.ini_options]
+testpaths = ["python/tests"]

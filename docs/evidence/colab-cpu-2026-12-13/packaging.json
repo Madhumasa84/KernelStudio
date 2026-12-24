@@ -1,0 +1,19 @@
+{
+  "changed_from_c4ad9163": [
+    "kernelstudio/_studio.py",
+    "kernelstudio/_widget.py",
+    "kernelstudio/feasibility.py",
+    "kernelstudio/providers/colab.py",
+    "kernelstudio/providers/kaggle.py",
+    "kernelstudio/static/index.js",
+    "kernelstudio-0.1.0rc1.dist-info/RECORD"
+  ],
+  "record_checked": 29,
+  "sdist_python_assets_match": true,
+  "sbom_components": 169,
+  "sizes": {
+    "kernelstudio/static/index.css": 27902,
+    "kernelstudio/static/index.js": 1624480,
+    "kernelstudio-0.1.0rc1.data/scripts/kernelstudio-runtime": 6813096
+  }
+}

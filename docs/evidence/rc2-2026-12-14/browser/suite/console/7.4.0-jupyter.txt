@@ -1,0 +1,28 @@
+PASS  IDE renders and connects in JupyterLab — 508 ms from Shift+Enter
+PASS  Interactive terminal runs shell commands
+PASS  Keystroke echo latency measured — median 73 ms, p90 76 ms
+PASS  Typing in the terminal does not trigger notebook shortcuts
+PASS  30 MB output flood completes with bounded UI stalls — 2535 ms total, worst frame gap 50 ms
+PASS  File explorer opens files in the editor
+PASS  Run current file: CPU experiment runs and logs metrics
+PASS  Editor saves with Ctrl+S
+PASS  External change to a dirty buffer shows a conflict instead of overwriting
+PASS  Side-by-side diff of disk vs buffer
+PASS  Reload from disk keeps the agent's change
+PASS  CSV preview with schema and statistics
+PASS  Git stage and commit
+PASS  Experiment tracking: run listed and curves plotted
+PASS  Resource dashboard shows CPU, memory, disk
+PASS  Agent manager detects agents
+PASS  Claude Code runs interactively in a KernelStudio terminal and stops cleanly — first-run screen after 1405 ms; listed=true, stopped=true
+PASS  Codex CLI runs interactively in a KernelStudio terminal and stops cleanly — first-run screen after 1400 ms; listed=true, stopped=true
+PASS  Export review lists .env as never exported
+PASS  Command palette opens with Ctrl+Shift+P
+PASS  Process manager lists managed processes
+PASS  Every view opens without errors or raw objects — 11 views
+PASS  Feasibility checks pass from a notebook cell, including the live frontend transport — 12 passed, 0 failed, frontend passed
+FAIL  Reconnecting from a new tab restores terminals and scrollback — 2 terminals
+PASS  Only the tab that ran the cell is live; the background tab yields — tab1 inactive=true, tab2 live=true
+PASS  'Use it here' moves the session to that view
+PASS  Kernel shutdown stops the runtime and its terminals — 1 runtime(s) before, 0 after
+PASS  No browser console errors from KernelStudio

@@ -1,0 +1,237 @@
+# KernelStudio protocol, version 1
+
+Two links carry the same messages:
+
+* **Runtime link**: Python ⇄ `kernelstudio-runtime`, over the runtime's
+  stdin and stdout pipes, as length-prefixed frames.
+* **Widget link**: browser ⇄ Python, over the anywidget comm or the Kaggle adapter. Messages are
+  batched JSON with binary comm buffers or base64 on Kaggle.
+
+The reference implementations are `crates/ks-protocol/src/lib.rs` (Rust),
+`python/kernelstudio/_protocol.py` and `python/kernelstudio/_widget.py`
+(Python), and `frontend/src/lib/transport.ts` (TypeScript).
+
+## Versioning
+
+`PROTOCOL_VERSION` is `1`. The client puts it in `hello`. A runtime that
+speaks another version answers with a `protocol.error` event and exits.
+Adding a method, an optional parameter or a result field is compatible.
+Removing or renaming any of them, or changing framing, requires a new
+version. Runtime and Python package ship together in one wheel, so both
+sides always match in a release. The check guards against a stale binary
+found through `KERNELSTUDIO_RUNTIME` or `PATH`.
+
+## Framing (runtime link)
+
+```text
++----------------+----------------+-------------------+----------------------+
+| total_len: u32 | json_len: u32  | json (UTF-8)      | attachment (bytes)   |
+| big-endian     | big-endian     | json_len bytes    | total_len-4-json_len |
++----------------+----------------+-------------------+----------------------+
+```
+
+`total_len` counts everything after its own four bytes.
+
+| Limit | Value | On violation |
+|---|---|---|
+| `total_len` | ≤ 8 MiB (`MAX_FRAME_LEN`) | fatal: the stream is closed |
+| `json_len` | ≤ 2 MiB and ≤ `total_len - 4` | fatal |
+| `total_len` | ≥ 4 | fatal |
+| request id | 1–128 chars of `[A-Za-z0-9:_.-]` | the frame is refused |
+| method/event name | 1–64 chars of `[a-z0-9._]`, no leading or trailing `.` | the frame is refused |
+
+A fatal error means the byte stream can no longer be trusted. The runtime
+sends `protocol.error` with `"fatal": true` and exits (exit code 3), stopping
+everything it started. A frame that is well-formed but carries invalid JSON
+or an invalid message gets an error response when its id could be read
+(code `protocol`), and otherwise a `protocol.error` event. The runtime keeps
+running in both cases. The Rust decoder is property-tested to never panic on
+arbitrary input.
+
+Attachments carry raw bytes (terminal output, file chunks, uploads), so
+binary data is never base64-encoded.
+
+## Messages
+
+Every JSON part is an object tagged by `t`. Unknown fields are refused.
+
+| `t` | Direction | Fields | Meaning |
+|---|---|---|---|
+| `hello` | client → runtime | `protocol`, `client`, `config` | First frame. `config` is the session configuration (below). |
+| `welcome` | runtime → client | `protocol`, `runtime`, `pid`, `info` | Reply to `hello`. `info` includes the resolved roots. |
+| `req` | client → runtime | `id`, `m`, `p` | Request; exactly one `res` with the same `id` follows. |
+| `note` | client → runtime | `m`, `p` | Fire-and-forget: `term.input`, `term.ack`. Never refused for load. |
+| `res` | runtime → client | `id`, `ok`, `r` or `e` | Result or error. |
+| `evt` | runtime → client | `e`, `p` | Unsolicited event. |
+
+Request ids beginning with `py:` are reserved for the Python integration's
+own requests. The relay refuses them from the browser, so a page cannot
+intercept Python's responses.
+
+### Session configuration (`hello.config`)
+
+| Field | Type | Meaning |
+|---|---|---|
+| `roots` | `[{id, path, writable, label?}]` | Directories the IDE may operate on. Clients address files as `(root id, relative path)`, never by absolute path. |
+| `data_dir` | path | Private runtime state (settings, `experiments.db`, adapter scratch). |
+| `python` | path, optional | Interpreter for adapters and for running `.py` files. |
+| `provider` | object | Platform description, echoed back to clients. |
+| `features` | `{name: {enabled, reason?}}` | Capability gates. A missing entry means enabled. |
+| `extra_path` | `[path]` | Directories searched for agent CLIs and prepended to terminal `PATH`. |
+
+### Errors
+
+```json
+{"code": "conflict", "message": "…", "hint": "What the user can do", "details": {}}
+```
+
+| Code | Meaning |
+|---|---|
+| `bad_request` | Parameters missing, malformed, or of the wrong type. |
+| `unknown_method` | No such method. |
+| `not_found` | File, terminal, job or run does not exist. |
+| `already_exists` | Target exists and overwriting was not requested. |
+| `permission_denied` | The OS refused. |
+| `read_only` | The root is read-only (e.g. `/kaggle/input`). |
+| `outside_workspace` | The path would leave its root (traversal, absolute path, escaping symlink). |
+| `conflict` | The file changed since the revision the client based its edit on. |
+| `too_large` | Over a size limit (read, preview, frame). |
+| `unsupported` | Not possible on this platform (e.g. no `nvidia-smi`). |
+| `feature_disabled` | The provider disabled this feature. `message` gives the reason. |
+| `confirmation_required` | Destructive or remote action: repeat with `"confirm": true` after asking the user. |
+| `busy` | More than 64 requests in flight. Retry later. |
+| `timeout`, `cancelled` | The operation did not finish. |
+| `io` | Other filesystem error. |
+| `command_failed` | An external command (git, an adapter, an installer) failed. Its output is in `details`. |
+| `internal` | A bug. Please report it. |
+| `protocol` | Malformed message. |
+| `unavailable` | Widget link only: the relay could not reach the runtime (stopped or restarting). |
+
+## Methods
+
+Every method's parameters are a Rust struct with
+`#[serde(deny_unknown_fields)]` in the module named below. Misspelled or
+extra parameters fail with `bad_request` instead of being ignored.
+
+| Namespace | Methods | Module |
+|---|---|---|
+| `session` | `info`, `ping`, `shutdown` | `server.rs` |
+| `fs` | `roots`, `list`, `stat`, `read`, `read_chunk`, `write`, `create`, `move`, `copy`, `delete`, `search`, `watch`, `unwatch`, `upload_begin`, `upload_chunk`, `upload_finish`, `upload_cancel` | `fs/mod.rs` |
+| `term` | `create`, `list`, `attach`, `resize`, `rename`, `close`; notes `input`, `ack` | `term.rs` |
+| `proc` | `list`, `signal` | `proc.rs` |
+| `res` | `snapshot`, `subscribe`, `unsubscribe` | `resources.rs` |
+| `git` | `status`, `init`, `clone`, `branches`, `switch`, `create_branch`, `diff`, `show`, `log`, `stage`, `unstage`, `discard`, `commit`, `set_identity`, `fetch`, `pull`, `push`, `worktree_list`, `worktree_add`, `worktree_remove` | `git.rs` |
+| `agents` | `list`, `install`, `launch`, `sessions`, `stop`, `restart` | `agents.rs` |
+| `adapter`, `jobs` | `adapter.query`; `jobs.start`, `jobs.list`, `jobs.log`, `jobs.cancel` | `jobs.rs` |
+| `data` | `sources`, `stat`, `preview` | `data.rs` |
+| `exp` | `list`, `runs`, `metrics`, `artifacts`, `export`, `delete_run` | `experiments.rs` |
+| `workspace` | `plan`, `export`, `restore_plan`, `restore` | `workspace.rs` |
+| `settings` | `get`, `set` | `settings.rs` |
+| `templates` | `list`, `create` | `templates.rs` |
+
+### Confirmation
+
+These requests fail with `confirmation_required` unless they carry
+`"confirm": true`. Clients must ask the user first; the frontend does so in a
+dialog that names the target.
+
+| Method | When |
+|---|---|
+| `fs.delete` | always |
+| `fs.move` | when it would replace an existing file (`overwrite: true`) |
+| `term.close` | while a program runs in it (a shell running a foreground job, or any run/snippet/agent terminal) |
+| `proc.signal` | `action: "kill"` (SIGKILL); interrupt and terminate do not need it |
+| `git.clone`, `git.fetch`, `git.pull`, `git.push` | always (remote operations; they run in a visible terminal) |
+| `git.discard`, `git.worktree_remove` | always |
+| `agents.install` | always (shows the exact install command) |
+| `jobs.start` | always (downloads; the size estimate is shown first) |
+| `adapter.query` | destructive queries (`hub.remove`) |
+| `exp.delete_run` | always |
+| `workspace.export`, `workspace.restore` | when overwriting existing files |
+
+`fs.copy` never overwrites (it returns `already_exists`).
+
+## Files and revisions
+
+* Paths are `{root, path}` with `path` relative to the root (`""` is the
+  root). `..` components and absolute paths are refused with
+  `outside_workspace`. Symlinks are followed only while they stay inside the
+  root.
+* `fs.list` pages: `offset`, `limit` (default 500, max 5000). The result
+  includes `total`.
+* `fs.read` returns up to 6 MiB with a `revision`; `fs.read_chunk` returns up
+  to 4 MiB from `offset` as the attachment.
+* `fs.write` takes `content` (UTF-8) or an attachment, plus
+  `expected_revision`. If the file's current revision differs, it fails with
+  `conflict`, unless `force: true`, which the editor sends only after the user
+  chooses to overwrite. Writes are atomic (temporary file, fsync, rename).
+* Uploads: `fs.upload_begin {root, path, size, overwrite?}` →
+  `{upload_id, chunk_size}`; `fs.upload_chunk {upload_id, offset}` with the
+  bytes as attachment, strictly sequential; `fs.upload_finish` fsyncs and
+  renames into place. At most 16 uploads at once.
+* `fs.watch {root, path}` subscribes to one directory (non-recursive).
+  Changes arrive as `fs.changed`.
+
+## Terminals
+
+* `term.create {kind?, name?, cwd?, file?, code?, lang?, cols?, rows?}`:
+  `kind` is `shell` (default), `run` (run `file`), `snippet` (run `code` with
+  the interpreter for `lang`) or `agent` (created by `agents.launch`).
+  At most 32 terminals.
+* Output: `evt term.data {id}` with the bytes as attachment. The client acks
+  with `note term.ack {id, bytes}`. The frontend acks every 16 KiB, or after
+  200 ms when fewer bytes arrived, so a trickle does not cost a message per
+  keystroke.
+* Flow control: at most 1 MiB unacknowledged per terminal. Beyond that the
+  terminal is lagged (see ARCHITECTURE.md). When the client has caught up to
+  within 16 KiB, it receives `evt term.resync {id, sizes}` whose attachment
+  is the newest ≤256 KiB of scrollback (starting at a line boundary when one
+  is near). The client must reset the terminal and replay it.
+* `term.attach {id}` returns the whole scrollback (≤2 MiB) as the attachment
+  and `sizes`, and resets the credit window. Clients use it on reconnect.
+* `sizes` is a list of `[offset, cols, rows]`: the terminal size from that
+  byte offset of the attachment on. The first entry has offset 0. Replay
+  writes each segment after resizing to its size, then fits the terminal to
+  the view.
+* Input: `note term.input {id, data}` (UTF-8 text) or with an attachment.
+  Errors on notes come back as `evt note.error {method, code, message}`.
+* `evt term.exit {id, code, signal}`; for agents also
+  `evt agent.exited {terminal, meta, code}`.
+
+## Events
+
+| Event | Payload |
+|---|---|
+| `term.data`, `term.resync`, `term.exit` | see above |
+| `fs.changed` | `{changes: [{root, path}]}`: watched directories that changed, coalesced over 150 ms |
+| `res.sample` | one resource sample per interval while subscribed (≥ 1 s) |
+| `job.progress`, `job.finished` | download progress and result |
+| `agent.started`, `agent.exited` | agent session lifecycle |
+| `workspace.progress` | export/restore progress |
+| `note.error` | a note failed |
+| `protocol.error` | malformed input; `fatal: true` precedes exit |
+
+## Widget link
+
+The browser sends one JSON object per comm message, with binary buffers:
+
+| `k` | Fields | Meaning |
+|---|---|---|
+| `hello` | `view`, `focused` | A view (output cell rendering) wants the session. |
+| `takeover` | `view` | The user chose "Use it here". |
+| `batch` | `view`, `msgs` | Protocol messages (`req`/`note` only). A message's `a` field indexes the comm buffer that is its attachment. |
+| `pull` | `view` | In Colab the active browser requests one queued batch. An empty batch completes the pull when nothing is ready. |
+| `received` | `view` | The active frontend matched a reply to an outstanding request. Diagnostic only. |
+| `restart`, `close` | `view` | Restart or stop the runtime. |
+
+Python answers `welcome {view, info}` to the view that holds the session, or
+`inactive {view}` to any other. One view holds the session: the first to say
+hello, a view the user has focused, or one that takes over. Messages from
+other views are dropped and answered with `inactive`. Runtime-to-browser
+traffic is `batch {view, msgs}` with attachments as buffers. The default sender spaces batches about 16 ms apart. A batch contains up to 256 messages with a 4 MiB target. A single larger protocol packet can exceed that target.
+
+Colab adds `pull: true` to the widget welcome. In this mode Python returns a queued batch only inside a pull callback. The visible frontend checks every 500 ms for outstanding requests or a request in the previous ten seconds. A pull without a reply can be retried after ten seconds. When the queue fills, the relay drops the queued data and releases the view so the reader can continue serving Python. Reattach and check file revisions before retrying a write whose outcome is unknown. See [Colab evidence](COLAB_VALIDATION.md).
+
+### Kaggle stock widgets
+
+The adapter exchanges JSON arrays of sequence number, existing widget message and base64 attachments. A null reply acknowledges a send without a response. An idle empty string clears the values. The browser allows one outstanding exchange and stops on timeout without replay. Payloads can appear in synchronized widget state. Use only synthetic private data. The existing relay retains view ownership and filters runtime requests.

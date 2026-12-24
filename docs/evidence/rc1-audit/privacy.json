@@ -1,0 +1,18 @@
+{
+  "synthetic_marker_absent": true,
+  "sources": [
+    "notebook outputs",
+    "serialized notebook",
+    "widget state",
+    "diagnostics",
+    "missing file error",
+    "feasibility report"
+  ],
+  "network": {
+    "status": "passed",
+    "ms": 198.3,
+    "detail": {
+      "internet": true
+    }
+  }
+}

@@ -1,0 +1,33 @@
+[package]
+name = "ks-runtime"
+description = "KernelStudio systems runtime: terminals, filesystem, processes, resources, git, agents, experiments"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+publish = false
+
+[[bin]]
+name = "kernelstudio-runtime"
+path = "src/main.rs"
+
+[dependencies]
+ks-protocol = { path = "../ks-protocol" }
+csv = "1.4.0"
+globset = "0.4.22"
+ignore = "0.4.35"
+notify = { version = "9.0.0", default-features = false }
+portable-pty = "0.9.0"
+regex = "1.13.2"
+rusqlite = { version = "0.44.0", features = ["bundled"] }
+rustix = { version = "1.1.6", features = ["fs", "process", "param", "stdio", "pipe"] }
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
+sha2 = "0.11.3"
+tokio = { version = "1.54.2", features = ["fs", "net", "rt-multi-thread", "io-util", "io-std", "sync", "time", "process", "macros", "signal"] }
+zip = { version = "9.9.0", default-features = false, features = ["deflate"] }
+tempfile = "3.27.0"
+
+[dev-dependencies]
+proptest = "1.12.0"

@@ -1,0 +1,619 @@
+{
+ "kind": "kernelstudio-quickstart",
+ "notebook": "colab_quickstart",
+ "date": "2026-12-14T17:35:02Z",
+ "kernelstudio": "0.1.0rc2",
+ "wheel_sha256": "f5bfb1334004c7713ac80f62e65de2b92b726fdc870986f0721ebfd54c5702d8",
+ "environment": {
+  "platform": "colab",
+  "expected": "colab",
+  "kaggle_run_type": null,
+  "headless_batch_run": false,
+  "internet": true,
+  "gpu_attached": null
+ },
+ "transport": {
+  "provider": "colab",
+  "transport": "anywidget through Colab's custom widget manager",
+  "versions": {
+   "ipykernel": "6.17.1",
+   "ipywidgets": "7.7.1",
+   "anywidget": "0.9.21",
+   "jupyterlab_widgets": "3.0.17",
+   "comm": null,
+   "traitlets": "5.7.1",
+   "jupyter_server": "2.21.1",
+   "jupyterlab": null,
+   "notebook": "6.5.7"
+  },
+  "kernel_subshells": false,
+  "provider_transports": {
+   "anywidget": true,
+   "ipywidgets": true,
+   "comm": true,
+   "custom_widget_manager": "enabled by KernelStudio via google.colab.output.enable_custom_widget_manager()",
+   "notes": "Colab requires its custom widget manager for third-party widgets such as anywidget."
+  }
+ },
+ "steps": {
+  "1": {
+   "name": "Runtime environment",
+   "status": "passed",
+   "seconds": 0.01,
+   "detail": {
+    "platform": "colab",
+    "expected": "colab",
+    "kaggle_run_type": null,
+    "headless_batch_run": false,
+    "internet": true,
+    "gpu_attached": null
+   }
+  },
+  "2": {
+   "name": "Python and Linux",
+   "status": "passed",
+   "seconds": 0.0,
+   "detail": {
+    "python": "3.13.18",
+    "machine": "x86_64",
+    "libc": "glibc 2.39",
+    "os": "Ubuntu 24.04.5 LTS",
+    "linux_kernel": "6.6.159+",
+    "cpus": 2,
+    "memory_gb": 13.3,
+    "optional_extras": "supported"
+   }
+  },
+  "3": {
+   "name": "Install the release wheel",
+   "status": "passed",
+   "seconds": 0.0,
+   "detail": {
+    "wheel": "kernelstudio-0.1.0rc2-py3-none-manylinux2014_x86_64.manylinux_2_17_x86_64.whl",
+    "sha256": "f5bfb1334004c7713ac80f62e65de2b92b726fdc870986f0721ebfd54c5702d8",
+    "source": "attached file"
+   }
+  },
+  "4": {
+   "name": "Rust runtime",
+   "status": "passed",
+   "seconds": 0.13,
+   "detail": {
+    "kernelstudio": "0.1.0rc2",
+    "runtime": "kernelstudio-runtime 0.1.0-rc.2 (protocol 1)",
+    "protocol": 1,
+    "ping_ms_p50": 0.11,
+    "ping_ms_max": 0.31,
+    "exit_code": 0
+   }
+  },
+  "5": {
+   "name": "Widget transport",
+   "status": "passed",
+   "seconds": 0.01,
+   "detail": {
+    "provider": "colab",
+    "transport": "anywidget through Colab's custom widget manager",
+    "versions": {
+     "ipykernel": "6.17.1",
+     "ipywidgets": "7.7.1",
+     "anywidget": "0.9.21",
+     "jupyterlab_widgets": "3.0.17",
+     "comm": null,
+     "traitlets": "5.7.1",
+     "jupyter_server": "2.21.1",
+     "jupyterlab": null,
+     "notebook": "6.5.7"
+    },
+    "kernel_subshells": false,
+    "provider_transports": {
+     "anywidget": true,
+     "ipywidgets": true,
+     "comm": true,
+     "custom_widget_manager": "enabled by KernelStudio via google.colab.output.enable_custom_widget_manager()",
+     "notes": "Colab requires its custom widget manager for third-party widgets such as anywidget."
+    }
+   }
+  },
+  "6": {
+   "name": "Messages in both directions",
+   "status": "passed",
+   "seconds": 0.0,
+   "detail": {
+    "round_trips": 100,
+    "p50_ms": 365.4,
+    "p95_ms": 415,
+    "max_ms": 461.7
+   }
+  },
+  "7": {
+   "name": "IDE connected",
+   "status": "passed",
+   "seconds": 0.0,
+   "detail": {
+    "connected": true,
+    "confirmed": true,
+    "hello": 1,
+    "from_frontend": 31,
+    "batches_to_frontend": 57
+   }
+  },
+  "8": {
+   "name": "Terminal runs commands",
+   "status": "skipped",
+   "seconds": 0.0,
+   "detail": "Disabled on Colab by default: Colab's policy restricts remote shells on free-of-charge runtimes. If permitted and you have a positive compute-unit balance, relaunch with kernelstudio.launch(colab_paid_runtime=True). See https://research.google.com/colaboratory/faq.html"
+  },
+  "9": {
+   "name": "File service",
+   "status": "passed",
+   "seconds": 0.03,
+   "detail": {
+    "files": [
+     "edit_me.py",
+     "renamed.txt"
+    ],
+    "refused": {
+     "stale_revision": "conflict",
+     "outside_workspace": "outside_workspace"
+    }
+   }
+  },
+  "10": {
+   "name": "Claude Code starts",
+   "status": "skipped",
+   "seconds": 0.0,
+   "detail": "AGENTS_PERMITTED is False: running third-party coding agents here was not confirmed as allowed"
+  },
+  "10b": {
+   "name": "Claude Code completed the project task",
+   "status": "skipped",
+   "seconds": 0.0,
+   "detail": "calc/stats.py does not exist: the agent task was not done (yet)"
+  },
+  "11": {
+   "name": "Codex starts",
+   "status": "skipped",
+   "seconds": 0.0,
+   "detail": "AGENTS_PERMITTED is False: running third-party coding agents here was not confirmed as allowed"
+  },
+  "11b": {
+   "name": "Codex completed the project task",
+   "status": "skipped",
+   "seconds": 0.0,
+   "detail": "calc/stats.py does not exist: the agent task was not done (yet)"
+  },
+  "12": {
+   "name": "Multi-file project and tests",
+   "status": "passed",
+   "seconds": 0.15,
+   "detail": {
+    "ran_in": "notebook kernel (terminals are off on this platform)",
+    "tests_run": 4,
+    "failures": 0,
+    "errors": 0,
+    "main_exit": 0,
+    "main_output": [
+     "sum: 31",
+     "add: 5",
+     "scaled: [30, 10, 40]",
+     "words: 4"
+    ]
+   }
+  },
+  "13": {
+   "name": "CPU training run",
+   "status": "passed",
+   "seconds": 0.23,
+   "detail": {
+    "ran_in": "notebook kernel (terminals are off on this platform)",
+    "run": "21c30092",
+    "final_accuracy": 0.932,
+    "final_loss": 0.1743
+   }
+  },
+  "14": {
+   "name": "MuJoCo CPU simulation",
+   "status": "passed",
+   "seconds": 3.57,
+   "detail": {
+    "ran_in": "notebook kernel (terminals are off on this platform)",
+    "mujoco": "4.1.0",
+    "steps": 4000,
+    "simulated_s": 20.0,
+    "wall_s": 0.12,
+    "final_error_m": 0.0233
+   }
+  },
+  "15": {
+   "name": "Export and restore",
+   "status": "passed",
+   "seconds": 0.74,
+   "detail": {
+    "archive_bytes": 21017,
+    "files_exported": 12,
+    "files_compared": 12,
+    "env_file_excluded": true
+   }
+  },
+  "9b": {
+   "name": "Editor saves to disk",
+   "status": "passed",
+   "seconds": 0.0,
+   "detail": {
+    "saved_from_editor": true
+   }
+  },
+  "16": {
+   "name": "Diagnostic report",
+   "status": "passed",
+   "seconds": 0.0,
+   "detail": {
+    "saved": "/content/kernelstudio-quickstart-colab.json",
+    "feasibility": {
+     "passed": 12,
+     "failed": 0,
+     "skipped": 1
+    }
+   }
+  }
+ },
+ "manual": {
+  "7": {
+   "ide_visible_in_the_output_cell": true,
+   "status_bar_shows_connected": true
+  },
+  "8": {
+   "new_terminal_opens_with_a_prompt": "n/a",
+   "typing_echoes_at_once": "n/a",
+   "fast_typing_without_pauses": "n/a",
+   "full_screen_programs_render": "n/a",
+   "terminal_keys_do_not_trigger_notebook_shortcuts": "n/a",
+   "busy_cell_input": "n/a"
+  },
+  "10": {
+   "agent_first_screen_visible": "n/a",
+   "signed_in_with_the_official_flow": "n/a",
+   "agent_asked_before_changing_files_or_running_commands": "n/a",
+   "agent_ran_python_and_the_tests_itself": "n/a"
+  },
+  "11": {
+   "agent_first_screen_visible": "n/a",
+   "signed_in_with_the_official_flow": "n/a",
+   "agent_asked_before_changing_files_or_running_commands": "n/a",
+   "agent_ran_python_and_the_tests_itself": "n/a"
+  },
+  "13": {
+   "experiments_view_shows_loss_and_accuracy_curves": true,
+   "chart_axis_numbers_are_readable": true
+  },
+  "9": {
+   "explorer_shows_the_quickstart_folder": true,
+   "file_opens_in_the_editor": true,
+   "ctrl_s_saves_without_a_notebook_shortcut_firing": true
+  }
+ },
+ "verdict": {
+  "automated_failed": [],
+  "manual_not_recorded": [],
+  "manual_false": [],
+  "interactive_gui": "observed working in this session"
+ },
+ "feasibility": {
+  "kind": "kernelstudio-feasibility",
+  "version": 1,
+  "kernelstudio": "0.1.0rc2",
+  "provider": "colab",
+  "date": "2026-12-14T17:35:02Z",
+  "summary": {
+   "passed": 12,
+   "failed": 0,
+   "skipped": 1
+  },
+  "checks": {
+   "environment": {
+    "status": "passed",
+    "ms": 0.2,
+    "detail": {
+     "provider": "colab",
+     "detected": true,
+     "kernelstudio": "0.1.0rc2",
+     "python": "3.13.18",
+     "platform": "Linux-6.6.159+-x86_64-with-glibc2.39",
+     "machine": "x86_64",
+     "libc": "glibc 2.39",
+     "cpus_visible": 2,
+     "tools": {
+      "git": true,
+      "node": true,
+      "npm": true,
+      "bash": true,
+      "nvidia-smi": false
+     }
+    }
+   },
+   "capabilities": {
+    "status": "passed",
+    "ms": 0.4,
+    "detail": {
+     "features": {
+      "terminal": {
+       "enabled": false,
+       "reason": "Disabled on Colab by default: Colab's policy restricts remote shells on free-of-charge runtimes. If permitted and you have a positive compute-unit balance, relaunch with kernelstudio.launch(colab_paid_runtime=True). See https://research.google.com/colaboratory/faq.html"
+      },
+      "agents": {
+       "enabled": false,
+       "reason": "Disabled on Colab by default: Colab's policy restricts remote shells on free-of-charge runtimes. If permitted and you have a positive compute-unit balance, relaunch with kernelstudio.launch(colab_paid_runtime=True). See https://research.google.com/colaboratory/faq.html"
+      },
+      "git": {
+       "enabled": true,
+       "reason": null
+      },
+      "models": {
+       "enabled": true,
+       "reason": null
+      },
+      "datasets": {
+       "enabled": true,
+       "reason": null
+      },
+      "experiments": {
+       "enabled": true,
+       "reason": null
+      },
+      "workspace": {
+       "enabled": true,
+       "reason": null
+      }
+     },
+     "roots": [
+      {
+       "id": "content",
+       "path": "/content",
+       "writable": true
+      }
+     ],
+     "persistence": {
+      "workspace_persists": false,
+      "notes": [
+       "/content is deleted when the runtime is recycled.",
+       "Mount Google Drive yourself (kernelstudio.colab_mount_drive() or the Files panel) to keep files; KernelStudio never mounts Drive without your action."
+      ]
+     },
+     "limitations": null
+    }
+   },
+   "runtime": {
+    "status": "passed",
+    "ms": 4.5,
+    "detail": {
+     "protocol": 1,
+     "runtime": "0.1.0-rc.2",
+     "ping_ms_median": 0.14,
+     "ping_ms_max": 0.96
+    }
+   },
+   "frontend_transport": {
+    "status": "passed",
+    "ms": 0.0,
+    "detail": {
+     "displayed": true,
+     "connected": true,
+     "confirmed": true,
+     "hello": 1,
+     "from_frontend": 909,
+     "batches_to_frontend": 466,
+     "to_frontend": 1208
+    }
+   },
+   "files": {
+    "status": "passed",
+    "ms": 6.6,
+    "detail": {
+     "revision": "63489-6-6b2028c5.37c6056c",
+     "read_only_root": null,
+     "read_only_refused": null
+    }
+   },
+   "terminal": {
+    "status": "skipped",
+    "ms": 0.1,
+    "detail": "Disabled on Colab by default: Colab's policy restricts remote shells on free-of-charge runtimes. If permitted and you have a positive compute-unit balance, relaunch with kernelstudio.launch(colab_paid_runtime=True). See https://research.google.com/colaboratory/faq.html"
+   },
+   "git": {
+    "status": "passed",
+    "ms": 5.4,
+    "detail": {
+     "branch": {
+      "head": "master",
+      "oid": "(initial)"
+     },
+     "files": 1
+    }
+   },
+   "resources": {
+    "status": "passed",
+    "ms": 1.2,
+    "detail": {
+     "cpu": {
+      "allocation": 2.0,
+      "cores_used": 0.0,
+      "percent": 0.5,
+      "quota": null,
+      "source": "cgroup",
+      "visible_cores": 2.0
+     },
+     "memory": {
+      "limit": 13605818368,
+      "percent": 4.0,
+      "source": "cgroup",
+      "used": 539234304
+     },
+     "gpu": {
+      "available": false,
+      "reason": "No NVIDIA GPU detected (nvidia-smi not found). CPU-only mode."
+     },
+     "disk": [
+      {
+       "label": "Content (/content)",
+       "total": 115658190848,
+       "free": 115405635584
+      }
+     ]
+    }
+   },
+   "agents_detected": {
+    "status": "passed",
+    "ms": 4.2,
+    "detail": {
+     "claude": null,
+     "codex": null,
+     "gemini": null,
+     "opencode": null,
+     "aider": null
+    }
+   },
+   "experiments": {
+    "status": "passed",
+    "ms": 38.3,
+    "detail": {
+     "run_logged_and_removed": "c7e55b50",
+     "database": "/content/.kernelstudio/experiments.db"
+    }
+   },
+   "export_excludes_credentials": {
+    "status": "passed",
+    "ms": 1.4,
+    "detail": {
+     "files": 2,
+     ".env": "blocked"
+    }
+   },
+   "network": {
+    "status": "passed",
+    "ms": 13.4,
+    "detail": {
+     "internet": true
+    }
+   },
+   "cleanup": {
+    "status": "passed",
+    "ms": 1.5,
+    "detail": {
+     "removed": ".kernelstudio-feasibility-7e4998b7"
+    }
+   }
+  }
+ },
+ "diagnostics": {
+  "python": "3.13.18",
+  "executable": "/usr/bin/python3",
+  "platform": "linux",
+  "machine": "x86_64",
+  "in_ipython_kernel": true,
+  "roots": [
+   {
+    "id": "content",
+    "path": "/content",
+    "writable": true,
+    "label": "Content (/content)",
+    "exists": true
+   }
+  ],
+  "tools": {
+   "git": "/usr/bin/git",
+   "node": "/tools/node/bin/node",
+   "npm": "/tools/node/bin/npm",
+   "bash": "/usr/bin/bash",
+   "nvidia-smi": null
+  },
+  "packages": {
+   "anywidget": "0.9.21",
+   "ipywidgets": "7.7.1",
+   "ipykernel": "6.17.1",
+   "huggingface_hub": "1.33.0",
+   "kagglehub": "1.0.3",
+   "pyarrow": "23.0.1"
+  },
+  "internet": true,
+  "kernelstudio": "0.1.0rc2",
+  "capabilities": {
+   "provider": "colab",
+   "display_name": "Google Colab",
+   "validation": {
+    "status": "partial",
+    "evidence": [
+     "CPU reduced mode rendered on Colab. Delayed widget delivery requires callback-based retrieval. Terminal and agent operation remain unverified.",
+     "Release 0.1.0rc2 has not been validated on Colab yet: run notebooks/colab_quickstart.ipynb."
+    ]
+   },
+   "transports": {
+    "anywidget": true,
+    "ipywidgets": true,
+    "comm": true,
+    "custom_widget_manager": "enabled by KernelStudio via google.colab.output.enable_custom_widget_manager()",
+    "notes": "Colab requires its custom widget manager for third-party widgets such as anywidget."
+   },
+   "terminal": false,
+   "resources": {
+    "cpus_visible": 2,
+    "gpu": false,
+    "tpu": false
+   },
+   "session_limits": [
+    "Colab runtimes are time-limited (Colab documents up to 12 hours on the free tier) and are reclaimed when idle.",
+    "Idle timeouts are not published and vary; KernelStudio does not keep sessions alive artificially.",
+    "When the runtime is recycled, every terminal, agent and process stops."
+   ],
+   "persistence": {
+    "workspace_persists": false,
+    "notes": [
+     "/content is deleted when the runtime is recycled.",
+     "Mount Google Drive yourself (kernelstudio.colab_mount_drive() or the Files panel) to keep files; KernelStudio never mounts Drive without your action."
+    ]
+   },
+   "restrictions": [
+    "Follow Colab's usage policy: https://research.google.com/colaboratory/faq.html",
+    "Reduced mode: the interactive terminal and coding agents are disabled on Colab unless you confirm permission and a positive compute-unit balance with launch(colab_paid_runtime=True)."
+   ],
+   "known_incompatibilities": [
+    "Some notebook frontends queue IDE actions while another cell is running. If input stalls, wait for the cell to finish."
+   ],
+   "features": {
+    "terminal": {
+     "enabled": false,
+     "reason": "Disabled on Colab by default: Colab's policy restricts remote shells on free-of-charge runtimes. If permitted and you have a positive compute-unit balance, relaunch with kernelstudio.launch(colab_paid_runtime=True). See https://research.google.com/colaboratory/faq.html"
+    },
+    "agents": {
+     "enabled": false,
+     "reason": "Disabled on Colab by default: Colab's policy restricts remote shells on free-of-charge runtimes. If permitted and you have a positive compute-unit balance, relaunch with kernelstudio.launch(colab_paid_runtime=True). See https://research.google.com/colaboratory/faq.html"
+    },
+    "git": {
+     "enabled": true,
+     "reason": null
+    },
+    "models": {
+     "enabled": true,
+     "reason": null
+    },
+    "datasets": {
+     "enabled": true,
+     "reason": null
+    },
+    "experiments": {
+     "enabled": true,
+     "reason": null
+    },
+    "workspace": {
+     "enabled": true,
+     "reason": null
+    }
+   }
+  },
+  "runtime": {
+   "alive": true,
+   "pid": 1466,
+   "log_tail": "[kernelstudio-runtime] session started for kernelstudio-python 0.1.0rc2"
+  }
+ }
+}

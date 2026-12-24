@@ -1,0 +1,12 @@
+100 binary widget round trips via Rust ping
+Bash, six commands, real PTY, persistent cwd and environment
+ANSI, UTF-8, prompt, multiline loop, history and completion
+Python REPL, Ctrl+D, interrupt long job, Vim save
+Clipboard paste and ignored OSC 52 write
+Two terminals, split and resize
+Autosave verified from shell
+MuJoCo from terminal and CodeMirror dirty/undo/redo
+Simulation image, WebM playback, ML plot and editor tabs
+Busy cell input delivery and synthetic token absent from widget and web storage
+Refresh and relaunch recover scrollback
+Restart gives a new session without prior terminals

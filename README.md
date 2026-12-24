@@ -1,0 +1,131 @@
+# KernelStudio
+
+KernelStudio puts a code editor, file explorer, Git client and interactive Linux terminals inside a Jupyter notebook output cell. Edit a training script, run it in a terminal and compare experiment curves without leaving the notebook. Files and processes live on the machine running the kernel.
+
+**0.1.0rc2 is an unpublished release candidate.** Start with JupyterLab 4 on Linux x86_64. Hosted notebook support is experimental. See the [compatibility matrix](docs/COMPATIBILITY.md) and [release checklist](RELEASE_READINESS.md).
+
+![KernelStudio showing the file explorer, editor and terminal in a JupyterLab cell](docs/screenshots/jupyterlab/03-editor.png)
+
+## Run locally from source
+
+Use Linux with Git, Python 3.12 and venv, a C linker, rustup, Node.js 20+ and pnpm 10. Rustup reads the pinned toolchain from [rust-toolchain.toml](rust-toolchain.toml). The core package supports Python 3.9+, and optional integrations require 3.11+. A GPU is optional.
+
+Run these commands in a shell. The frontend build must finish before Python packaging so the widget includes its JavaScript and CSS.
+
+```bash
+git clone https://github.com/Madhumasa84/KernelStudio.git
+cd KernelStudio
+python3.12 -m venv .venv
+source .venv/bin/activate
+(cd frontend && pnpm install --frozen-lockfile && pnpm run build)
+python -m pip install . "jupyterlab>=4,<5" ipykernel
+python -m kernelstudio doctor
+jupyter lab
+```
+
+Open a Python notebook in the new JupyterLab session. Choose the environment where you installed KernelStudio and run this cell.
+
+```python
+import kernelstudio
+
+studio = kernelstudio.launch()
+```
+
+The explorer opens at the kernel's working directory. Create a file called `hello.py`, enter `print("Hello from KernelStudio")`, save it and click **Run**. The output appears in a new terminal. The script runs in its own process, so it cannot read variables from the notebook's Python session.
+
+Use **Ctrl+Shift+P** for commands, **Ctrl+Shift+F11** to expand the workspace and **Esc** to return. See the [Python API](docs/PYTHON_API.md) for choosing a workspace root, disabling features or starting a separate session.
+
+## Explore the workspace
+
+| Task | Where to start |
+| --- | --- |
+| Edit code | Open files in CodeMirror 6, search and replace, run a selection with Shift+Enter and review conflicts when another process edits a file. |
+| Run commands | Split terminals, search scrollback or run full-screen tools like Vim and htop in Linux PTYs. |
+| Manage files | Upload, download, rename, move and search files. Preview samples of CSV, JSONL, Parquet, images and video. |
+| Review changes | Inspect diffs, stage files, commit and manage branches or worktrees. Confirm remote Git operations before they run in a terminal. |
+| Try a coding agent | Open **Coding agents** with Ctrl+Alt+A. Launch Claude Code, Codex CLI, Gemini CLI, OpenCode, Aider or a custom CLI. Use a separate worktree to review changes before merging. |
+| Monitor jobs | Watch CPU, memory and disk usage. Interrupt or stop processes started by KernelStudio. |
+| Find data and models | Search Hugging Face or Kaggle, check licenses and revisions, and monitor downloads. |
+
+For optional integrations, replace `.` in the install command with `".[hub]"`, `".[kaggle]"`, `".[data]"` for Parquet, or `".[all]"` for all three.
+
+## Compare experiment runs
+
+Run this in a notebook cell, then open **Experiments**. The example records two synthetic loss curves in local SQLite. You can compare the runs and export metrics as CSV or JSON.
+
+```python
+from kernelstudio import Experiment
+
+for rate in (0.2, 0.5):
+    run = Experiment("decay-demo", params={"rate": rate})
+    for epoch in range(10):
+        run.log({"epoch": epoch, "loss": (1 - rate) ** epoch})
+    run.finish()
+```
+
+![Experiment curves in the comparison view](docs/screenshots/jupyterlab/08-experiments.png)
+
+## Save and restore work
+
+Hosted sessions can lose their disks. Push reviewed changes to Git or export a workspace before the session ends. Preview the file list first.
+
+```python
+studio.export("workspace.zip", dry_run=True)
+```
+
+After reviewing the plan, write the archive and download it from the explorer. Keep a copy outside the notebook machine.
+
+```python
+studio.export("workspace.zip")
+```
+
+In a later session, upload the archive to the workspace and call `studio.restore("workspace.zip")`. Conflicting files stay untouched by default. Archives do not capture running processes or GPU memory.
+
+Call `studio.close()` when finished. This stops the runtime and its terminals, agents and jobs.
+
+## Platform support
+
+| Environment | RC2 observations |
+| --- | --- |
+| JupyterLab 4 on Linux x86_64 | Local browser and interactive checks passed with ipykernel 7.3.0 and 7.4.0. |
+| Kaggle CPU | The widget loaded, but terminal output took 8.81 seconds even at idle. Avoid interactive work and credential entry. The input dataset directory is read-only. |
+| Google Colab CPU | Reduced mode passed on the free tier. Terminals and agents default to off. Full mode requires permission and a positive compute-unit balance and remains unverified. |
+
+GPU telemetry, ARM64 and authenticated Claude Code and Codex workflows still need validation. Follow each provider's rules. The [hosted validation report](docs/evidence/rc2-windows-chrome/README.md) describes the tested sessions.
+
+## Security and privacy
+
+**Terminals and agents have your notebook user's permissions.** A worktree separates changes but provides no operating-system isolation. Run trusted commands and review agent prompts. The file explorer confines operations to workspace roots and checks revisions before writing. Exports filter known credential paths and patterns, but secrets embedded in source files can still leak. Inspect archives before sharing.
+
+Read the [security model](SECURITY.md), [dependency audit](docs/SECURITY_AUDIT.md) and [privacy notes](PRIVACY.md).
+
+## Troubleshooting
+
+- **No widget appears.** Check the notebook's `sys.executable`, run `python -m kernelstudio doctor` in the same environment and inspect `studio.diagnostics()` if launch succeeded.
+- **The kernel restarted outside the browser.** Reload the page and rerun the launch cell.
+- **A hosted terminal stalls.** Check whether the previous command completed before submitting it again.
+
+See [Troubleshooting](TROUBLESHOOTING.md) for provider-specific checks.
+
+## Architecture and development
+
+The [React frontend](frontend/src) uses CodeMirror and xterm.js. It communicates through Jupyter widgets with the [Python package](python/kernelstudio), which detects the provider and relays messages over standard input and output to the [Rust runtime](crates/ks-runtime). The runtime manages files, PTYs, Git, processes and SQLite. It opens no additional listening port.
+
+After the local setup, run these checks from the repository root with the virtual environment active.
+
+```bash
+cargo test --workspace
+(cd frontend && pnpm run typecheck && pnpm test)
+python -m pip install pytest
+python -m pytest python/tests
+```
+
+See the [development guide](docs/DEVELOPMENT.md) for editable installs, wheel builds and browser tests. Read the [architecture](ARCHITECTURE.md) and [protocol](docs/PROTOCOL.md) before changing the runtime boundary.
+
+[Contributing](CONTRIBUTING.md) · [Issues](https://github.com/Madhumasa84/KernelStudio/issues) · [Roadmap](ROADMAP.md) · [Changelog](CHANGELOG.md) · [Screenshots](docs/screenshots/jupyterlab)
+
+## License
+
+KernelStudio is distributed under [Apache-2.0](LICENSE). See [NOTICE](NOTICE) and [third-party licenses](THIRD_PARTY_LICENSES.md).
+
+KernelStudio is an independent project unaffiliated with Kaggle, Google, Anthropic, OpenAI or Project Jupyter.

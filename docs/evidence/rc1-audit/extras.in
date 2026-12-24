@@ -1,0 +1,5 @@
+huggingface_hub>=0.23
+kagglehub>=0.2
+kaggle>=1.6
+pyarrow>=12
+filelock>=4.3.0; python_version>="3.11"

@@ -1,0 +1,6 @@
+[IPKernelApp] WARNING | Kernel is running over TCP without encryption. All communication (including code and outputs) is sent in plain text and is susceptible to eavesdropping. Use IPC transport or launch with kernel manager-provisioned CurveZMQ keys to enable transport encryption.
+{"notebook": "gpu_demo.ipynb", "seconds": 6.5, "error": null}
+Installed kernelstudio-0.1.0rc1-py3-none-manylinux2014_x86_64.manylinux_2_17_x86_64.whl 7bdd84e32103881138bc8f44fe789b82b78b5c1026d2c4ed256f3d38088f1183
+No GPU visible: No NVIDIA GPU detected (nvidia-smi not found). CPU-only mode.
+Running in terminal 1 - watch the Resources and Experiments views.
+

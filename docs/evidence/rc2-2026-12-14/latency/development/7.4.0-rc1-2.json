@@ -1,0 +1,77 @@
+{
+ "kernelstudio": "0.1.0rc1",
+ "kernelstudio_installed": true,
+ "ipykernel": "7.4.0",
+ "anywidget": "0.11.0",
+ "jupyterlab_widgets": "3.0.17",
+ "busy_cell_s": 30,
+ "idle_ms": {
+  "n": 40,
+  "p50": 70,
+  "p95": 102,
+  "p99": 127,
+  "max": 127
+ },
+ "busy_ms": {
+  "n": 1,
+  "p50": 29803,
+  "p95": 29803,
+  "p99": 29803,
+  "max": 29803
+ },
+ "idle_samples": [
+  64,
+  73,
+  61,
+  60,
+  62,
+  102,
+  63,
+  70,
+  90,
+  69,
+  80,
+  68,
+  96,
+  61,
+  65,
+  68,
+  91,
+  56,
+  99,
+  73,
+  63,
+  69,
+  71,
+  95,
+  76,
+  60,
+  92,
+  93,
+  89,
+  66,
+  58,
+  56,
+  77,
+  86,
+  106,
+  89,
+  59,
+  74,
+  127,
+  69
+ ],
+ "busy_samples": [
+  29803
+ ],
+ "targets_ms": {
+  "idle_p95": 200,
+  "busy_p95": 500,
+  "max": 2000
+ },
+ "failures": [
+  "busy p95 29803 ms > 500 ms",
+  "worst sample 29803 ms > 2000 ms",
+  "busy samples overlapped the end of the busy cell"
+ ]
+}

@@ -1,0 +1,33 @@
+{
+  "checks": [
+    "Pinned wheel installation",
+    "Launch and connection",
+    "100 probe samples",
+    "Saved report and cleanup"
+  ],
+  "errors": [],
+  "copy": true,
+  "sample_count": 100,
+  "summary": {
+    "passed": 14,
+    "failed": 0,
+    "skipped": 0
+  },
+  "wheel": "c4ad9163f395937355da52bfb0013d4ae365ff04027ee4ac9e2de2cf39eb1a38",
+  "checksByName": {
+    "environment": "passed",
+    "capabilities": "passed",
+    "runtime": "passed",
+    "frontend_transport": "passed",
+    "files": "passed",
+    "terminal": "passed",
+    "git": "passed",
+    "resources": "passed",
+    "agents_detected": "passed",
+    "experiments": "passed",
+    "export_excludes_credentials": "passed",
+    "network": "passed",
+    "cleanup": "passed",
+    "close_and_cleanup": "passed"
+  }
+}

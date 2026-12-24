@@ -1,0 +1,10 @@
+== Python 3.9: 23 pinned
+No known vulnerabilities found
+== Python 3.10: 23 pinned
+No known vulnerabilities found
+== Python 3.11: 66 pinned
+No known vulnerabilities found
+== Python 3.12: 66 pinned
+No known vulnerabilities found
+== Python 3.13: 66 pinned
+No known vulnerabilities found

@@ -1,0 +1,171 @@
+# Continuous integration: checks, tests, wheels and an install test without a
+# compiler. Actions are pinned to commit SHAs (tag in the comment).
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  rust:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1
+        with:
+          toolchain: stable
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - run: cargo fmt --all --check
+      - run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - run: cargo test --workspace --locked
+      - name: cargo audit and cargo deny
+        run: |
+          cargo install --locked cargo-audit cargo-deny
+          cargo audit
+          cargo deny check
+
+  frontend:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: 10.33.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: frontend/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm run typecheck
+      - run: pnpm test
+      - run: pnpm run build
+      - name: Bundle size budget
+        run: python3 ../scripts/check_budgets.py frontend
+      - run: pnpm audit --prod
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: frontend
+          path: python/kernelstudio/static/
+          if-no-files-found: error
+
+  licenses:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1
+        with:
+          toolchain: stable
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: 10.33.0
+      - run: cd frontend && pnpm install --frozen-lockfile
+      - name: Version is consistent
+        run: python3 scripts/check_version.py
+      - name: THIRD_PARTY_LICENSES.md matches the dependency graph
+        run: python3 scripts/third_party_licenses.py --check
+
+  wheels:
+    needs: frontend
+    strategy:
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            target: x86_64
+          - runner: ubuntu-24.04-arm
+            target: aarch64
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: frontend
+          path: python/kernelstudio/static/
+      - uses: PyO3/maturin-action@e83996d129638aa358a18fbd1dfb82f0b0fb5d3b # v1.51.0
+        with:
+          target: ${{ matrix.target }}
+          manylinux: "2014"
+          args: --release --locked --out dist
+      - name: sdist
+        if: matrix.target == 'x86_64'
+        uses: PyO3/maturin-action@e83996d129638aa358a18fbd1dfb82f0b0fb5d3b # v1.51.0
+        with:
+          command: sdist
+          args: --out dist
+      - name: Verify embedded template sources in sdist
+        if: matrix.target == 'x86_64'
+        run: python3 scripts/check_sdist.py dist/*.tar.gz
+      - name: Wheel size budget
+        run: |
+          python3 scripts/check_budgets.py wheel dist/*.whl
+          python3 scripts/check_wheel.py dist/*.whl
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dist-${{ matrix.target }}
+          path: dist/
+          if-no-files-found: error
+
+  python-tests:
+    needs: wheels
+    runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        python: ["3.9", "3.12"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python }}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist-x86_64
+          path: dist/
+      - run: python -m pip install dist/*.whl pytest pip-audit
+      - name: tests against the installed wheel
+        env:
+          KERNELSTUDIO_TEST_INSTALLED: "1"
+        run: cd python/tests && python -m pytest -q -p no:cacheprovider
+      - run: pip-audit --skip-editable
+
+  install-without-compiler:
+    needs: wheels
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { runner: ubuntu-24.04, target: x86_64, image: "python:3.9-slim-bookworm" }
+          - { runner: ubuntu-24.04, target: x86_64, image: "python:3.12-slim-bookworm" }
+          - { runner: ubuntu-24.04, target: x86_64, image: "ubuntu:22.04" }
+          - { runner: ubuntu-24.04-arm, target: aarch64, image: "python:3.12-slim-bookworm" }
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist-${{ matrix.target }}
+          path: dist/
+      - name: pip install the wheel in a clean container and run the smoke test
+        run: |
+          docker run --rm -v "$PWD/dist:/dist:ro" -v "$PWD/scripts:/scripts:ro" ${{ matrix.image }} sh -euc '
+            export DEBIAN_FRONTEND=noninteractive PIP_ROOT_USER_ACTION=ignore  # env var: old pip (22.0) lacks the flag
+            apt-get update -qq && apt-get install -y -qq --no-install-recommends git ca-certificates \
+              $(command -v python3 >/dev/null || echo python3) $(python3 -m pip --version >/dev/null 2>&1 || echo python3-pip) >/dev/null
+            if command -v gcc || command -v cc; then echo "image has a C compiler; the test needs one without" >&2; exit 1; fi
+            python3 -m pip install -q /dist/*.whl
+            cd /tmp && python3 /scripts/install_smoke.py'

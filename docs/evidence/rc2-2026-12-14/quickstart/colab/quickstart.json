@@ -1,0 +1,131 @@
+{
+ "notebook": "colab_quickstart.ipynb",
+ "seconds": 58,
+ "steps": [
+  {
+   "cell": 3,
+   "step": "1",
+   "name": "Runtime environment",
+   "status": "PASSED"
+  },
+  {
+   "cell": 4,
+   "step": "2",
+   "name": "Python and Linux",
+   "status": "PASSED"
+  },
+  {
+   "cell": 6,
+   "step": "3",
+   "name": "Install the release wheel",
+   "status": "PASSED"
+  },
+  {
+   "cell": 8,
+   "step": "4",
+   "name": "Rust runtime",
+   "status": "PASSED"
+  },
+  {
+   "cell": 9,
+   "step": "5",
+   "name": "Widget transport",
+   "status": "PASSED"
+  },
+  {
+   "cell": 12,
+   "step": "6",
+   "name": "Messages in both directions",
+   "status": "PASSED"
+  },
+  {
+   "cell": 15,
+   "step": "7",
+   "name": "IDE connected",
+   "status": "PASSED"
+  },
+  {
+   "cell": 17,
+   "step": "8",
+   "name": "Terminal runs commands",
+   "status": "PASSED"
+  },
+  {
+   "cell": 19,
+   "step": "8 busy cell",
+   "detail": "terminal echoed during the busy cell after 258 ms"
+  },
+  {
+   "cell": 22,
+   "step": "9",
+   "name": "File service",
+   "status": "PASSED"
+  },
+  {
+   "step": "9 editor",
+   "detail": "opened ks_quickstart/files/edit_me.py from the explorer, edited and saved it"
+  },
+  {
+   "cell": 24,
+   "step": "9b",
+   "name": "Editor saves to disk",
+   "status": "PASSED"
+  },
+  {
+   "cell": 29,
+   "step": "10",
+   "name": "Claude Code starts",
+   "status": "SKIPPED"
+  },
+  {
+   "cell": 32,
+   "step": "10b",
+   "name": "Claude Code completed the project task",
+   "status": "SKIPPED"
+  },
+  {
+   "cell": 33,
+   "step": "11",
+   "name": "Codex starts",
+   "status": "SKIPPED"
+  },
+  {
+   "cell": 36,
+   "step": "11b",
+   "name": "Codex completed the project task",
+   "status": "SKIPPED"
+  },
+  {
+   "cell": 38,
+   "step": "12",
+   "name": "Multi-file project and tests",
+   "status": "PASSED"
+  },
+  {
+   "cell": 39,
+   "step": "13",
+   "name": "CPU training run",
+   "status": "PASSED"
+  },
+  {
+   "cell": 40,
+   "step": "14",
+   "name": "MuJoCo CPU simulation",
+   "status": "PASSED"
+  },
+  {
+   "cell": 42,
+   "step": "15",
+   "name": "Export and restore",
+   "status": "PASSED"
+  },
+  {
+   "cell": 44,
+   "step": "16",
+   "name": "Diagnostic report",
+   "status": "PASSED"
+  }
+ ],
+ "verdict_output": "Step 16 (Diagnostic report): PASSED\n   {\n \"saved\": \"<e2e-fixture>/ws/kernelstudio-quickstart-colab.json\",\n \"feasibility\": {\n  \"passed\": 13,\n  \"failed\": 0,\n  \"skipped\": 0\n }\n}\n{\n \"automated_failed\": [],\n \"manual_not_recorded\": [\n  \"10.agent_asked_before_changing_files_or_running_commands\",\n  \"10.agent_first_screen_visible\",\n  \"10.agent_ran_python_and_the_tests_itself\",\n  \"10.signed_in_with_the_official_flow\",\n  \"11.agent_asked_before_changing_files_or_running_commands\",\n  \"11.agent_first_screen_visible\",\n  \"11.agent_ran_python_and_the_tests_itself\",\n  \"11.signed_in_with_the_official_flow\",\n  \"13.chart_axis_numbers_are_readable\",\n  \"13.experiments_view_shows_loss_and_accuracy_curves\",\n  \"7.ide_visible_in_the_output_cell\",\n  \"7.status_bar_shows_connected\",\n  \"8.busy_cell_input\",\n  \"8.fast_typing_without_pauses\",\n  \"8.full_screen_programs_render\",\n  \"8.new_terminal_opens_with_a_prompt\",\n  \"8.terminal_keys_do_not_trigger_notebook_shortcuts\",\n  \"8.typing_echoes_at_once\",\n  \"9.ctrl_s_saves_without_a_notebook_shortcut_firing\",\n  \"9.explorer_shows_the_quickstart_folder\",\n  \"9.file_opens_in_the_editor\"\n ],\n \"manual_false\": [],\n \"interactive_gui\": \"not established: browser observations are missing\"\n}\n{'1': 'passed', '2': 'passed', '3': 'passed', '4': 'passed', '5': 'passed', '6': 'passed', '7': 'passed', '8': 'passed', '9': 'passed', '9b': 'passed', '10': 'skipped', '10b': 'skipped', '11': 'skipped', '11b': 'skipped', '12': 'passed', '13': 'passed', '14': 'passed', '15': 'passed', '16': 'passed'}\n",
+ "page_errors": []
+}

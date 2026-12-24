@@ -1,0 +1,8 @@
+[IPKernelApp] WARNING | Kernel is running over TCP without encryption. All communication (including code and outputs) is sent in plain text and is susceptible to eavesdropping. Use IPC transport or launch with kernel manager-provisioned CurveZMQ keys to enable transport encryption.
+{"notebook": "mujoco_demo.ipynb", "seconds": 30.3, "error": null}
+Installed kernelstudio-0.1.0rc1-py3-none-manylinux2014_x86_64.manylinux_2_17_x86_64.whl 7bdd84e32103881138bc8f44fe789b82b78b5c1026d2c4ed256f3d38088f1183
+Note: you may need to restart the kernel to use updated packages.
+Off-screen rendering: egl
+simulated 1200 steps (6.0 s); final tracking error 3.1 cm
+120 frames via MuJoCo renderer (egl) -> <scratch>/nbrun/mujoco_demo/mujoco/reacher.gif
+

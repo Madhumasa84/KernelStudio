@@ -1,0 +1,445 @@
+{
+    "kind": "kernelstudio-feasibility",
+    "version": 1,
+    "kernelstudio": "0.1.0rc1",
+    "provider": "colab",
+    "date": "2026-12-13T13:03:22Z",
+    "summary": {
+        "passed": 13,
+        "failed": 0,
+        "skipped": 1
+    },
+    "checks": {
+        "environment": {
+            "status": "passed",
+            "ms": 0.5,
+            "detail": {
+                "provider": "colab",
+                "detected": true,
+                "kernelstudio": "0.1.0rc1",
+                "python": "3.13.18",
+                "platform": "Linux-6.6.159+-x86_64-with-glibc2.39",
+                "machine": "x86_64",
+                "libc": "glibc 2.39",
+                "cpus_visible": 2,
+                "tools": {
+                    "git": true,
+                    "node": true,
+                    "npm": true,
+                    "bash": true,
+                    "nvidia-smi": false
+                }
+            }
+        },
+        "capabilities": {
+            "status": "passed",
+            "ms": 0.8,
+            "detail": {
+                "features": {
+                    "terminal": {
+                        "enabled": false,
+                        "reason": "Disabled on Colab by default: Colab's policy restricts remote shells on free-of-charge runtimes. If permitted and you have a positive compute-unit balance, relaunch with kernelstudio.launch(colab_paid_runtime=True). See https://research.google.com/colaboratory/faq.html"
+                    },
+                    "agents": {
+                        "enabled": false,
+                        "reason": "Disabled on Colab by default: Colab's policy restricts remote shells on free-of-charge runtimes. If permitted and you have a positive compute-unit balance, relaunch with kernelstudio.launch(colab_paid_runtime=True). See https://research.google.com/colaboratory/faq.html"
+                    },
+                    "git": {
+                        "enabled": true,
+                        "reason": null
+                    },
+                    "models": {
+                        "enabled": true,
+                        "reason": null
+                    },
+                    "datasets": {
+                        "enabled": true,
+                        "reason": null
+                    },
+                    "experiments": {
+                        "enabled": true,
+                        "reason": null
+                    },
+                    "workspace": {
+                        "enabled": true,
+                        "reason": null
+                    }
+                },
+                "roots": [
+                    {
+                        "id": "content",
+                        "path": "/content",
+                        "writable": true
+                    }
+                ],
+                "persistence": {
+                    "workspace_persists": false,
+                    "notes": [
+                        "/content is deleted when the runtime is recycled.",
+                        "Mount Google Drive yourself (kernelstudio.colab_mount_drive() or the Files panel) to keep files; KernelStudio never mounts Drive without your action."
+                    ]
+                },
+                "limitations": null
+            }
+        },
+        "runtime": {
+            "status": "passed",
+            "ms": 27.9,
+            "detail": {
+                "protocol": 1,
+                "runtime": "0.1.0-rc.1",
+                "ping_ms_median": 0.29,
+                "ping_ms_max": 7.65
+            }
+        },
+        "frontend_transport": {
+            "status": "passed",
+            "ms": 0.0,
+            "detail": {
+                "displayed": true,
+                "connected": true,
+                "hello": 1,
+                "from_frontend": 6,
+                "batches_to_frontend": 15,
+                "to_frontend": 19
+            }
+        },
+        "files": {
+            "status": "passed",
+            "ms": 15.7,
+            "detail": {
+                "revision": "223139-6-6b1e9799.39bd0c23",
+                "read_only_root": null,
+                "read_only_refused": null
+            }
+        },
+        "terminal": {
+            "status": "skipped",
+            "ms": 0.1,
+            "detail": "Disabled on Colab by default: Colab's policy restricts remote shells on free-of-charge runtimes. If permitted and you have a positive compute-unit balance, relaunch with kernelstudio.launch(colab_paid_runtime=True). See https://research.google.com/colaboratory/faq.html"
+        },
+        "git": {
+            "status": "passed",
+            "ms": 107.1,
+            "detail": {
+                "branch": {
+                    "head": "master",
+                    "oid": "(initial)"
+                },
+                "files": 1
+            }
+        },
+        "resources": {
+            "status": "passed",
+            "ms": 5.0,
+            "detail": {
+                "cpu": {
+                    "allocation": 2.0,
+                    "cores_used": 0.0,
+                    "percent": 0.5,
+                    "quota": null,
+                    "source": "cgroup",
+                    "visible_cores": 2.0
+                },
+                "memory": {
+                    "limit": 13605818368,
+                    "percent": 4.3,
+                    "source": "cgroup",
+                    "used": 587145216
+                },
+                "gpu": {
+                    "available": false,
+                    "reason": "No NVIDIA GPU detected (nvidia-smi not found). CPU-only mode."
+                },
+                "disk": [
+                    {
+                        "label": "Content (/content)",
+                        "total": 115658190848,
+                        "free": 115497234432
+                    }
+                ]
+            }
+        },
+        "agents_detected": {
+            "status": "passed",
+            "ms": 28.8,
+            "detail": {
+                "claude": null,
+                "codex": null,
+                "gemini": null,
+                "opencode": null,
+                "aider": null
+            }
+        },
+        "experiments": {
+            "status": "passed",
+            "ms": 129.4,
+            "detail": {
+                "run_logged_and_removed": "75531bbb",
+                "database": "/content/.kernelstudio/experiments.db"
+            }
+        },
+        "export_excludes_credentials": {
+            "status": "passed",
+            "ms": 21.7,
+            "detail": {
+                "files": 2,
+                ".env": "blocked"
+            }
+        },
+        "network": {
+            "status": "passed",
+            "ms": 48.9,
+            "detail": {
+                "internet": true
+            }
+        },
+        "cleanup": {
+            "status": "passed",
+            "ms": 5.3,
+            "detail": {
+                "removed": ".kernelstudio-feasibility-3a74ae91"
+            }
+        },
+        "close_and_cleanup": {
+            "status": "passed",
+            "ms": 119.7,
+            "detail": {
+                "exit_code": 0,
+                "processes_checked": 1
+            }
+        }
+    },
+    "wheel_sha256": "c4ad9163f395937355da52bfb0013d4ae365ff04027ee4ac9e2de2cf39eb1a38",
+    "binary_probe_ms": [
+        343.59999999403954,
+        347,
+        349.5,
+        350.09999999403954,
+        350.19999998807907,
+        351,
+        351.69999998807907,
+        352.5,
+        352.90000000596046,
+        353.59999999403954,
+        353.90000000596046,
+        354.09999999403954,
+        354.2000000178814,
+        354.30000001192093,
+        354.7999999821186,
+        355.19999998807907,
+        356.19999998807907,
+        356.2000000178814,
+        356.40000000596046,
+        356.7000000178814,
+        356.7000000178814,
+        356.80000001192093,
+        357.10000002384186,
+        357.90000000596046,
+        357.90000000596046,
+        357.90000000596046,
+        358.5,
+        359,
+        359.2000000178814,
+        359.69999998807907,
+        359.90000000596046,
+        360.69999998807907,
+        360.7000000178814,
+        361.40000000596046,
+        361.69999998807907,
+        361.80000001192093,
+        362.09999999403954,
+        362.40000000596046,
+        362.80000001192093,
+        363,
+        363.59999999403954,
+        363.69999998807907,
+        364.19999998807907,
+        364.30000001192093,
+        364.59999999403954,
+        364.80000001192093,
+        365.10000002384186,
+        365.80000001192093,
+        365.89999997615814,
+        366.5,
+        366.5,
+        366.69999998807907,
+        368.30000001192093,
+        370,
+        370.80000001192093,
+        372,
+        372.2000000178814,
+        372.80000001192093,
+        375.59999999403954,
+        378.2000000178814,
+        380.59999999403954,
+        381.5,
+        382.09999999403954,
+        384.30000001192093,
+        386.5,
+        386.90000000596046,
+        387.5,
+        388.5,
+        395.30000001192093,
+        397.30000001192093,
+        401,
+        401.40000000596046,
+        404.19999998807907,
+        408.40000000596046,
+        409.09999999403954,
+        409.19999998807907,
+        415.30000001192093,
+        417.5,
+        428.59999999403954,
+        433.2000000178814,
+        444.40000000596046,
+        449.5,
+        455.40000000596046,
+        458.60000002384186,
+        484.90000000596046,
+        506.10000002384186,
+        509.30000001192093,
+        510.2000000178814,
+        511.80000001192093,
+        511.80000001192093,
+        525.9000000059605,
+        559.0999999940395,
+        648.5,
+        649.1999999880791,
+        702.5999999940395,
+        715.5999999940395,
+        785.2000000178814,
+        894,
+        904.9000000059605,
+        941.3000000119209
+    ],
+    "client": {
+        "browser": "Windows Chrome 159.0.8154.59",
+        "ipywidgets": "7.7.1",
+        "anywidget": "0.9.21"
+    },
+    "cpu_model": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+    "ping_ms": [
+        2.8128200000310244,
+        0.2703359999713939,
+        0.8417220000183079,
+        0.17454300007102574,
+        0.1553479999074625,
+        3.226986999948167,
+        0.2902669999684804,
+        0.1738799999202456,
+        0.14852900005735137,
+        0.14504000000670203,
+        0.1370820000374806,
+        0.521944000070107,
+        0.1545870001109506,
+        2.4516820000144435,
+        0.2036460000454099,
+        0.194121000049563,
+        0.14974400005485222,
+        4.266450000045552,
+        4.532576999963567,
+        3.8904819999743268,
+        2.9236939999464084,
+        2.0637589999523698,
+        1.6584259999490314,
+        5.360650000056921,
+        4.142642000033447,
+        0.21764599989637645,
+        1.6633039999760513,
+        0.19995200000266777,
+        0.14781499999116932,
+        0.1305089999732445,
+        0.13798599991332594,
+        0.1257210000176201,
+        0.15544799998679082,
+        0.142986000014389,
+        0.12404400001742033,
+        0.11997599995083874,
+        0.12330799995652342,
+        0.11891799999830255,
+        2.5039839999863034,
+        0.18415099998492224,
+        0.14730099996995705,
+        0.1329459998942184,
+        0.14111600000887847,
+        0.1372269999819764,
+        2.255182999988392,
+        1.6678130000400415,
+        1.9618869999931121,
+        0.2126900000121168,
+        0.21751999997832172,
+        2.8286890000117637,
+        0.23095599999578553,
+        0.1516429999810498,
+        0.1302560000340236,
+        1.5821309999637378,
+        0.16927299998314993,
+        0.14357099996686884,
+        0.14839200002825237,
+        0.163735999990422,
+        2.3391070000116088,
+        1.0414089999812859,
+        7.9546189999746275,
+        0.21224200008873595,
+        0.1618809999399673,
+        0.15219599993088195,
+        0.15467699995497242,
+        0.13159699994957919,
+        7.009975000073609,
+        2.927367999973285,
+        3.1593369999427523,
+        1.6559370000095441,
+        2.329873000007865,
+        2.002414999992652,
+        1.1305450000236306,
+        0.19170200005191873,
+        0.15289800001028198,
+        3.5159450000037396,
+        4.0014069999188,
+        0.24987500000861473,
+        1.6406809999125471,
+        3.5594530000935265,
+        2.6218789998893044,
+        0.9978179999734493,
+        0.5157489999874088,
+        0.1644799999667157,
+        2.208860999985518,
+        0.19315499991989782,
+        0.18462100001670478,
+        0.3941909999412019,
+        1.4720209999268263,
+        0.20678900000348222,
+        0.13920000003508903,
+        1.5578899999582063,
+        1.9356590000825236,
+        1.4233690000082788,
+        2.487598000016078,
+        2.0057640000459287,
+        0.830587999985255,
+        0.19586199994137132,
+        1.9688069999119762,
+        4.991944000039439
+    ],
+    "parallel": 20,
+    "delivery_acks": [
+        "inline",
+        "empty"
+    ],
+    "manual": {
+        "rendered": true,
+        "connected_status": false,
+        "explorer_loaded": false,
+        "resources_loaded": false,
+        "callback_pong": true,
+        "terminal_disabled": true
+    },
+    "prior_to_close": {
+        "displayed": true,
+        "connected": true,
+        "hello": 2,
+        "from_frontend": 22,
+        "batches_to_frontend": 145,
+        "to_frontend": 152
+    }
+}

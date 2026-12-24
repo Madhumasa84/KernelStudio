@@ -1,0 +1,392 @@
+{
+  "date": "2026-12-13",
+  "source_manifest_sha256": "1b802a132d1fdf9aa108807da7647435f3fd78706f6b9a0a7c6d079550a2b54a",
+  "original_wheel_sha256": "6b8a7cb6b1545f885af44291d9accd411c045a0deba9a60b164e03a3d416f696",
+  "final_artifacts": {
+    "kernelstudio-0.1.0rc1-py3-none-manylinux2014_x86_64.manylinux_2_17_x86_64.whl": "7bdd84e32103881138bc8f44fe789b82b78b5c1026d2c4ed256f3d38088f1183",
+    "kernelstudio-0.1.0rc1.tar.gz": "dab3833a1f256c65e9b330f3d654ad8138703fc82d15c173381b1360aeb6be16",
+    "kernelstudio-0.1.0rc1.cdx.json": "da46688b4907a16b9a3184b6e746eb67271f380e60e3b16409fc934428908576"
+  },
+  "baseline": {
+    "rust_isolated": 76,
+    "frontend": 12,
+    "python_with_pyarrow": 26,
+    "python_3.12_without_pyarrow": {
+      "passed": 25,
+      "skipped": 1
+    },
+    "browser_passed": 27,
+    "browser_failed": [
+      {
+        "name": "30 MB output flood completes with bounded UI stalls",
+        "ok": false,
+        "detail": "5032 ms total, worst frame gap 1833 ms"
+      }
+    ],
+    "compiler_free_images": 4
+  },
+  "checks": {
+    "passed_by_suite": {
+      "rust": 77,
+      "frontend": 14,
+      "python": 39,
+      "browser": 28,
+      "interactive_groups": 12,
+      "compiler_free_images": 4,
+      "notebook_lookup": 1,
+      "Kaggle CPU": 14,
+      "Colab CPU": 13,
+      "kaggle_mount": 1
+    },
+    "total_executed": 203,
+    "passed": 203,
+    "failed": 0,
+    "skipped": 1,
+    "count_rule": "One selected result per suite, case or group across documented builds. Skips, blocked suites, exploratory runs, baseline, retries, nested checks and advisory scans excluded from executed."
+  },
+  "blocked_hosted_suites": [
+    "Kaggle GPU",
+    "Colab GPU"
+  ],
+  "blocked_hosted_cells": 50,
+  "compatibility": {
+    "Installation": {
+      "JupyterLab": "PASSED",
+      "Kaggle CPU": "PASSED",
+      "Kaggle GPU": "BLOCKED",
+      "Colab CPU": "PASSED",
+      "Colab GPU": "BLOCKED"
+    },
+    "GUI rendering": {
+      "JupyterLab": "PASSED",
+      "Kaggle CPU": "PASSED",
+      "Kaggle GPU": "BLOCKED",
+      "Colab CPU": "PASSED",
+      "Colab GPU": "BLOCKED"
+    },
+    "Communication transport": {
+      "JupyterLab": "PASSED",
+      "Kaggle CPU": "PASSED",
+      "Kaggle GPU": "BLOCKED",
+      "Colab CPU": "PASSED",
+      "Colab GPU": "BLOCKED"
+    },
+    "Interactive terminal": {
+      "JupyterLab": "PASSED",
+      "Kaggle CPU": "PASSED",
+      "Kaggle GPU": "BLOCKED",
+      "Colab CPU": "BLOCKED",
+      "Colab GPU": "BLOCKED"
+    },
+    "File explorer": {
+      "JupyterLab": "PASSED",
+      "Kaggle CPU": "PASSED",
+      "Kaggle GPU": "BLOCKED",
+      "Colab CPU": "PASSED",
+      "Colab GPU": "BLOCKED"
+    },
+    "Code editor": {
+      "JupyterLab": "PASSED",
+      "Kaggle CPU": "PASSED",
+      "Kaggle GPU": "BLOCKED",
+      "Colab CPU": "PASSED",
+      "Colab GPU": "BLOCKED"
+    },
+    "Claude Code": {
+      "JupyterLab": "BLOCKED",
+      "Kaggle CPU": "BLOCKED",
+      "Kaggle GPU": "BLOCKED",
+      "Colab CPU": "BLOCKED",
+      "Colab GPU": "BLOCKED"
+    },
+    "Codex": {
+      "JupyterLab": "BLOCKED",
+      "Kaggle CPU": "BLOCKED",
+      "Kaggle GPU": "BLOCKED",
+      "Colab CPU": "BLOCKED",
+      "Colab GPU": "BLOCKED"
+    },
+    "Git": {
+      "JupyterLab": "PASSED",
+      "Kaggle CPU": "PASSED",
+      "Kaggle GPU": "BLOCKED",
+      "Colab CPU": "PASSED",
+      "Colab GPU": "BLOCKED"
+    },
+    "Multi-file project execution": {
+      "JupyterLab": "PASSED",
+      "Kaggle CPU": "PASSED",
+      "Kaggle GPU": "BLOCKED",
+      "Colab CPU": "PASSED",
+      "Colab GPU": "BLOCKED"
+    },
+    "Notebook execution": {
+      "JupyterLab": "PASSED",
+      "Kaggle CPU": "PASSED",
+      "Kaggle GPU": "BLOCKED",
+      "Colab CPU": "PASSED",
+      "Colab GPU": "BLOCKED"
+    },
+    "Model manager": {
+      "JupyterLab": "PASSED",
+      "Kaggle CPU": "UNTESTED",
+      "Kaggle GPU": "BLOCKED",
+      "Colab CPU": "UNTESTED",
+      "Colab GPU": "BLOCKED"
+    },
+    "Dataset manager": {
+      "JupyterLab": "PASSED",
+      "Kaggle CPU": "UNTESTED",
+      "Kaggle GPU": "BLOCKED",
+      "Colab CPU": "UNTESTED",
+      "Colab GPU": "BLOCKED"
+    },
+    "Experiment tracking": {
+      "JupyterLab": "PASSED",
+      "Kaggle CPU": "PASSED",
+      "Kaggle GPU": "BLOCKED",
+      "Colab CPU": "PASSED",
+      "Colab GPU": "BLOCKED"
+    },
+    "CPU monitoring": {
+      "JupyterLab": "PASSED",
+      "Kaggle CPU": "PASSED",
+      "Kaggle GPU": "BLOCKED",
+      "Colab CPU": "PASSED",
+      "Colab GPU": "BLOCKED"
+    },
+    "GPU monitoring": {
+      "JupyterLab": "BLOCKED",
+      "Kaggle CPU": "NOT APPLICABLE",
+      "Kaggle GPU": "BLOCKED",
+      "Colab CPU": "NOT APPLICABLE",
+      "Colab GPU": "BLOCKED"
+    },
+    "Robotics visualization": {
+      "JupyterLab": "PASSED",
+      "Kaggle CPU": "BLOCKED",
+      "Kaggle GPU": "BLOCKED",
+      "Colab CPU": "UNTESTED",
+      "Colab GPU": "BLOCKED"
+    },
+    "Export": {
+      "JupyterLab": "PASSED",
+      "Kaggle CPU": "PASSED",
+      "Kaggle GPU": "BLOCKED",
+      "Colab CPU": "PASSED",
+      "Colab GPU": "BLOCKED"
+    },
+    "Restore": {
+      "JupyterLab": "PASSED",
+      "Kaggle CPU": "PASSED",
+      "Kaggle GPU": "BLOCKED",
+      "Colab CPU": "PASSED",
+      "Colab GPU": "BLOCKED"
+    },
+    "Reconnection": {
+      "JupyterLab": "PASSED",
+      "Kaggle CPU": "PASSED",
+      "Kaggle GPU": "BLOCKED",
+      "Colab CPU": "UNTESTED",
+      "Colab GPU": "BLOCKED"
+    },
+    "Security": {
+      "JupyterLab": "FAILED",
+      "Kaggle CPU": "UNTESTED",
+      "Kaggle GPU": "BLOCKED",
+      "Colab CPU": "UNTESTED",
+      "Colab GPU": "BLOCKED"
+    },
+    "Policy compliance": {
+      "JupyterLab": "NOT APPLICABLE",
+      "Kaggle CPU": "UNTESTED",
+      "Kaggle GPU": "BLOCKED",
+      "Colab CPU": "UNTESTED",
+      "Colab GPU": "BLOCKED"
+    }
+  },
+  "authenticated_agents": {
+    "Claude Code": "BLOCKED",
+    "Codex": "BLOCKED"
+  },
+  "corrections": [
+    "Unclaimed widget messages",
+    "Unbounded Python relay",
+    "Colab opt-in",
+    "Quadratic export summary",
+    "Unchecked experiment database digest",
+    "Git test depended on user configuration",
+    "Missing sdist inputs",
+    "Misleading restore error",
+    "Stale browser media URL",
+    "Artifact selection in notebooks",
+    "Bytecode in local rebuild",
+    "False positive Internet check",
+    "Optional agent cell dependency",
+    "Double paste in Chromium",
+    "Misleading busy-cell warning",
+    "Colab installer with a Kaggle input mount",
+    "Colab delayed reply delivery",
+    "False transport pass without response confirmation",
+    "Kaggle stock widget fallback and mount timing"
+  ],
+  "remaining_findings": {
+    "external_kernel_restart": "FAILED",
+    "old_python_optional_dependencies": "FAILED",
+    "terminal_echo_sampling_limit_reached": true,
+    "restored_checkpoint_uri_rebased": false,
+    "partial_export_temp_files_after_forced_kill": 1,
+    "kaggle_anywidget_registration": "FAILED",
+    "colab_idle_events": "May be delayed until another request",
+    "colab_full_mode": "BLOCKED",
+    "kaggle_fb6bdd9f": "UNTESTED",
+    "kaggle_rapid_echo": "FAILED",
+    "kaggle_widget_state": "Transient synchronized values. Avoid credentials."
+  },
+  "timing": {
+    "browser": {
+      "launch_to_connected_ms": 2382,
+      "keystroke_echo_ms": {
+        "median": 76,
+        "p90": 89,
+        "max": 3004,
+        "note": "includes ~5 ms polling granularity of the test"
+      },
+      "flood_30MB_ms": 2511,
+      "flood_worst_frame_gap_ms": 67
+    },
+    "busy_ms": 160,
+    "binary_probe_ms": {
+      "50": 54.4,
+      "95": 64,
+      "99": 366.2
+    },
+    "install_seconds": [
+      42.337197082990315,
+      26.14655089698499,
+      18.68975623798906,
+      15.671729066001717
+    ],
+    "ordered_echo_ms": {
+      "n": 100,
+      "p50": 71.7,
+      "p95": 90.5,
+      "p99": 181.4,
+      "max": 239.2
+    },
+    "scope": "Earlier local runs. See hosted_checks for live data and the Colab evidence directory for fb6bdd9f Jupyter results.",
+    "relay_rebuild_jupyter": {
+      "connect_ms": 3379,
+      "median_echo_ms": 93,
+      "p90_echo_ms": 134,
+      "flood_ms": 5605,
+      "max_frame_gap_ms": 83
+    },
+    "new_wheel_install_seconds": [
+      50.97897985900636,
+      37.66478431900032,
+      26.179382600006647,
+      20.122361579007702
+    ]
+  },
+  "cpu_workflow": {
+    "correct": 141,
+    "n": 150,
+    "accuracy": 0.94,
+    "loss": 0.21500669988955456,
+    "reference_rebased": false,
+    "restored_files": 20,
+    "hashes_checked": 20,
+    "metrics_restored": 24,
+    "dependencies": [
+      "requirements.txt"
+    ],
+    "rerun": true
+  },
+  "verdict": "NOT READY FOR RELEASE",
+  "additional_probes": {
+    "jupyter_notebook_checks": {
+      "passed": 14,
+      "failed": 0,
+      "skipped": 0
+    },
+    "clipboard_copy": true,
+    "binary_replies": 100
+  },
+  "pre_hosted_artifacts": {
+    "kernelstudio-0.1.0rc1-py3-none-manylinux2014_x86_64.manylinux_2_17_x86_64.whl": "c4ad9163f395937355da52bfb0013d4ae365ff04027ee4ac9e2de2cf39eb1a38",
+    "kernelstudio-0.1.0rc1.tar.gz": "dcbd56ebc4433f783eef5a51d86e8d85dadb93b2c1419c80997dae477a41c642",
+    "kernelstudio-0.1.0rc1.cdx.json": "2cc074851e96ca68d789e4d69683bfcf72e2dc584ad14bb4a09e9bb4bef7a80d"
+  },
+  "pre_hosted_checks": {
+    "passed_by_suite": {
+      "rust": 77,
+      "frontend": 13,
+      "python": 33,
+      "browser": 28,
+      "interactive_groups": 12,
+      "compiler_free_images": 4
+    },
+    "total_executed": 167,
+    "passed": 167,
+    "failed": 0,
+    "count_rule": "Final local suite results once per case or group. Excludes exploratory probes, baseline, retries, dependency scans and nested assertions."
+  },
+  "local_checks": {
+    "passed_by_suite": {
+      "rust": 77,
+      "frontend": 14,
+      "python": 39,
+      "browser": 28,
+      "interactive_groups": 12,
+      "compiler_free_images": 4,
+      "notebook_lookup": 1,
+      "kaggle_mount": 1
+    },
+    "passed": 176,
+    "failed": 0,
+    "total_executed": 176
+  },
+  "hosted_checks": {
+    "Kaggle CPU": {
+      "passed": 14,
+      "failed": 0,
+      "skipped": 0,
+      "wheel_sha256": "7bdd84e32103881138bc8f44fe789b82b78b5c1026d2c4ed256f3d38088f1183",
+      "evidence": "../kaggle-adapter/report.json",
+      "python_rust_ms": {
+        "n": 100,
+        "p50": 0.1674,
+        "p95": 0.2365,
+        "p99": 0.3325
+      },
+      "binary_widget_ms": {
+        "n": 100,
+        "p50": 405.4,
+        "p95": 494.6,
+        "p99": 511.1
+      },
+      "close_ms": 218.3
+    },
+    "Colab CPU": {
+      "passed": 13,
+      "failed": 0,
+      "skipped": 1,
+      "wheel_sha256": "fb6bdd9f6331940d0ffcf9e8f8ae35fe54c400922dba91e02001c6d044e8d9ae",
+      "evidence": "../colab-cpu-2026-12-13/report.json",
+      "python_rust_ms": {
+        "n": 100,
+        "p50": 0.139,
+        "p95": 0.2505,
+        "p99": 1.2602
+      },
+      "binary_widget_ms": {
+        "n": 100,
+        "p50": 361.7,
+        "p95": 588.4,
+        "p99": 668.5
+      },
+      "close_ms": 119.9
+    }
+  }
+}

@@ -1,0 +1,542 @@
+{
+ "summary": "KernelStudio 0.1.0rc1 end-to-end in a real JupyterLab, driven through headless Chromium by e2e/jupyter.mjs with E2E_LAUNCH_AGENTS=1, on a workspace made by scripts/e2e-workspace.sh. Three consecutive runs of the 28 checks on the release wheel below, on an otherwise idle machine, then e2e/dark.mjs under JupyterLab Dark.",
+ "date": "2026-12-13",
+ "wheel": {
+  "file": "kernelstudio-0.1.0rc1-py3-none-manylinux2014_x86_64.manylinux_2_17_x86_64.whl",
+  "sha256": "6b8a7cb6b1545f885af44291d9accd411c045a0deba9a60b164e03a3d416f696",
+  "note": "manylinux2014 build from ghcr.io/pyo3/maturin (the same build as dist/); installed with uv into a Python 3.10 environment"
+ },
+ "environment": {
+  "os": "Linux (WSL2) x86_64, kernel 6.18.58.1-microsoft-standard-WSL2",
+  "cpu_count": 12,
+  "memory_gb": 5.8,
+  "gpu": "none",
+  "python": "3.10.16",
+  "jupyterlab": "4.6.7",
+  "jupyter_server": "2.21.2",
+  "ipykernel": "7.3.0",
+  "ipywidgets": "8.1.9",
+  "anywidget": "0.11.0",
+  "tornado": "6.5.10",
+  "browser": "Chromium 159.0.8154.58 snap (headless)",
+  "agents": {
+   "claude_code": "2.1.346",
+   "codex_cli": "0.177.3",
+   "config": "empty CLAUDE_CONFIG_DIR and CODEX_HOME; first-run screens only, no prompt sent"
+  }
+ },
+ "runs": [
+  {
+   "started": "2026-12-13T01:28:30.129Z",
+   "finished": "2026-12-13T01:30:42.764Z",
+   "passed": 28,
+   "failed": 0,
+   "timings": {
+    "launch_to_connected_ms": 1484,
+    "keystroke_echo_ms": {
+     "median": 78,
+     "p90": 86,
+     "max": 89,
+     "note": "includes ~5 ms polling granularity of the test"
+    },
+    "flood_30MB_ms": 3126,
+    "flood_worst_frame_gap_ms": 117
+   },
+   "console_errors": [],
+   "checks": [
+    {
+     "name": "IDE renders and connects in JupyterLab",
+     "ok": true,
+     "detail": "1484 ms from Shift+Enter"
+    },
+    {
+     "name": "Interactive terminal runs shell commands",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "Keystroke echo latency measured",
+     "ok": true,
+     "detail": "median 78 ms, p90 86 ms"
+    },
+    {
+     "name": "Typing in the terminal does not trigger notebook shortcuts",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "30 MB output flood completes with bounded UI stalls",
+     "ok": true,
+     "detail": "3126 ms total, worst frame gap 117 ms"
+    },
+    {
+     "name": "File explorer opens files in the editor",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "Run current file: CPU experiment runs and logs metrics",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "Editor saves with Ctrl+S",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "External change to a dirty buffer shows a conflict instead of overwriting",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "Side-by-side diff of disk vs buffer",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "Reload from disk keeps the agent's change",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "CSV preview with schema and statistics",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "Git stage and commit",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "Experiment tracking: run listed and curves plotted",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "Resource dashboard shows CPU, memory, disk",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "Agent manager detects agents",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "Claude Code runs interactively in a KernelStudio terminal and stops cleanly",
+     "ok": true,
+     "detail": "first-run screen after 6438 ms; listed=true, stopped=true"
+    },
+    {
+     "name": "Codex CLI runs interactively in a KernelStudio terminal and stops cleanly",
+     "ok": true,
+     "detail": "first-run screen after 2733 ms; listed=true, stopped=true"
+    },
+    {
+     "name": "Export review lists .env as never exported",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "Command palette opens with Ctrl+Shift+P",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "Process manager lists managed processes",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "Every view opens without errors or raw objects",
+     "ok": true,
+     "detail": "11 views"
+    },
+    {
+     "name": "Feasibility checks pass from a notebook cell, including the live frontend transport",
+     "ok": true,
+     "detail": "12 passed, 0 failed, frontend passed"
+    },
+    {
+     "name": "Reconnecting from a new tab restores terminals and scrollback",
+     "ok": true,
+     "detail": "2 terminals"
+    },
+    {
+     "name": "Only the tab that ran the cell is live; the background tab yields",
+     "ok": true,
+     "detail": "tab1 inactive=true, tab2 live=true"
+    },
+    {
+     "name": "'Use it here' moves the session to that view",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "Kernel shutdown stops the runtime and its terminals",
+     "ok": true,
+     "detail": "1 runtime(s) before, 0 after"
+    },
+    {
+     "name": "No browser console errors from KernelStudio",
+     "ok": true,
+     "detail": ""
+    }
+   ]
+  },
+  {
+   "started": "2026-12-13T01:30:54.778Z",
+   "finished": "2026-12-13T01:32:59.975Z",
+   "passed": 28,
+   "failed": 0,
+   "timings": {
+    "launch_to_connected_ms": 916,
+    "keystroke_echo_ms": {
+     "median": 84,
+     "p90": 97,
+     "max": 100,
+     "note": "includes ~5 ms polling granularity of the test"
+    },
+    "flood_30MB_ms": 2932,
+    "flood_worst_frame_gap_ms": 67
+   },
+   "console_errors": [],
+   "checks": [
+    {
+     "name": "IDE renders and connects in JupyterLab",
+     "ok": true,
+     "detail": "916 ms from Shift+Enter"
+    },
+    {
+     "name": "Interactive terminal runs shell commands",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "Keystroke echo latency measured",
+     "ok": true,
+     "detail": "median 84 ms, p90 97 ms"
+    },
+    {
+     "name": "Typing in the terminal does not trigger notebook shortcuts",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "30 MB output flood completes with bounded UI stalls",
+     "ok": true,
+     "detail": "2932 ms total, worst frame gap 67 ms"
+    },
+    {
+     "name": "File explorer opens files in the editor",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "Run current file: CPU experiment runs and logs metrics",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "Editor saves with Ctrl+S",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "External change to a dirty buffer shows a conflict instead of overwriting",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "Side-by-side diff of disk vs buffer",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "Reload from disk keeps the agent's change",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "CSV preview with schema and statistics",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "Git stage and commit",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "Experiment tracking: run listed and curves plotted",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "Resource dashboard shows CPU, memory, disk",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "Agent manager detects agents",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "Claude Code runs interactively in a KernelStudio terminal and stops cleanly",
+     "ok": true,
+     "detail": "first-run screen after 6142 ms; listed=true, stopped=true"
+    },
+    {
+     "name": "Codex CLI runs interactively in a KernelStudio terminal and stops cleanly",
+     "ok": true,
+     "detail": "first-run screen after 3402 ms; listed=true, stopped=true"
+    },
+    {
+     "name": "Export review lists .env as never exported",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "Command palette opens with Ctrl+Shift+P",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "Process manager lists managed processes",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "Every view opens without errors or raw objects",
+     "ok": true,
+     "detail": "11 views"
+    },
+    {
+     "name": "Feasibility checks pass from a notebook cell, including the live frontend transport",
+     "ok": true,
+     "detail": "12 passed, 0 failed, frontend passed"
+    },
+    {
+     "name": "Reconnecting from a new tab restores terminals and scrollback",
+     "ok": true,
+     "detail": "2 terminals"
+    },
+    {
+     "name": "Only the tab that ran the cell is live; the background tab yields",
+     "ok": true,
+     "detail": "tab1 inactive=true, tab2 live=true"
+    },
+    {
+     "name": "'Use it here' moves the session to that view",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "Kernel shutdown stops the runtime and its terminals",
+     "ok": true,
+     "detail": "1 runtime(s) before, 0 after"
+    },
+    {
+     "name": "No browser console errors from KernelStudio",
+     "ok": true,
+     "detail": ""
+    }
+   ]
+  },
+  {
+   "started": "2026-12-13T01:33:09.983Z",
+   "finished": "2026-12-13T01:35:05.563Z",
+   "passed": 28,
+   "failed": 0,
+   "timings": {
+    "launch_to_connected_ms": 988,
+    "keystroke_echo_ms": {
+     "median": 88,
+     "p90": 98,
+     "max": 104,
+     "note": "includes ~5 ms polling granularity of the test"
+    },
+    "flood_30MB_ms": 2757,
+    "flood_worst_frame_gap_ms": 83
+   },
+   "console_errors": [],
+   "checks": [
+    {
+     "name": "IDE renders and connects in JupyterLab",
+     "ok": true,
+     "detail": "988 ms from Shift+Enter"
+    },
+    {
+     "name": "Interactive terminal runs shell commands",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "Keystroke echo latency measured",
+     "ok": true,
+     "detail": "median 88 ms, p90 98 ms"
+    },
+    {
+     "name": "Typing in the terminal does not trigger notebook shortcuts",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "30 MB output flood completes with bounded UI stalls",
+     "ok": true,
+     "detail": "2757 ms total, worst frame gap 83 ms"
+    },
+    {
+     "name": "File explorer opens files in the editor",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "Run current file: CPU experiment runs and logs metrics",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "Editor saves with Ctrl+S",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "External change to a dirty buffer shows a conflict instead of overwriting",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "Side-by-side diff of disk vs buffer",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "Reload from disk keeps the agent's change",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "CSV preview with schema and statistics",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "Git stage and commit",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "Experiment tracking: run listed and curves plotted",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "Resource dashboard shows CPU, memory, disk",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "Agent manager detects agents",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "Claude Code runs interactively in a KernelStudio terminal and stops cleanly",
+     "ok": true,
+     "detail": "first-run screen after 1447 ms; listed=true, stopped=true"
+    },
+    {
+     "name": "Codex CLI runs interactively in a KernelStudio terminal and stops cleanly",
+     "ok": true,
+     "detail": "first-run screen after 2067 ms; listed=true, stopped=true"
+    },
+    {
+     "name": "Export review lists .env as never exported",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "Command palette opens with Ctrl+Shift+P",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "Process manager lists managed processes",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "Every view opens without errors or raw objects",
+     "ok": true,
+     "detail": "11 views"
+    },
+    {
+     "name": "Feasibility checks pass from a notebook cell, including the live frontend transport",
+     "ok": true,
+     "detail": "12 passed, 0 failed, frontend passed"
+    },
+    {
+     "name": "Reconnecting from a new tab restores terminals and scrollback",
+     "ok": true,
+     "detail": "2 terminals"
+    },
+    {
+     "name": "Only the tab that ran the cell is live; the background tab yields",
+     "ok": true,
+     "detail": "tab1 inactive=true, tab2 live=true"
+    },
+    {
+     "name": "'Use it here' moves the session to that view",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "Kernel shutdown stops the runtime and its terminals",
+     "ok": true,
+     "detail": "1 runtime(s) before, 0 after"
+    },
+    {
+     "name": "No browser console errors from KernelStudio",
+     "ok": true,
+     "detail": ""
+    }
+   ]
+  }
+ ],
+ "dark_theme_check": {
+  "ok": true,
+  "jupyterlab_theme_light": "false",
+  "ide_class": "ks-root ks-dark",
+  "ide_background": "rgb(27, 29, 33)",
+  "page_errors": []
+ },
+ "history": [
+  {
+   "what": "An earlier batch on the previous wheel had run 1 fail with 'JupyterLab never reported the kernel as Idle'.",
+   "cause": "The machine was busy with a Docker build, an SBOM build and cargo at the same time; JupyterLab's kernel start went past the test's timeout. The repeated runs on an idle machine passed.",
+   "kept_as_evidence": false
+  },
+  {
+   "what": "Reviewing that batch's screenshots showed '[object Object]' in the export review (skipped folders). A new check that opens every view then reproduced a crash: 'Templates: IDE no longer rendered; TypeError: e.requires.join is not a function'.",
+   "fix": "Templates, Settings (provider transports) and the export review now render the runtime's actual data shapes; every IDE region sits in an error boundary so one failing view shows an error instead of blanking the IDE. The check 'Every view opens without errors or raw objects' (11 views) is now part of the suite."
+  },
+  {
+   "what": "Under load, the Python suite failed twice in 25 runs: concurrent Experiment writers ('database is locked' while switching a new database to WAL) and the feasibility terminal check reading its output file before the second line was written.",
+   "fix": "connect() retries the WAL switch within its 30 s budget; the feasibility check waits for both lines. A regression test opens 15 new databases from 8 processes at once; it fails without the fix."
+  }
+ ],
+ "screenshots": "docs/screenshots/jupyterlab/ (third run; 18-dark-theme.png from the dark-theme check)",
+ "not_covered": [
+  "Kaggle",
+  "Google Colab",
+  "Notebook 7",
+  "VS Code Jupyter",
+  "JupyterHub",
+  "signed-in agent sessions (prompts were never sent)",
+  "GPU"
+ ]
+}

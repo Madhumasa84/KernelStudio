@@ -1,0 +1,36 @@
+// Temporary diagnostic (not part of the repo): REST restart, page.reload(), relaunch; log subshell frames.
+import { chromium } from "playwright-core";
+const URL_ = "http://127.0.0.1:8899", TOKEN = process.env.JUPYTER_TOKEN, OUT = process.env.OUT;
+import { mkdirSync } from "node:fs"; mkdirSync(OUT, { recursive: true });
+const api = async (p, m = "GET") => { const r = await fetch(`${URL_}/api/${p}`, { method: m, headers: { Authorization: `token ${TOKEN}` } }); return r.status === 204 ? null : r.json(); };
+const browser = await chromium.launch({ executablePath: "/snap/bin/chromium", headless: true, args: ["--no-sandbox"] });
+const page = await (await browser.newContext({ viewport: { width: 1500, height: 1000 } })).newPage();
+const log = [];
+page.on("websocket", ws => {
+  const tag = ws.url().includes("/channels") ? "ch" : "other";
+  ws.on("framereceived", f => { const t = typeof f.payload === "string" ? f.payload : f.payload.toString("latin1"); const m = t.match(/"msg_type":\s*"(\w+)"/); if (/subshell|Subshell/.test(t)) log.push(["in", tag, m?.[1], (t.match(/"(subshell_id|ename|evalue)":\s*"?[^",}]*/g) || []).join(" ")]); });
+  ws.on("framesent", f => { const t = typeof f.payload === "string" ? f.payload : f.payload.toString("latin1"); const m = t.match(/"msg_type":\s*"(\w+)"/); if (/subshell/.test(t) && m) log.push(["out", tag, m[1], (t.match(/"subshell_id":\s*"?[^",}]*/g) || []).join(" ")]); });
+});
+const idle = () => page.waitForFunction(() => /\|\s*Idle/.test(document.querySelector("#jp-main-statusbar")?.textContent ?? ""), null, { timeout: 90000 });
+const launch = async () => { await page.locator(".jp-Notebook .jp-Cell").first().locator(".jp-InputArea .cm-content").first().click(); await page.keyboard.press("Control+Enter"); };
+const state = () => page.locator(".ks-root").last().evaluate(el => (el.querySelector(".ks-status")?.className.match(/conn-(\w+)/) ?? [])[1]);
+await page.goto(`${URL_}/lab/tree/demo.ipynb?token=${TOKEN}`); await idle(); await launch();
+await page.locator(".ks-root .conn-connected").waitFor({ timeout: 60000 });
+log.push(["mark", "launched"]);
+const [s] = await api("sessions"); await api(`kernels/${s.kernel.id}/restart`, "POST");
+await page.waitForTimeout(5000); log.push(["mark", "rest restarted, reloading"]);
+await launch();
+await page.waitForFunction(() => /conn-(connected|stale|unresponsive)/.test([...document.querySelectorAll(".ks-root")].at(-1)?.querySelector(".ks-status")?.className ?? ""), null, { timeout: 60000 });
+await page.waitForTimeout(3000);
+console.log("relaunch without reload:", await state());
+await page.locator(".ks-root").last().getByRole("button", { name: "Reload page" }).first().waitFor({ timeout: 40000 });
+page.on("dialog", d => { console.log("DIALOG", d.type(), JSON.stringify(d.message())); d.accept(); });
+const t0 = Date.now(); const nav = page.waitForEvent("framenavigated", { timeout: 20000 }).then(() => "navigated", () => "no navigation");
+await page.locator(".ks-root").last().getByRole("button", { name: "Reload page" }).click();
+console.log("after click:", await nav, Date.now() - t0, "ms");
+await idle(); log.push(["mark", "reloaded"]);
+await launch(); await page.waitForTimeout(12000);
+console.log("state after reload+relaunch:", await state());
+await page.screenshot({ path: `${OUT}/after.png` });
+for (const l of log) console.log(l.join(" | "));
+await browser.close();

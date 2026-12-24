@@ -1,0 +1,31 @@
+{
+ "checks": [
+  "Launch and terminal before any restart",
+  "Lab menu restart: relaunch works without a reload, one runtime",
+  {
+   "name": "REST restart: the old view stops claiming a connection",
+   "detail": "closed"
+  },
+  {
+   "name": "REST restart then relaunch: works, or reports the restart instead of a dead terminal",
+   "detail": {
+    "state": "unresponsive",
+    "ms": 30462
+   }
+  },
+  {
+   "name": "Reload and relaunch: new terminal works, one runtime",
+   "detail": "Reload page button"
+  }
+ ],
+ "observed": {
+  "old_view_after_rest_restart": "closed",
+  "relaunch_without_reload": {
+   "state": "unresponsive",
+   "ms": 30462
+  },
+  "recovered_with": "Reload page button",
+  "runtimes_after_recovery": 1
+ },
+ "errors": []
+}

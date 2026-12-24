@@ -1,0 +1,51 @@
+cell 1 0.2 s  # Step 0 [AUTOMATED]: helpers used by every step. Run this first.
+cell 3 0.3 s  # Step 1 [AUTOMATED]: which platform is this?
+cell 4 0.1 s  # Step 2 [AUTOMATED]: Python and Linux versions.
+cell 6 2.6 s  # Step 3 [AUTOMATED]: install the release wheel, checked by SHA-256.
+cell 8 0.4 s  # Step 4 [AUTOMATED]: the Rust runtime in the wheel starts, answers an
+cell 9 0.1 s  # Step 5 [AUTOMATED]: which widget transport will carry the IDE?
+cell 11 5.7 s  # Step 6 [AUTOMATED, page open]: widget round trips with binary attach
+cell 12 0.1 s  # Step 6b [AUTOMATED]: run after the probe shows 100/100.
+cell 14 -0.6 s  # Step 7 [MANUAL]: launch the IDE in this notebook.
+cell 15 0.1 s  # Step 7b [AUTOMATED]: run after the IDE shows Connected.
+cell 17 0.9 s  # Step 8 [AUTOMATED]: a real shell runs a command in an IDE terminal.
+cell 19 28.1 s  # Step 8, MANUAL: keeps the kernel busy for 30 s. Type in the IDE term
+cell 20 0.1 s  # Step 8, MANUAL: record what you saw (True/False, or "n/a" if termina
+cell 22 0.1 s  # Step 9 [AUTOMATED]: the file service creates, lists, renames and pro
+cell 24 0.1 s  # Step 9b [AUTOMATED]: your edit from the editor reached the disk.
+cell 26 0.1 s  # The small multi-file project used by Steps 10 to 13 (files are writt
+cell 28 0.1 s  # Settings for Steps 10 and 11.
+cell 29 0.1 s  # Step 10 [AUTOMATED]: install (if needed) and start Claude Code.
+cell 31 0.1 s  # Step 10, MANUAL: the task to paste into Claude Code.
+cell 32 0.1 s  # Step 10b [AUTOMATED]: check Claude Code's work on the project.
+cell 33 0.1 s  # Step 11 [AUTOMATED]: install (if needed) and start Codex.
+cell 35 0.1 s  # Step 11, MANUAL: the task to paste into Codex.
+cell 36 0.1 s  # Step 11b [AUTOMATED]: check Codex's work on the project.
+cell 38 1.4 s  # Step 12 [AUTOMATED]: a multi-file Python project runs, with its test
+cell 39 1.4 s  # Step 13 [AUTOMATED]: a small CPU training run, tracked as an experim
+cell 40 1.9 s  # Step 14 [AUTOMATED]: a MuJoCo physics simulation on the CPU.
+cell 42 0.9 s  # Step 15 [AUTOMATED]: export the project to a zip, restore it elsewhe
+cell 44 0.9 s  # Step 16 [AUTOMATED]: a sanitized diagnostic report.
+cell 45 0.2 s  # Close: stop terminals, agents and the runtime, and check that nothin
+{"cell":3,"step":"1","name":"Runtime environment","status":"PASSED"}
+{"cell":4,"step":"2","name":"Python and Linux","status":"PASSED"}
+{"cell":6,"step":"3","name":"Install the release wheel","status":"PASSED"}
+{"cell":8,"step":"4","name":"Rust runtime","status":"PASSED"}
+{"cell":9,"step":"5","name":"Widget transport","status":"PASSED"}
+{"cell":12,"step":"6","name":"Messages in both directions","status":"PASSED"}
+{"cell":15,"step":"7","name":"IDE connected","status":"PASSED"}
+{"cell":17,"step":"8","name":"Terminal runs commands","status":"PASSED"}
+{"cell":19,"step":"8 busy cell","detail":"terminal echoed during the busy cell after 258 ms"}
+{"cell":22,"step":"9","name":"File service","status":"PASSED"}
+{"step":"9 editor","detail":"opened ks_quickstart/files/edit_me.py from the explorer, edited and saved it"}
+{"cell":24,"step":"9b","name":"Editor saves to disk","status":"PASSED"}
+{"cell":29,"step":"10","name":"Claude Code starts","status":"SKIPPED"}
+{"cell":32,"step":"10b","name":"Claude Code completed the project task","status":"SKIPPED"}
+{"cell":33,"step":"11","name":"Codex starts","status":"SKIPPED"}
+{"cell":36,"step":"11b","name":"Codex completed the project task","status":"SKIPPED"}
+{"cell":38,"step":"12","name":"Multi-file project and tests","status":"PASSED"}
+{"cell":39,"step":"13","name":"CPU training run","status":"PASSED"}
+{"cell":40,"step":"14","name":"MuJoCo CPU simulation","status":"PASSED"}
+{"cell":42,"step":"15","name":"Export and restore","status":"PASSED"}
+{"cell":44,"step":"16","name":"Diagnostic report","status":"PASSED"}
+QUICKSTART DRY RUN PASSED

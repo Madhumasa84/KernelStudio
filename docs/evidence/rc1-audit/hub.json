@@ -1,0 +1,224 @@
+{
+ "date": "2026-12-13",
+ "kernelstudio": "0.1.0rc1",
+ "model_search": {
+  "n": 5,
+  "first": {
+   "downloads": 150700,
+   "gated": null,
+   "id": "optimum-intel-internal-testing/tiny-random-bert",
+   "last_modified": null,
+   "library": null,
+   "likes": 0,
+   "tags": [
+    "pytorch",
+    "tf",
+    "onnx",
+    "safetensors",
+    "bert",
+    "region:us"
+   ],
+   "task": null
+  },
+  "ms": 2055
+ },
+ "task_search": {
+  "feature-extraction": [
+   "BAAI/bge-small-en-v1.5",
+   "BAAI/bge-large-en-v1.5",
+   "ibm-granite/granite-embedding-small-english-r2"
+  ],
+  "image-classification": [
+   "google/vit-base-patch16-224",
+   "timm/tf_efficientnetv2_s.in21k_ft_in1k",
+   "timm/efficientnetv2_rw_s.ra2_in1k"
+  ],
+  "image-text-to-text": [
+   "unsloth/Qwen4-35B-A3B-GGUF",
+   "microsoft/Florence-2-base",
+   "AtomicChat/Qwen4-35B-A3B-Uncensored-GGUF"
+  ],
+  "robotics": [
+   "bageldotcom/worlddit",
+   "WitneyWW/acts-sensoronly-ablation",
+   "pollen-robotics/microduck-policies"
+  ]
+ },
+ "model_info": {
+  "downloads": 264630,
+  "gated": false,
+  "id": "hf-internal-testing/tiny-random-BertModel",
+  "last_modified": "2024-04-01 15:22:51+00:00",
+  "library": "transformers",
+  "license": null,
+  "likes": 0,
+  "notes": [],
+  "pickle_files": [
+   "pytorch_model.bin",
+   "tf_model.h5"
+  ],
+  "preferred_size": 1335878,
+  "private": false,
+  "requires_remote_code": false,
+  "revision": "main",
+  "safetensors": false,
+  "sha": "fc08ad9cc33be9aef4f55cc80e16ef5ae3d5981c",
+  "tags": [
+   "transformers",
+   "pytorch",
+   "tf",
+   "onnx",
+   "bert",
+   "feature-extraction",
+   "text-embeddings-inference",
+   "endpoints_compatible",
+   "region:us"
+  ],
+  "task": "feature-extraction",
+  "total_size": 1335878,
+  "url": "https://huggingface.co/hf-internal-testing/tiny-random-BertModel",
+  "file_count": 9
+ },
+ "download_without_confirm": "RuntimeError_: starting a download requires explicit confirmation\nHint: Re-send the request with \"confirm\": true after the user approves it.",
+ "model_download": {
+  "state": "done",
+  "ignored": [],
+  "files": [
+   ".gitattributes",
+   "config.json",
+   "onnx",
+   "pytorch_model.bin",
+   "special_tokens_map.json",
+   "tf_model.h5",
+   "tokenizer.json",
+   "tokenizer_config.json",
+   "vocab.txt"
+  ],
+  "progress_samples": 9,
+  "last_progress": {
+   "bytes": 415907,
+   "elapsed": 4.0,
+   "total": 1335878,
+   "type": "progress"
+  },
+  "error": null
+ },
+ "cache": {
+  "repos": [
+   [
+    "hf-internal-testing/tiny-random-BertModel",
+    1335878
+   ]
+  ],
+  "size": 1335878
+ },
+ "remove_without_confirm": "RuntimeError_: hub.remove requires explicit confirmation\nHint: Re-send the request with \"confirm\": true after the user approves it.",
+ "remove": {
+  "freed": 1335878,
+  "revisions": [
+   "fc08ad9cc33be9aef4f55cc80e16ef5ae3d5981c"
+  ]
+ },
+ "cache_after_remove": [],
+ "token_status": {
+  "hint": "Sign in with `huggingface-cli login` in a terminal, or add an HF_TOKEN secret in your notebook settings.",
+  "token_present": false
+ },
+ "gated_info": {
+  "gated": "manual",
+  "license": "llama3.1"
+ },
+ "gated_download": {
+  "state": "failed",
+  "error": {
+   "code": "gated",
+   "hint": "Open https://huggingface.co/meta-llama/Llama-3.1-8B, accept the conditions, then sign in with `huggingface-cli login` in a terminal or provide an HF_TOKEN secret.",
+   "message": "meta-llama/Llama-3.1-8B is gated: you must accept its terms first.",
+   "type": "error"
+  }
+ },
+ "cancel": {
+  "state": "cancelled",
+  "max_bytes": 256000000,
+  "job_processes": [
+   {
+    "label": "hub.download",
+    "state": "exited",
+    "exit_code": 0,
+    "signal": null
+   },
+   {
+    "label": "hub.download",
+    "state": "exited",
+    "exit_code": 1,
+    "signal": null
+   },
+   {
+    "label": "hub.download",
+    "state": "exited",
+    "exit_code": null,
+    "signal": "Hangup"
+   }
+  ]
+ },
+ "dataset_search": {
+  "n": 5,
+  "first": "stanfordnlp/imdb"
+ },
+ "dataset_info": {
+  "downloads": 136642,
+  "gated": false,
+  "has_loading_script": false,
+  "id": "stanfordnlp/imdb",
+  "license": "other",
+  "private": false,
+  "sha": "e6281661ce1c48d982bc483cf8a173c1bbeb5d31",
+  "tags": [
+   "task_categories:text-classification",
+   "task_ids:sentiment-classification",
+   "annotations_creators:expert-generated",
+   "language_creators:expert-generated",
+   "multilinguality:monolingual",
+   "source_datasets:original",
+   "language:en",
+   "license:other",
+   "size_categories:100K<n<1M",
+   "format:parquet",
+   "modality:text",
+   "library:datasets",
+   "library:pandas",
+   "library:polars",
+   "library:mlcroissant",
+   "region:us"
+  ],
+  "total_size": 83455823,
+  "url": "https://huggingface.co/datasets/stanfordnlp/imdb"
+ },
+ "dataset_preview": {
+  "columns": [
+   {
+    "name": "text",
+    "type": "{\"dtype\": \"string\", \"_type\": \"Value\"}"
+   },
+   {
+    "name": "label",
+    "type": "{\"names\": [\"neg\", \"pos\"], \"_type\": \"ClassLabel\"}"
+   }
+  ],
+  "rows": 100,
+  "split": "train",
+  "first_row": [
+   "I rented I AM CURIOUS-YELLOW from my video store because of ",
+   "0"
+  ]
+ },
+ "dataset_download": {
+  "state": "done",
+  "files": [
+   "README.md"
+  ],
+  "error": null
+ },
+ "not_allowed_op": "RuntimeError_: adapter operation hub.snapshot_download is not allowed",
+ "close": 0
+}

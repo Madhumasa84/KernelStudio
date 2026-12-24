@@ -1,0 +1,15 @@
+.....F                                                                   [100%]
+=================================== FAILURES ===================================
+_______________ test_colab_delivery_only_during_active_callback ________________
+
+    def test_colab_delivery_only_during_active_callback():
+        import threading
+    
+        s, w = FakeStudio(), FakeWidget()
+>       r = Relay(s, w, pull=True)
+E       TypeError: Relay.__init__() got an unexpected keyword argument 'pull'
+
+python/tests/test_relay.py:150: TypeError
+=========================== short test summary info ============================
+FAILED python/tests/test_relay.py::test_colab_delivery_only_during_active_callback
+1 failed, 5 passed in 1.61s

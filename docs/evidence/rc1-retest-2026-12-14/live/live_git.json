@@ -1,0 +1,44 @@
+{
+ "date": "2026-12-14",
+ "kernelstudio": "0.1.0rc1",
+ "root_id": "work",
+ "clone_without_confirm": "cloning a remote repository requires explicit confirmation\nHint: Re-send the request with \"confirm\": true after the user",
+ "clone": {
+  "exit_code": 0,
+  "kind": "git"
+ },
+ "clone_status": {
+  "repo": true,
+  "branch": {
+   "ahead": 0,
+   "behind": 0,
+   "head": "master",
+   "oid": "7fd1a60b01f91b314f59955a4e4d4e80d8edf11d",
+   "upstream": "origin/master"
+  },
+  "files": 0
+ },
+ "pull": {
+  "exit_code": 0
+ },
+ "push_without_confirm": "push with a remote requires explicit confirmation\nHint: Re-send the request with \"confirm\": true after the user approves",
+ "push": {
+  "exit_code": 0,
+  "argv": [
+   "git",
+   "push",
+   "-u",
+   "origin",
+   "master"
+  ],
+  "bare_log": "328de5e first"
+ },
+ "push_status": {
+  "ahead": 0,
+  "behind": 0,
+  "head": "master",
+  "oid": "328de5e38496e308a3bdac6eaf66257d72215a63",
+  "upstream": "origin/master"
+ },
+ "close": 0
+}
