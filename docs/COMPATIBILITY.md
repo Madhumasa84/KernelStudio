@@ -1,5 +1,16 @@
 # Compatibility matrix
 
+## JupyterLab 4.7.0 regression (2026-12-24)
+
+On Linux x86_64, the 0.1.0rc2 CI wheel stalled terminal input until a
+30-second busy notebook cell finished in JupyterLab 4.7.0. This reproduced
+with ipykernel 7.3.0 and 7.4.0 (busy-cell latency about 30 seconds, against
+the 500 ms limit in `e2e/responsiveness.mjs`). The same wheel passed with
+JupyterLab 4.6.7 and jupyter_server 2.21.2 on both kernel versions
+(busy-cell p95 at most 70 ms). JupyterLab 4.7.0 is not validated for
+interactive use until this regression is resolved; use the tested 4.6.7
+combination.
+
 ## 0.1.0rc2 (2026-12-14)
 
 rc2 was tested locally in Linux JupyterLab and live on Kaggle CPU and
