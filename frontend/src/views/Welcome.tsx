@@ -7,6 +7,8 @@ export function Welcome() {
   const caps = info?.capabilities ?? {};
   const features: Record<string, { enabled: boolean; reason?: string }> = caps.features ?? {};
   const disabled = Object.entries(features).filter(([, f]) => !f.enabled);
+  const terminal = features.terminal ?? { enabled: true };
+  const agents = features.agents ?? { enabled: true };
   const validation = caps.validation ?? {};
   return (
     <div className="ks-scroll ks-welcome">
@@ -14,12 +16,24 @@ export function Welcome() {
       <p className="ks-dim">
         {caps.display_name ?? "Notebook"} · runtime {info?.runtime ?? "…"} · package {info?.version ?? "…"}
       </p>
-      <div className="ks-welcome-actions">
-        <button className="ks-btn" onClick={() => createTerminal()} disabled={features.terminal?.enabled === false}><Icon name="terminal" /> New terminal</button>
-        <button className="ks-btn" onClick={() => set({ agentsOpen: true })}><Icon name="agents" /> Coding agents</button>
-        <button className="ks-btn" onClick={() => set({ activity: "templates", sidebarOpen: true })}><Icon name="templates" /> New project from template</button>
-        <button className="ks-btn" onClick={() => set({ palette: "commands" })}>Command palette <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd></button>
-      </div>
+      <section>
+        <h2>Start here</h2>
+        <p className="ks-dim">
+          Create a starter project or open your files. {terminal.enabled ? "Run code from the editor in a terminal." : "Terminal execution is disabled in this notebook."}
+        </p>
+        <div className="ks-welcome-actions">
+          <button className="ks-btn primary" onClick={() => set({ activity: "templates", sidebarOpen: true })}><Icon name="templates" /> Create a starter project</button>
+          <button className="ks-btn" onClick={() => set({ activity: "files", sidebarOpen: true })}><Icon name="files" /> Browse files</button>
+          <button className="ks-btn" onClick={() => createTerminal()} disabled={!terminal.enabled} title={terminal.reason}><Icon name="terminal" /> New terminal</button>
+        </div>
+      </section>
+      <section>
+        <h2>More tools</h2>
+        <div className="ks-welcome-actions">
+          <button className="ks-btn" onClick={() => set({ agentsOpen: true })} disabled={!agents.enabled} title={agents.reason} aria-label="Coding agents"><Icon name="agents" /> Coding agents</button>
+          <button className="ks-btn" onClick={() => set({ palette: "commands" })}>Command palette <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd></button>
+        </div>
+      </section>
       {validation.status && validation.status !== "validated" ? (
         <div className="ks-info-bar">
           <Icon name="info" />
@@ -32,19 +46,19 @@ export function Welcome() {
       ) : null}
       {disabled.length ? (
         <section>
-          <h3>Turned off in this notebook</h3>
+          <h2>Turned off in this notebook</h2>
           <ul>{disabled.map(([k, f]) => <li key={k}><strong>{k}</strong>: {f.reason ?? "disabled"}</li>)}</ul>
         </section>
       ) : null}
       {caps.known_incompatibilities?.length ? (
         <section>
-          <h3>Good to know</h3>
+          <h2>Good to know</h2>
           <ul>{caps.known_incompatibilities.map((t: string, i: number) => <li key={i}>{t}</li>)}</ul>
         </section>
       ) : null}
       {caps.session_limits ? (
         <section>
-          <h3>Session and persistence</h3>
+          <h2>Session and persistence</h2>
           <ul>
             {Object.entries(caps.session_limits).map(([k, v]) => <li key={k}><strong>{k.replace(/_/g, " ")}</strong>: {String(v)}</li>)}
             {caps.persistence ? Object.entries(caps.persistence).map(([k, v]) => <li key={`p-${k}`}><strong>{k.replace(/_/g, " ")}</strong>: {String(v)}</li>) : null}
@@ -52,7 +66,7 @@ export function Welcome() {
         </section>
       ) : null}
       <section>
-        <h3>Keyboard</h3>
+        <h2>Keyboard</h2>
         <table className="ks-table compact">
           <tbody>
             {[

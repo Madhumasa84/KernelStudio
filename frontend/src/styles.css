@@ -223,7 +223,7 @@
 .ks-markdown img { max-width: 100%; }
 .ks-welcome { padding: 16px 24px; }
 .ks-welcome h1 { margin: 0 0 4px; font-size: 22px; }
-.ks-welcome h3 { font-size: 13px; margin: 18px 0 6px; }
+.ks-welcome h2 { font-size: 13px; margin: 18px 0 6px; }
 .ks-welcome-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0; }
 .ks-welcome .ks-info-bar { margin: 8px 0; }
 

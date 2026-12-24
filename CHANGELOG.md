@@ -67,6 +67,10 @@ protocol version 1, unchanged.
   the exact wheel queued for upload.
 * Hosted quickstarts keep authenticated agent flows disabled; Kaggle validation
   does not accept credentials or sensitive data.
+* The welcome view now leads with project, file and terminal actions and disables
+  coding-agent controls when a notebook provider does not allow them.
+* The install guides distinguish the future one-command PyPI install from
+  maintainer-only candidate-wheel validation and source builds.
 * Notebook cell ids are now stable between regenerations.
 * The browser test fixture's home has `.hushlogin`, so terminal screenshots
   show no login notice with the fixture path.

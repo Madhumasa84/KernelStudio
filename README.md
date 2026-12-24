@@ -6,7 +6,32 @@ KernelStudio puts a code editor, file explorer, Git client and interactive Linux
 
 ![KernelStudio showing the file explorer, editor and terminal in a JupyterLab cell](docs/screenshots/jupyterlab/03-editor.png)
 
-## Run locally from source
+## Install in Jupyter
+
+The first PyPI release is not published yet, so `pip install kernelstudio` is
+not available until the hosted validation gates pass. After publication, the
+prebuilt wheel installs without Rust, Node.js or a compiler.
+
+In an existing notebook, run this in a cell, restart the kernel, then launch
+KernelStudio:
+
+```python
+%pip install --upgrade kernelstudio
+```
+
+For a fresh local JupyterLab environment on the tested baseline:
+
+```bash
+python -m pip install kernelstudio "jupyterlab==4.6.7" ipykernel
+python -m kernelstudio doctor
+jupyter lab
+```
+
+Run the notebook kernel from the same Python environment. Maintainers testing
+an unpublished candidate wheel should use [the checksum-pinned validation
+instructions](MANUAL_VALIDATION.md), not a local `dist/` path.
+
+## Build from source (contributors)
 
 Use Linux with Git, Python 3.12 and venv, a C linker, rustup, Node.js 20+ and pnpm 10. Rustup reads the pinned toolchain from [rust-toolchain.toml](rust-toolchain.toml). The core package supports Python 3.9+, and optional integrations require 3.11+. A GPU is optional.
 
@@ -47,7 +72,10 @@ Use **Ctrl+Shift+P** for commands, **Ctrl+Shift+F11** to expand the workspace an
 | Monitor jobs | Watch CPU, memory and disk usage. Interrupt or stop processes started by KernelStudio. |
 | Find data and models | Search Hugging Face or Kaggle, check licenses and revisions, and monitor downloads. |
 
-For optional integrations, replace `.` in the install command with `".[hub]"`, `".[kaggle]"`, `".[data]"` for Parquet, or `".[all]"` for all three.
+For source builds, install optional integrations with `pip install ".[hub]"`,
+`pip install ".[kaggle]"`, `pip install ".[data]"` for Parquet, or
+`pip install ".[all]"` for all three. Once published, use the matching
+`kernelstudio[...]` extra instead of `.`.
 
 ## Compare experiment runs
 

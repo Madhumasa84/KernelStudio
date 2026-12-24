@@ -1,7 +1,7 @@
 // Command registry shared by the palette and keyboard shortcuts.
 
 import { closeTab, save } from "./files";
-import { get, rpc, set, type Activity } from "./store";
+import { feature, get, rpc, set, type Activity } from "./store";
 import { createTerminal } from "./terminals";
 
 export interface Command {
@@ -28,7 +28,6 @@ export function commands(): Command[] {
     { id: "term.new", title: "New terminal", keys: "Ctrl+Shift+`", run: () => void createTerminal() },
     { id: "view.panel", title: "Toggle terminal panel", keys: "Ctrl+`", run: () => set((s) => ({ panelOpen: !s.panelOpen })) },
     { id: "view.sidebar", title: "Toggle sidebar", keys: "Ctrl+B", run: () => set((s) => ({ sidebarOpen: !s.sidebarOpen })) },
-    { id: "view.agents", title: "Toggle coding agents panel", keys: "Ctrl+Alt+A", run: () => set((s) => ({ agentsOpen: !s.agentsOpen })) },
     { id: "view.expanded", title: "Toggle expanded mode", keys: "Ctrl+Shift+F11", run: () => set((s) => ({ expanded: !s.expanded })) },
     { id: "view.files", title: "Show explorer", keys: "Ctrl+Shift+E", run: show("files") },
     { id: "view.search", title: "Search in files", keys: "Ctrl+Shift+F", run: show("search") },
@@ -40,6 +39,7 @@ export function commands(): Command[] {
     { id: "view.resources", title: "Show resources", run: show("resources") },
     { id: "view.workspace", title: "Export or restore workspace", run: show("workspace") },
     { id: "view.templates", title: "New project from template", run: show("templates") },
+    ...(feature("agents").enabled ? [{ id: "view.agents", title: "Toggle coding agents panel", keys: "Ctrl+Alt+A", run: () => set((s) => ({ agentsOpen: !s.agentsOpen })) }] : []),
     { id: "view.settings", title: "Open settings", keys: "Ctrl+,", run: show("settings") },
     { id: "view.welcome", title: "Show welcome page", run: () => set((s) => ({ tabs: s.tabs.some((t) => t.key === "welcome") ? s.tabs : [...s.tabs, { key: "welcome", kind: "welcome", title: "Welcome" }], activeTab: "welcome" })) },
     { id: "session.restart", title: "Restart KernelStudio runtime", run: () => rpc().control("restart") },
