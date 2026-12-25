@@ -81,6 +81,10 @@ Use **Ctrl+Shift+P** for commands, **Ctrl+Shift+F11** to expand the workspace an
 | Task | Where to start |
 | --- | --- |
 | Edit code | Open files in CodeMirror 6, search and replace, run a selection with Shift+Enter and review conflicts when another process edits a file. |
+| Check and format code | With `ruff` installed, Python problems are underlined and listed in the **Problems** tab. **Format** (Shift+Alt+F) uses ruff, black or rustfmt, and **Format on Save** is a setting. |
+| Complete and navigate Python | With `basedpyright`, `pylsp` or `jedi-language-server` installed: completion while you type, type errors, hover documentation and go to definition (F12). |
+| Run a script your way | The arrow beside **Run** sets a file's arguments, environment, working folder and interpreter. Ctrl+Shift+F5 runs the last file again while you edit another. |
+| Read a notebook | A `.ipynb` file opens as a read-only page with its code and saved outputs. Nothing in it runs. |
 | Run commands | Split terminals, search scrollback or run full-screen tools like Vim and htop in Linux PTYs. |
 | Manage files | Upload, download, rename, move and search files. Preview samples of CSV, JSONL, Parquet, images and video. |
 | Review changes | Inspect diffs, stage files, commit and manage branches or worktrees. Confirm remote Git operations before they run in a terminal. |
@@ -132,7 +136,7 @@ Call `studio.close()` when finished. This stops the runtime and its terminals, a
 | Environment | RC2 observations |
 | --- | --- |
 | JupyterLab 4.6.7 on Linux x86_64 | Local browser and interactive checks passed with ipykernel 7.3.0 and 7.4.0. In JupyterLab 4.7.0 the rc2 wheel stalled terminal input during a busy cell. The fix in this source tree passed the local browser checks; see the [compatibility matrix](docs/COMPATIBILITY.md). |
-| Kaggle CPU | The widget loaded, but terminal output took 8.81 seconds even at idle. Avoid interactive work and credential entry. The input dataset directory is read-only. The source tree reworks this transport and adds a command line for typing over the slow link; that has only been measured against a [local model of the link](docs/KAGGLE_VALIDATION.md), not on Kaggle. |
+| Kaggle CPU | The widget loaded, but terminal output took 8.81 seconds even at idle. Avoid interactive work and credential entry. The input dataset directory is read-only. The source tree reworks this transport and adds a command line for typing over the slow link; in [one Kaggle session](docs/KAGGLE_VALIDATION.md) a typed command answered in 1.5 seconds and a line from the command line in 0.6. Input still waits while a cell runs, and the release gate is not met. |
 | Google Colab CPU | Reduced mode passed on the free tier. Terminals and agents default to off. Full mode requires permission and a positive compute-unit balance and remains unverified. |
 
 GPU telemetry, ARM64 and authenticated Claude Code and Codex workflows still need validation. Follow each provider's rules. The [hosted validation report](docs/evidence/rc2-windows-chrome/README.md) describes the tested sessions.

@@ -128,6 +128,8 @@ extra parameters fail with `bad_request` instead of being ignored.
 | `workspace` | `plan`, `export`, `restore_plan`, `restore` | `workspace.rs` |
 | `settings` | `get`, `set` | `settings.rs` |
 | `templates` | `list`, `create` | `templates.rs` |
+| `code` | `lint`, `format` | `code.rs` |
+| `lsp` | `start`, `stop`, `complete`, `describe`, `hover`, `definition`; notes `open`, `change`, `close` | `lsp.rs` |
 
 ### Confirmation
 
@@ -179,6 +181,18 @@ dialog that names the target.
   `kind` is `shell` (default), `run` (run `file`), `snippet` (run `code` with
   the interpreter for `lang`) or `agent` (created by `agents.launch`).
   At most 32 terminals.
+* A `run` also takes its configuration: `args` (strings added after the
+  file, at most 256), `env` (an object of variables added to the
+  environment, at most 64, names of letters, digits and `_`),
+  `interpreter` (the command that is given the file, such as
+  `["python3.11", "-X", "dev"]`, in place of the one the file's extension
+  picks) and `cwd` (the folder to run in, in place of the file's folder).
+  Every string is one argument: nothing passes through a shell. With any
+  other `kind`, `args`, `env` and `interpreter` are a `bad_request`. The
+  terminal's `meta.run` is the `{root, path}` of the file, for running it
+  again. The frontend keeps each file's configuration in the settings
+  under `run`. That key stays local: `workspace.export` leaves it out of
+  the archive's settings, and `workspace.restore` keeps the local one.
 * Output: `evt term.data {id}` with the bytes as attachment. The client acks
   with `note term.ack {id, bytes}`. The frontend acks every 16 KiB, or after
   200 ms when fewer bytes arrived, so a trickle does not cost a message per
@@ -199,6 +213,99 @@ dialog that names the target.
 * `evt term.exit {id, code, signal}`; for agents also
   `evt agent.exited {terminal, meta, code}`.
 
+## Code tools
+
+The linters and formatters are the ones installed in the notebook's
+environment; the runtime installs nothing. They are found on the search
+path of a terminal, so a tool of the kernel's virtual environment comes
+first. A tool gets the text on standard input, runs in the file's folder,
+reads the project's own configuration from there, and is stopped after 30
+seconds. Only tools that are configured by data run this way: a linter that
+loads plugins from the project would run the project's code when a file is
+merely opened.
+
+* `code.lint {root, path}` checks the file as it is on disk (at most
+  2 MiB) and returns `{path, revision, tool, problems, truncated, hint?}`.
+  `revision` is the file's revision that was checked, so a client can drop
+  an answer for text it no longer shows. `tool` is `"ruff"` for `.py` and
+  `.pyi` files, and `null` with empty `problems` for any other file, a
+  binary file, or when ruff is not installed (`hint` then says what to
+  install). Each problem is `{line, col, end_line, end_col, severity,
+  code, message}`: lines and columns count from 1, columns in characters
+  (code points, not UTF-16 units or bytes); `severity` is `"error"` for
+  syntax errors and undefined names and `"warning"` otherwise; `code` is
+  the rule (`F401`) or `null`. At most 1000 problems, in file order.
+* `code.format {root, path}` with the text to format as the attachment
+  returns `{tool, changed}` and, when `changed`, the formatted text as the
+  attachment. `path` names the file the text belongs to; nothing is read
+  from or written to it. Python is formatted by `ruff format`, or by
+  `black` when ruff is not installed; Rust by `rustfmt`, with the edition
+  of the nearest `Cargo.toml` that names one (2021 otherwise). Any other
+  file type, or a missing tool, is `unsupported` with a hint; text the
+  tool cannot parse is `command_failed` with the tool's message.
+
+## Language servers
+
+A Python language server that is installed in the notebook's environment
+gives completion, problems, hover and definitions. The runtime installs
+nothing. It uses the first of `basedpyright-langserver`, `pylsp` and
+`jedi-language-server` on the search path of a terminal, runs one for each
+workspace root, and speaks the Language Server Protocol (LSP) with it over
+its standard input and output. The process is listed by `proc.list` with
+the kind `language server`.
+
+The client does not send LSP messages. It names files as `{root, path}`,
+the runtime checks the path and writes the message. A position is
+`{line, character}` as in LSP: both count from 0, `character` in UTF-16
+units.
+
+* `lsp.start {root}` starts the server of a root, or finds it running, and
+  returns `{server, capabilities}` with the parts of LSP's
+  `ServerCapabilities` that are used here. Files that a former page left
+  open are closed. Without an installed server the answer is
+  `{server: null, hint}`. Where the provider disables terminals, it is
+  `feature_disabled`.
+* `lsp.stop {}` stops the servers of all roots.
+* Notes `lsp.open {root, path, version, text}`,
+  `lsp.change {root, path, version, changes}` and `lsp.close {root, path}`
+  keep the server's copy of a file current. `changes` is a list of
+  `{range?, text}`, applied in order; without `range`, `text` is the whole
+  file. Only `.py` and `.pyi` files are accepted, at most 200 at a time.
+  Without a running server the notes do nothing.
+* `lsp.complete {root, path, position, trigger?}` returns
+  `{list, isIncomplete, items, itemDefaults?}`, the fields of LSP's
+  `CompletionList` that an editor inserts from (at most 500 items).
+  `lsp.describe {root, list, index}` returns the `{documentation}` of one of
+  them, or `not_found` when `list` is no longer the newest list.
+* `lsp.hover {root, path, position}` returns `{hover}`, which is `null` or
+  `{contents: {kind, value}, range?}`.
+* `lsp.definition {root, path, position}` returns `{targets}`, at most 20.
+  A target inside a root is `{root, path, position}`. One outside every root
+  is `{outside, position}`: `outside` is an absolute path to show. It cannot
+  be opened.
+* A newer `complete`, `hover` or `definition` request replaces a waiting one
+  of the same kind, which then fails with `cancelled`. A server that does not
+  answer in 30 seconds is a `timeout`.
+* `evt lsp.problems {root, path, version, server, problems, truncated}`
+  gives everything the server has to say about an open file. `version` is
+  the text it is about; a client drops a report about another version.
+  A problem is `{range, severity, code, source, message}` with severity 1
+  (error), 2 (warning) or 3 (information). At most 1000.
+* `evt lsp.exited {root, server, message}` says that a server ended which
+  nobody asked to stop through `lsp.stop`: it crashed, broke the protocol,
+  stopped reading, or was stopped in the Processes panel. The runtime does
+  not start it again by itself.
+
+A message from a server may have 8 MiB. A larger one is dropped, and the
+requests that wait for an answer fail with `too_large`. At most 256
+messages or 16 MiB wait for the server to read them. A server is stopped
+when it has had no open file for 10 minutes, and with the runtime. Closing
+the page does not close its files: the server then stays until the page
+comes back or the kernel stops.
+
+All text from a server is untrusted. It repeats what is written in the
+project and in installed packages.
+
 ## Events
 
 | Event | Payload |
@@ -206,6 +313,7 @@ dialog that names the target.
 | `term.data`, `term.resync`, `term.exit` | see above |
 | `fs.changed` | `{changes: [{root, path}]}`: watched directories that changed, coalesced over 150 ms |
 | `res.sample` | one resource sample per interval while subscribed (≥ 1 s). The widget link forwards it only while a page is there ([below](#periodic-events-and-idle-kernels)) |
+| `lsp.problems`, `lsp.exited` | [see above](#language-servers) |
 | `job.progress`, `job.finished` | download progress and result |
 | `agent.started`, `agent.exited` | agent session lifecycle |
 | `workspace.progress` | export/restore progress |
@@ -264,7 +372,9 @@ Colab adds `pull: true` to the widget welcome. In this mode Python returns a que
 Kaggle's notebook cannot load anywidget, so the adapter talks through hidden
 stock controls. The browser writes a frame `[seq, message, buffers]` (base64
 attachments) into a text control, and Python answers
-`[seq, message or null, buffers]` in a label. A null reply acknowledges a
+`[seq, message or null, buffers]` in a label. Notebooks typeset the text of a
+label as TeX, so the reply's JSON writes backslashes, carriage returns and
+`$` as `\u` escapes. A null reply acknowledges a
 frame that has no response. The browser allows one outstanding frame and
 stops on a timeout (120 s) without replay. The existing relay retains view
 ownership and filters runtime requests.

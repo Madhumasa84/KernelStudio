@@ -92,6 +92,11 @@ try {
   await page.keyboard.press("Control+Enter");
   const ide = page.locator(".ks-root");
   await ide.locator(".ks-status.conn-connected").waitFor({ timeout: 90000 });
+  // With a Python file open, which starts an installed language server: it
+  // must be as quiet as the rest.
+  await ide.locator(".ks-tree").getByText("project", { exact: true }).first().click();
+  await ide.locator(".ks-tree").getByText("train.py", { exact: true }).first().click();
+  await ide.locator(".ks-cm-host .cm-content").waitFor({ timeout: 30000 });
   // The dashboard asks for a sample every 2 s (the status bar alone: 10 s).
   // The runtime takes that up after the interval it is in.
   await ide.locator('.ks-activity button[aria-label="Resources"]').click();

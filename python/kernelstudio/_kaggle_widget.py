@@ -38,6 +38,13 @@ def _summary(samples) -> dict:
     return {"p50": round(s[len(s) // 2], 1), "p95": round(s[min(len(s) - 1, int(len(s) * 0.95))], 1), "max": round(s[-1], 1)}
 
 
+def _plain(text: str) -> str:
+    r"""JSON that a label shows as it is. Labels typeset TeX: they take ``$``,
+    ``\(``, ``\[`` and ``\ref{`` for formulas and make one backslash of two,
+    and what is left cannot be parsed."""
+    return text.replace("\\\\", "\\u005c").replace("\\r", "\\u000d").replace("$", "\\u0024")
+
+
 class KaggleWidget:
     def __init__(self, info, height, *, module=None):
         self._info = info
@@ -52,7 +59,9 @@ class KaggleWidget:
         self.output = widgets.Label(layout=widgets.Layout(display="none")).add_class("ks-out")
         self.status = widgets.Label(layout=widgets.Layout(display="none")).add_class("ks-status")
         self.wake = widgets.Label(layout=widgets.Layout(display="none")).add_class("ks-wake")
-        surface = widgets.Output(layout=widgets.Layout(width="100%"))
+        # Widgets have a margin; with it, a full-width output is wider than its
+        # box and the box scrolls sideways.
+        surface = widgets.Output(layout=widgets.Layout(width="100%", margin="0"))
         self.box = widgets.VBox([self.input, self.output, self.status, self.wake, surface],
                                 layout=widgets.Layout(width="100%")).add_class("ks-kaggle")
         script = Path(__file__).with_name("_kaggle.js").read_text(encoding="utf-8")
@@ -139,7 +148,7 @@ class KaggleWidget:
         self._reply = (None, [])
         try:
             self._handler(self, msg, buffers)
-            self.output.value = json.dumps([seq, *self._reply], separators=(",", ":")).replace("$", "\\u0024")
+            self.output.value = _plain(json.dumps([seq, *self._reply], separators=(",", ":")))
         finally:
             self._reply = None
             self._handled[seq] = (time.perf_counter() - started) * 1000

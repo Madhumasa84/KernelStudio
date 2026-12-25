@@ -1,5 +1,24 @@
 # Google Colab validation
 
+## Source build on a free CPU session (2026-12-25)
+
+A wheel built from the source tree (not the rc2 release) ran in reduced mode
+in signed-in Windows Chrome 159.0.8154.113, driven by a script, with Python
+3.13.18, ipykernel 6.17.1 and ipywidgets 7.7.1. **This is not a release-gate report:**
+the full quickstart was not completed and no report was exported.
+
+* The IDE connected. The terminal and agents were off, with the reason shown.
+* **No language server started,** as intended where the terminal is off, and
+  the IDE did not suggest installing one. Problems from ruff were shown.
+* The file service check passed, and an edit saved with Ctrl+S was on disk
+  (steps 9 and 9b).
+* The probe completed 100 of 100 round trips: median 306 ms, p95 516 ms, and
+  one of 10.95 s. That is above the gate's limits (p95 500 ms, 2 s at most). Its
+  cell was scrolled out of view at first and another test ran at the same time;
+  it was not repeated.
+
+Not tried: full mode, Format, run options, the notebook view, and a GPU.
+
 ## 0.1.0rc2 hosted quickstart (2026-12-14)
 
 The live CPU quickstart passed in free-tier reduced mode, with a 415 ms

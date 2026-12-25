@@ -16,7 +16,8 @@ use crate::error::{RpcError, RpcResult};
 use crate::fs::confine::Root;
 use crate::outbox::Outbox;
 use crate::{
-    agents, data, experiments, fs, git, jobs, proc, resources, settings, templates, term, workspace,
+    agents, code, data, experiments, fs, git, jobs, lsp, proc, resources, settings, templates,
+    term, workspace,
 };
 
 pub const RUNTIME_VERSION: &str = env!("CARGO_PKG_VERSION");
@@ -57,6 +58,7 @@ pub struct Ctx {
     pub res: resources::Resources,
     pub jobs: jobs::Jobs,
     pub agents: agents::AgentState,
+    pub lsp: Arc<lsp::Servers>,
     pub started: Instant,
     shutdown: Notify,
     stopping: AtomicBool,
@@ -378,12 +380,14 @@ fn build_ctx(cfg: SessionConfig, out: Outbox) -> Result<Ctx, String> {
         return Err("none of the configured workspace roots exist".into());
     }
     let procs = proc::Supervisor::new();
+    let lsp = Arc::new(lsp::Servers::new());
     Ok(Ctx {
         terms: term::Terminals::new(),
-        fs: fs::FsState::new(out.clone()),
+        fs: fs::FsState::new(out.clone(), lsp.clone()),
         res: resources::Resources::new(),
         jobs: jobs::Jobs::new(),
         agents: agents::AgentState::default(),
+        lsp,
         procs,
         roots,
         out,
@@ -405,6 +409,8 @@ async fn dispatch(ctx: &Arc<Ctx>, m: &str, p: Value, att: Vec<u8>) -> RpcResult<
         "git" => git::rpc(ctx, m, p).await,
         "agents" => agents::rpc(ctx, m, p).await,
         "adapter" | "jobs" => jobs::rpc(ctx, m, p).await,
+        "code" => code::rpc(ctx, m, p, att).await,
+        "lsp" => lsp::rpc(ctx, m, p).await,
         "data" => data::rpc(ctx, m, p).await,
         "exp" => experiments::rpc(ctx, m, p).await,
         "workspace" => workspace::rpc(ctx, m, p).await,
@@ -421,6 +427,7 @@ pub fn unknown(m: &str) -> RpcError {
 async fn note(ctx: &Arc<Ctx>, m: &str, p: Value, att: Vec<u8>) {
     let r = match m {
         "term.input" | "term.ack" => term::note(ctx, m, p, att),
+        "lsp.open" | "lsp.change" | "lsp.close" => lsp::note(ctx, m, p),
         _ => Err(unknown(m)),
     };
     if let Err(e) = r {
@@ -456,6 +463,7 @@ async fn session(ctx: &Arc<Ctx>, m: &str, _p: Value) -> RpcResult<Reply> {
 async fn shutdown(ctx: &Arc<Ctx>) {
     log("shutting down: stopping managed processes");
     ctx.fs.stop();
+    ctx.lsp.stop_all().await;
     let ctx2 = ctx.clone();
     let _ = tokio::task::spawn_blocking(move || {
         ctx2.procs.shutdown_all(Duration::from_millis(1500));
@@ -471,7 +479,8 @@ pub fn log(msg: &str) {
 mod background {
     use super::*;
 
-    /// Periodic housekeeping: orphan reaping and stale upload cleanup.
+    /// Periodic housekeeping: orphan reaping, stale upload cleanup, and
+    /// language servers nobody uses.
     pub fn start(ctx: &Arc<Ctx>) {
         let weak = Arc::downgrade(ctx);
         tokio::spawn(async move {
@@ -482,6 +491,7 @@ mod background {
                 if ctx.is_stopping() {
                     break;
                 }
+                ctx.lsp.stop_unused();
                 let c = ctx.clone();
                 let _ = tokio::task::spawn_blocking(move || {
                     c.procs.reap_orphans();

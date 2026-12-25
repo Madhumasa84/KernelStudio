@@ -10,6 +10,7 @@ from it.
 |---|---|
 | Your files | The notebook environment's disk (`/kaggle/working`, `/content`, the Jupyter server). KernelStudio reads and writes them only when you act in the IDE |
 | Settings | `<data dir>/settings.json` in your workspace (`.kernelstudio/`) |
+| Run options of a file | In the settings file, as plain text. Left out of workspace exports |
 | Experiment runs | `<data dir>/experiments.db` (SQLite) in your workspace |
 | Terminal scrollback | Memory of the runtime process only (2 MiB per terminal). Never written to disk, gone when the session ends |
 | Agent credentials | Wherever each agent keeps them (for example `~/.claude`, `~/.codex`). KernelStudio never reads them |

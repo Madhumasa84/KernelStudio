@@ -17,6 +17,19 @@ describe("welcome onboarding", () => {
     expect(html.indexOf("Browse files")).toBeLessThan(html.indexOf("New terminal"));
   });
 
+  it("states how far a platform is verified in one line, with the record of the checks folded away", () => {
+    set({ info: { capabilities: { display_name: "Jupyter", validation: { status: "partial", evidence: ["Verified in JupyterLab 4.6.7.", "Not verified in VS Code."] } } } as any });
+    const el = document.createElement("div");
+    const root = createRoot(el);
+    flushSync(() => root.render(createElement(Welcome)));
+    const bar = el.querySelector(".ks-info-bar")!, record = bar.querySelector("details")!;
+    expect(bar.textContent).toContain("Jupyter support is partially verified.");
+    expect(record.open).toBe(false);
+    expect(record.querySelector("summary")!.textContent).toBe("What was checked");
+    expect(record.textContent).toContain("Verified in JupyterLab 4.6.7. Not verified in VS Code.");
+    root.unmount();
+  });
+
   it("disables coding agents in the welcome page and activity bar when the provider disables them", () => {
     set({
       info: {
@@ -60,6 +73,21 @@ describe("welcome onboarding", () => {
     expect(button()?.title).toBe("No terminal on this runtime.");
     set({ info: { capabilities: { features: { git: { enabled: false, reason: "Git is turned off." } } } } as any });
     expect(button()?.title).toBe("Git is turned off.");
+  });
+
+  it("lists session limits and what is kept as sentences, without labels", () => {
+    const limits = ["Sessions stop after 12 hours.", "GPU time has a weekly quota."];
+    const notes = ["/kaggle/working is saved only with a version."];
+    set({ info: { capabilities: { session_limits: limits, persistence: { workspace_persists: false, notes } } } as any });
+    const el = document.createElement("div");
+    const root = createRoot(el);
+    flushSync(() => root.render(createElement(Welcome)));
+    const section = [...el.querySelectorAll("section")].find((s) => s.querySelector("h2")?.textContent === "Session and persistence");
+    expect([...(section?.querySelectorAll("li") ?? [])].map((li) => li.textContent)).toEqual([...limits, ...notes]);
+    root.unmount();
+    // A provider with nothing to say has no such section.
+    set({ info: { capabilities: { session_limits: [], persistence: { workspace_persists: true, notes: [] } } } as any });
+    expect(renderToStaticMarkup(createElement(Welcome))).not.toContain("Session and persistence");
   });
 
   it("keeps the coding-agent command available when the provider allows it", () => {

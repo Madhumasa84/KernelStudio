@@ -86,6 +86,12 @@ const METHODS: &[&str] = &[
     "jobs.list",
     "jobs.log",
     "jobs.cancel",
+    "lsp.start",
+    "lsp.stop",
+    "lsp.complete",
+    "lsp.describe",
+    "lsp.hover",
+    "lsp.definition",
 ];
 
 const KEYS: &[&str] = &[
@@ -140,6 +146,13 @@ const KEYS: &[&str] = &[
     "base",
     "new_branch",
     "settings",
+    "position",
+    "trigger",
+    "list",
+    "index",
+    "version",
+    "text",
+    "changes",
 ];
 
 const PROBES: &[&str] = &[
@@ -279,6 +292,11 @@ const FIELDS: &[(&str, &[&str])] = &[
     ("fs.upload_finish", &["upload_id"]),
     ("data.preview", &["root", "path", "limit"]),
     ("data.stat", &["root", "path"]),
+    ("lsp.start", &["root"]),
+    ("lsp.complete", &["root", "path", "position", "trigger"]),
+    ("lsp.describe", &["root", "list", "index"]),
+    ("lsp.hover", &["root", "path", "position"]),
+    ("lsp.definition", &["root", "path", "position"]),
     ("proc.signal", &["id", "action", "confirm"]),
     ("term.resize", &["id", "cols", "rows"]),
     ("term.close", &["id", "confirm"]),
@@ -488,7 +506,15 @@ fn hostile_parameters_never_crash_escape_or_report_internal_errors() {
         *codes.entry(code).or_default() += 1;
         if r.below(8) == 0 {
             // Junk notes: they have no response, only `note.error` events.
-            let n = r.pick(&["term.input", "term.ack", "fs.list", "nope"]);
+            let n = r.pick(&[
+                "term.input",
+                "term.ack",
+                "lsp.open",
+                "lsp.change",
+                "lsp.close",
+                "fs.list",
+                "nope",
+            ]);
             c.note(n, params(&mut r, 0), vec![0xff; r.below(100)]);
         }
     }

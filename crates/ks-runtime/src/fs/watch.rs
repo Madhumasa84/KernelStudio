@@ -18,6 +18,7 @@ use serde_json::json;
 
 use super::confine::Root;
 use crate::error::{RpcError, RpcResult};
+use crate::lsp::Servers;
 use crate::outbox::Outbox;
 
 const MAX_WATCHED: usize = 512;
@@ -45,10 +46,11 @@ pub struct Watcher {
     watched: Mutex<HashSet<PathBuf>>,
     started: AtomicBool,
     out: Outbox,
+    lsp: Arc<Servers>,
 }
 
 impl Watcher {
-    pub fn new(out: Outbox) -> Self {
+    pub fn new(out: Outbox, lsp: Arc<Servers>) -> Self {
         Watcher {
             shared: Arc::new(Shared {
                 pending: Mutex::new(Pending::default()),
@@ -61,6 +63,7 @@ impl Watcher {
             watched: Mutex::new(HashSet::new()),
             started: AtomicBool::new(false),
             out,
+            lsp,
         }
     }
 
@@ -90,10 +93,10 @@ impl Watcher {
             Err(e) => crate::server::log(&format!("inotify unavailable, polling only: {e}")),
         }
         let shared = self.shared.clone();
-        let out = self.out.clone();
+        let (out, lsp) = (self.out.clone(), self.lsp.clone());
         std::thread::Builder::new()
             .name("ks-watch-coalesce".into())
-            .spawn(move || coalesce_loop(shared, out))
+            .spawn(move || coalesce_loop(shared, out, lsp))
             .ok();
         let shared = self.shared.clone();
         std::thread::Builder::new()
@@ -162,7 +165,7 @@ fn dir_sig(p: &Path) -> Option<(i64, i64, u64)> {
     })
 }
 
-fn coalesce_loop(shared: Arc<Shared>, out: Outbox) {
+fn coalesce_loop(shared: Arc<Shared>, out: Outbox, lsp: Arc<Servers>) {
     loop {
         {
             let mut p = shared.pending.lock().unwrap();
@@ -175,7 +178,7 @@ fn coalesce_loop(shared: Arc<Shared>, out: Outbox) {
         }
         std::thread::sleep(COALESCE);
         let paths: Vec<PathBuf> = shared.pending.lock().unwrap().paths.drain().collect();
-        emit(&shared, &out, paths);
+        emit(&shared, &out, &lsp, paths);
     }
 }
 
@@ -198,7 +201,7 @@ fn poll_loop(shared: Arc<Shared>) {
     }
 }
 
-fn emit(shared: &Shared, out: &Outbox, paths: Vec<PathBuf>) {
+fn emit(shared: &Shared, out: &Outbox, lsp: &Servers, paths: Vec<PathBuf>) {
     let roots = shared.roots.lock().unwrap();
     let mut changes = HashSet::new();
     for p in paths {
@@ -218,6 +221,7 @@ fn emit(shared: &Shared, out: &Outbox, paths: Vec<PathBuf>) {
     if changes.is_empty() {
         return;
     }
+    lsp.files_changed(changes.iter().map(|(r, p)| (r.as_str(), p.as_str())));
     let list: Vec<_> = changes
         .into_iter()
         .take(1000)

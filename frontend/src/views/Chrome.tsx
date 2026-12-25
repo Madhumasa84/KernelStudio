@@ -5,6 +5,7 @@ import { Icon } from "../components/common";
 import { commands, fuzzy } from "../lib/commands";
 import { openFile } from "../lib/files";
 import { useRes } from "../lib/resources";
+import { problemCounts } from "../lib/problems";
 import { feature, fmtBytes, primaryRoot, rpc, set, useStore, type Activity } from "../lib/store";
 import { editorLanguage } from "./EditorArea";
 
@@ -63,6 +64,7 @@ export function StatusBar() {
   const activeTab = useStore((s) => s.activeTab);
   const expanded = useStore((s) => s.expanded);
   const latest = useRes((s) => s.latest);
+  const found = problemCounts(useStore((s) => s.problems));
   const lang = useMemo(() => editorLanguage(), [activeTab]); // eslint-disable-line react-hooks/exhaustive-deps
   const gpu = latest?.gpu?.available ? latest.gpu.devices?.[0] : null;
   return (
@@ -77,6 +79,12 @@ export function StatusBar() {
         <button className="ks-status-item" onClick={() => set({ activity: "resources", sidebarOpen: true })} title="Open resource dashboard">
           CPU {latest.cpu?.percent ?? "–"}% · RAM {fmtBytes(latest.memory?.used)}/{fmtBytes(latest.memory?.limit)}
           {gpu ? ` · GPU ${gpu.utilization ?? "–"}% ${fmtBytes(gpu.memory_used)}` : " · CPU only"}
+        </button>
+      ) : null}
+      {found.errors + found.warnings ? (
+        <button className="ks-status-item" onClick={() => set({ panelOpen: true, bottomTab: "problems" })} title="Show problems (Ctrl+Shift+M)"
+          aria-label={`${found.errors} errors, ${found.warnings} warnings: show problems`}>
+          <Icon name="error" size={12} /> {found.errors} <Icon name="warn" size={12} /> {found.warnings}
         </button>
       ) : null}
       {cursor && lang ? <span className="ks-status-item">Ln {cursor.line}, Col {cursor.col}</span> : null}

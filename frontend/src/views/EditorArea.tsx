@@ -1,15 +1,18 @@
 import { MergeView } from "@codemirror/merge";
-import { EditorSelection } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
-import DOMPurify from "dompurify";
-import { marked } from "marked";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Empty, ErrorBox, Icon, IconButton, Spinner, useAsync } from "../components/common";
+import { Markdown } from "../components/Markdown";
 import { LANG_LABEL, compartments, fontTheme, langOf, readOnlyExtensions } from "../lib/editor";
-import { MIME, bufferChanged, buffers, closeTab, compareWithDisk, extOf, isTabular, openFile, pendingLine, readAll, reload, save } from "../lib/files";
-import { feature, fmtBytes, get, rpc, set, showError, useStore, type Tab } from "../lib/store";
-import { createTerminal } from "../lib/terminals";
+import { registerCommands } from "../lib/commands";
+import { MIME, bufferChanged, buffers, closeTab, compareWithDisk, editor, extOf, formatBuffer, isTabular, jumpTo, openFile, pendingJump, readAll, reload, save } from "../lib/files";
+import { goToDefinition, restartServers } from "../lib/lsp";
+import { formattable } from "../lib/problems";
+import { NO_CONFIG, configError, isConfigured, type RunConfig } from "../lib/run";
+import { feature, fmtBytes, get, rpc, set, setRunConfig, showError, toast, useStore, type Tab } from "../lib/store";
+import { createTerminal, runAgain, runPath } from "../lib/terminals";
 import { LineChart } from "./charts";
+import { NotebookView } from "./Notebook";
 import { Welcome } from "./Welcome";
 
 // ---------------------------------------------------------------- tabs
@@ -54,6 +57,7 @@ function TabContent({ tab }: { tab: Tab }) {
     case "diff": return <DiffView tab={tab} />;
     case "image": case "video": return <MediaView key={tab.key} tab={tab} />;
     case "table": return <TableView root={tab.root!} path={tab.path!} />;
+    case "notebook": return <NotebookView key={tab.key} root={tab.root!} path={tab.path!} />;
     case "markdown": return <MarkdownView tab={tab} />;
     case "chart": return <ChartView tab={tab} />;
     default: return <Empty>{tab.data?.message ?? "Nothing to show."}</Empty>;
@@ -62,17 +66,16 @@ function TabContent({ tab }: { tab: Tab }) {
 
 // ---------------------------------------------------------------- code editor
 
-let view: EditorView | null = null;
-let viewKey: string | null = null;
-
 export function activeEditor(): { view: EditorView; key: string } | null {
-  return view && viewKey ? { view, key: viewKey } : null;
+  return editor.view && editor.key ? { view: editor.view, key: editor.key } : null;
 }
 
 function FileEditor({ tab }: { tab: Tab }) {
   const host = useRef<HTMLDivElement>(null);
   const settings = useStore((s) => s.settings);
   const [preview, setPreview] = useState(false);
+  const config = useStore((s) => s.runConfigs[tab.key]) as RunConfig | undefined;
+  const optionsOpen = useStore((s) => s.runOptions === tab.key);
   const b = buffers.get(tab.key);
   const lang = langOf(tab.path ?? "");
 
@@ -80,38 +83,37 @@ function FileEditor({ tab }: { tab: Tab }) {
   // commit, before any user transaction can reach the stale state.
   useLayoutEffect(() => {
     if (!host.current || !b) return;
+    let view = editor.view;
     if (!view) {
-      view = new EditorView({
+      const made: EditorView = new EditorView({
         parent: host.current,
         state: b.state,
         dispatch: (tr) => {
-          view!.update([tr]);
-          if (viewKey) {
-            if (tr.docChanged) bufferChanged(viewKey, view!.state);
+          made.update([tr]);
+          if (editor.key) {
+            if (tr.docChanged) bufferChanged(editor.key, made.state);
             else {
-              const buf = buffers.get(viewKey);
-              if (buf) buf.state = view!.state;
+              const buf = buffers.get(editor.key);
+              if (buf) buf.state = made.state;
             }
           }
           if (tr.selection || tr.docChanged) {
-            const pos = view!.state.selection.main.head;
-            const line = view!.state.doc.lineAt(pos);
+            const pos = made.state.selection.main.head;
+            const line = made.state.doc.lineAt(pos);
             set({ cursor: { line: line.number, col: pos - line.from + 1 } });
           }
         },
       });
+      view = editor.view = made;
     } else if (view.dom.parentElement !== host.current) {
       host.current.appendChild(view.dom);
     }
-    viewKey = tab.key;
+    editor.key = tab.key;
     view.setState(b.state);
-    const line = pendingLine.get(tab.key);
-    if (line) {
-      pendingLine.delete(tab.key);
-      const l = view.state.doc.line(Math.min(line, view.state.doc.lines));
-      view.dispatch({ selection: EditorSelection.cursor(l.from), effects: EditorView.scrollIntoView(l.from, { y: "center" }) });
-    }
-    view.focus();
+    const jump = pendingJump.get(tab.key);
+    pendingJump.delete(tab.key);
+    if (jump) jumpTo(view, jump.line, jump.col);
+    else view.focus();
     // No write-back on cleanup: dispatch() already mirrors every transaction
     // into the buffer, and a write-back here would clobber a buffer that was
     // just reloaded from disk (reload changes tab.data, re-running this).
@@ -119,7 +121,8 @@ function FileEditor({ tab }: { tab: Tab }) {
 
   // Apply editor settings to the current view.
   useEffect(() => {
-    if (!view || viewKey !== tab.key) return;
+    const view = editor.view;
+    if (!view || editor.key !== tab.key) return;
     view.dispatch({
       effects: [
         compartments.fontSize.reconfigure(fontTheme(settings.editorFontSize)),
@@ -129,7 +132,8 @@ function FileEditor({ tab }: { tab: Tab }) {
   }, [settings.editorFontSize, settings.wordWrap, tab.key]);
 
   if (!b) return <Empty>This file is no longer open.</Empty>;
-  const runnable = ["python", "bash", "javascript"].includes(lang) || /\.(rb|r|jl)$/i.test(tab.path ?? "");
+  // A file runs when its extension picks an interpreter, or its options name one.
+  const runnable = ["python", "bash", "javascript"].includes(lang) || /\.(rb|r|jl)$/i.test(tab.path ?? "") || !!config?.interpreter.trim();
   const canRun = feature("terminal").enabled && runnable && b.revision != null;
 
   return (
@@ -138,8 +142,10 @@ function FileEditor({ tab }: { tab: Tab }) {
         <span className="ks-breadcrumb" title={`${tab.root}:${tab.path}`}>{tab.path}</span>
         <span className="ks-spacer" />
         {lang === "markdown" ? <button className="ks-btn small" onClick={() => setPreview(!preview)}>{preview ? "Edit" : "Preview"}</button> : null}
-        {canRun ? <button className="ks-btn small" onClick={() => runFile(tab)} title="Run file (Ctrl+F5)"><Icon name="play" size={12} /> Run</button> : null}
+        {canRun ? <button className="ks-btn small" onClick={() => runFile(tab)} title={config ? "Run file with its run options (Ctrl+F5)" : "Run file (Ctrl+F5)"}><Icon name="play" size={12} /> Run</button> : null}
+        {canRun ? <IconButton icon="chevronDown" label="Run options: arguments, environment, working folder, interpreter" active={optionsOpen || !!config} onClick={() => set({ runOptions: optionsOpen ? null : tab.key })} /> : null}
         {canRun ? <button className="ks-btn small" onClick={() => runSelection()} title="Run selection (Shift+Enter)">Run selection</button> : null}
+        {!b.readOnly && formattable(tab.path ?? "") ? <button className="ks-btn small" onClick={() => formatBuffer(tab.key)} title="Format with the installed formatter (Shift+Alt+F)">Format</button> : null}
         {!b.readOnly ? <button className="ks-btn small" onClick={() => save(tab.key)} disabled={!tab.dirty} title="Save (Ctrl+S)">Save</button> : null}
       </div>
       {tab.conflict ? (
@@ -151,6 +157,7 @@ function FileEditor({ tab }: { tab: Tab }) {
           <button className="ks-btn small danger" onClick={() => save(tab.key, { force: true })}>Overwrite with mine</button>
         </div>
       ) : null}
+      {optionsOpen ? <RunOptions tab={tab} config={config ?? NO_CONFIG} /> : null}
       {b.readOnly ? <div className="ks-info-bar">This location is read-only (for example an attached dataset). Copy the file to your working folder to edit it.</div> : null}
       <div className="ks-cm-host" ref={host} hidden={preview} />
       {preview ? <Markdown text={b.state.doc.toString()} /> : null}
@@ -158,12 +165,59 @@ function FileEditor({ tab }: { tab: Tab }) {
   );
 }
 
+const RUN_FIELDS: { field: keyof RunConfig; label: string; placeholder: string }[] = [
+  { field: "args", label: "Arguments", placeholder: '--epochs 3 --name "my run"' },
+  { field: "env", label: "Environment", placeholder: "NAME=value, one on each line" },
+  { field: "cwd", label: "Working folder", placeholder: "the file's folder (or a folder of the workspace, such as project/data)" },
+  { field: "interpreter", label: "Interpreter", placeholder: "chosen by the file's extension (or a command, such as python3.11 -X dev)" },
+];
+
+/** How Run starts this file. Every change is kept at once, like a setting. */
+function RunOptions({ tab, config }: { tab: Tab; config: RunConfig }) {
+  const error = configError(config);
+  const change = (field: keyof RunConfig, value: string) => setRunConfig(tab.key, { ...config, [field]: value });
+  return (
+    <form className="ks-run-options" aria-label="Run options" onSubmit={(e) => { e.preventDefault(); void runFile(tab); }}>
+      {RUN_FIELDS.map(({ field, label, placeholder }) => (
+        <label key={field}>
+          <span>{label}</span>
+          {field === "env"
+            ? <textarea rows={2} spellCheck={false} value={config.env} placeholder={placeholder} onChange={(e) => change(field, e.target.value)} />
+            : <input type="text" spellCheck={false} value={config[field]} placeholder={placeholder} onChange={(e) => change(field, e.target.value)} />}
+        </label>
+      ))}
+      <div className="ks-run-options-foot">
+        {error
+          ? <span className="ks-error-text" role="alert">{error}</span>
+          : <span className="ks-dim">Used by Run and Run again for this file. Kept as plain text with your settings and left out of exports: not for secrets. Quotes group words; nothing is expanded.</span>}
+        <span className="ks-spacer" />
+        <button type="submit" className="ks-btn small primary" disabled={!!error}>Run</button>
+        <button type="button" className="ks-btn small" disabled={!isConfigured(config)} onClick={() => setRunConfig(tab.key, NO_CONFIG)}>Clear</button>
+        <IconButton icon="close" label="Close run options" onClick={() => set({ runOptions: null })} />
+      </div>
+    </form>
+  );
+}
+
 export async function runFile(tab?: Tab) {
   const t = tab ?? get().tabs.find((x) => x.key === get().activeTab);
   if (!t || t.kind !== "file" || !t.root || !t.path) return;
-  if (t.dirty && !(await save(t.key))) return;
-  await createTerminal({ kind: "run", file: { root: t.root, path: t.path } });
+  await runPath(t.root, t.path);
 }
+
+registerCommands([
+  { id: "code.definition", title: "Go to definition (F12)", run: () => { const ed = activeEditor(); if (ed) return goToDefinition(ed.view, ed.view.state.selection.main.head); } },
+  { id: "code.restartServer", title: "Restart the Python language server", run: () => restartServers() },
+  { id: "run.again", title: "Run again (the file that was run last)", keys: "Ctrl+Shift+F5", run: () => runAgain() },
+  {
+    id: "run.options", title: "Run options… (arguments, environment, working folder, interpreter)",
+    run: () => {
+      const t = get().tabs.find((x) => x.key === get().activeTab);
+      if (t?.kind === "file") set((s) => ({ runOptions: s.runOptions === t.key ? null : t.key }));
+      else toast("Open a file to set its run options.", "info");
+    },
+  },
+]);
 
 const SNIPPET_EXT: Record<string, string> = { python: "py", bash: "sh", javascript: "js" };
 
@@ -307,26 +361,6 @@ function fmtCell(v: unknown): string {
 }
 
 // ---------------------------------------------------------------- markdown
-
-const ALLOWED_URI = /^(?:https?:|mailto:|#|blob:|data:image\/(?:png|jpe?g|gif|webp);)/i;
-
-export function Markdown({ text }: { text: string }) {
-  const html = useMemo(() => {
-    const raw = marked.parse(text.slice(0, 2_000_000), { async: false, gfm: true }) as string;
-    // Untrusted content: sanitize, drop remote images (no tracking pixels).
-    const clean = DOMPurify.sanitize(raw, { ALLOWED_URI_REGEXP: ALLOWED_URI, FORBID_TAGS: ["style", "form", "input", "iframe"], FORBID_ATTR: ["style"] });
-    const doc = new DOMParser().parseFromString(clean, "text/html");
-    doc.querySelectorAll("img").forEach((img) => {
-      if (!/^(blob:|data:)/i.test(img.getAttribute("src") ?? "")) img.replaceWith(doc.createTextNode(`[image: ${img.getAttribute("alt") ?? ""}]`));
-    });
-    doc.querySelectorAll("a").forEach((a) => {
-      a.setAttribute("target", "_blank");
-      a.setAttribute("rel", "noopener noreferrer nofollow");
-    });
-    return doc.body.innerHTML;
-  }, [text]);
-  return <div className="ks-markdown" dangerouslySetInnerHTML={{ __html: html }} />;
-}
 
 function MarkdownView({ tab }: { tab: Tab }) {
   return <div className="ks-scroll"><Markdown text={tab.data?.text ?? ""} /></div>;

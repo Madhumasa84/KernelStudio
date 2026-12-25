@@ -1,6 +1,96 @@
 # Kaggle validation
 
-## Transport changes after the rc2 run (not yet run on Kaggle)
+## Source build on a CPU session (2026-12-25)
+
+A wheel built from the source tree (it still says 0.1.0rc2, but it is not
+the rc2 release) ran in a private CPU draft in signed-in Windows Chrome
+159.0.8154.113. A script drove the browser. **This is not a release-gate
+report:** the full quickstart was not completed, no report was exported,
+and the probe is still slower than the gate allows. The Kaggle gate stays
+FAILED.
+
+The session had Python 3.13.18, 4 CPUs, JupyterLab 4.5.11, ipykernel 6.17.1
+without subshells, ipywidgets 8.1.5, basedpyright 1.40.3 and ruff 0.17.8.
+
+| Terminal and link | rc2 on Kaggle | This build on Kaggle |
+|---|---|---|
+| Probe, 100 round trips, p95 (gate: 500 ms) | 569.4 ms | 562.2 ms |
+| Echo of one key typed while idle, median | not measured | 908 ms (8 keys), later 695 ms (12 keys) |
+| Result of a command typed while idle, after Enter | 8.81 s | 1.47 s (40 characters) |
+| Result of a line sent from the command line | not available | 0.57 s |
+| Output printed after 14 quiet seconds | absent until a key was pressed | about 1 s after it was printed |
+| Input during a 30 s busy cell | 35.15 s | 27.9 s, after the cell had ended |
+| Messages from an idle page in 15 s | not measured | 0 |
+
+* **Kaggle delivers the wake-up:** `woken_pulls` reached 9 in step 8b.
+* **What remains is the link.** Python took 0.2 ms of a probe round trip
+  (median) and the widget link 536 ms.
+* **Language server.** A type error was underlined 2.2 s after the file was
+  opened, and listed in Problems beside ruff's. Ctrl+Space completed names
+  from another file (2.6 s). Hover (1.1 s), F12 (1.2 s) and Ctrl+click worked,
+  and a definition outside the workspace was named and not opened. The server was
+  stopped in Processes, started again by the command, and gone after
+  `studio.close()`. Its Node.js process took 188 MB after one minute and
+  265 MB after six.
+* **Replies with backslashes and `$`** arrived intact, and the IDE stayed.
+* **Files.** An edit saved with Ctrl+S was on disk (step 9b). Files that a
+  notebook cell writes show in the explorer with the next action in the IDE,
+  because file changes do not wake the page.
+* **Appearance.** Kaggle's page styles reach into the IDE: the icons of the
+  activity bar are shifted, and some scrollbars are not needed. The Welcome
+  page labels the session limits "0:", "1:". Not fixed in this build; see
+  the next section.
+
+Not tried: reloading the page, the ten-minute idle stop, the Settings
+switch, run options, Format, the notebook view, and a GPU session.
+
+## Appearance changes after that session (not yet seen on Kaggle)
+
+The session recorded which of the page's rules reached the IDE's buttons:
+
+```css
+button { border-radius: 18px; cursor: pointer; font-family: "Google Sans Flex", sans-serif;
+  font-style: normal; font-weight: 400; font-size: 14px; line-height: 20px; margin: 4px;
+  height: 28px; padding: 0 16px; transition: all 0.3s ease; width: fit-content; }
+button:first-child { margin-left: 0; }
+```
+
+and a reset for bare elements (`html, body, div, span, … h1, … p, blockquote,
+pre, …`) that sets `margin`, `padding` and `border` to 0 and the font to that
+of the parent. An activity-bar button measured 36 px wide with 16 px of
+padding on each side, and the bar 44 px of content in 43 px.
+
+The source tree now has three changes:
+
+* The IDE's stylesheet rolls a page's rules for bare elements back to the
+  browser's defaults inside the IDE: everything on buttons; margins,
+  padding and fonts on headings, paragraphs, lists, emphasis and code; the
+  markers of lists.
+* The output that holds the IDE has no widget margin. It was 4 px wider
+  than its box, which gave the scrollbar under the IDE; this showed in
+  JupyterLab over the same transport too.
+* The Welcome page lists the session limits and persistence notes as
+  sentences.
+
+**None of this has been seen on Kaggle.** With the rules above added to a
+JupyterLab 4.7.0 page, the earlier build shows the same symptoms (the same
+36 px button with 16 px padding, 44 px in 43 px, icons 8 px to the right),
+and with the changes no element of the IDE moves or changes its text style,
+on the Welcome page, in the editor with the Problems list, and in a
+rendered notebook. `e2e/slowlink.mjs` and `e2e/editor.mjs` check this. Of
+the reset's selectors only the first were recorded, and the rule that takes
+the bullets off lists was not: the check uses the common reset that begins
+the same way. Other rules of Kaggle's page, for example its scrollbar
+colours, were not recorded and are not covered.
+
+Two later changes apply on Kaggle as well and have not been seen there
+either. Scrollbars inside the IDE are narrow and in the IDE's colours. And
+the IDE is as tall as what the notebook shows at a time where that is less
+than the height asked for: this needs a scrolling box around the notebook
+that is shorter than the IDE, as JupyterLab, Notebook 7 and JupyterHub
+have. Where a page scrolls as a whole, the height stays as asked.
+
+## Transport changes after the rc2 run
 
 The rc2 run below failed on typing. Kaggle's kernel has no subshell and its
 notebook sends one widget update at a time, so each message between the IDE
@@ -14,7 +104,7 @@ uses that link differently ([protocol](PROTOCOL.md#kaggle-stock-widgets)):
 * a command line under the terminal takes a whole line locally and sends it
   with Enter.
 
-**None of this has been observed on Kaggle.** The figures below come from
+The section above has the figures from Kaggle. Those below come from
 `e2e/slowlink.mjs`: local JupyterLab 4.7.0 over the same stock-widget
 transport, with every kernel WebSocket message delayed by 240 ms in each
 direction (a 480 ms round trip, the rc2 probe's median). They are a model
@@ -31,18 +121,18 @@ of the link, not evidence about Kaggle.
 The same suite passes with Kaggle's kernel packages (ipykernel 6.17.1,
 ipywidgets 8.1.5) in JupyterLab 4.6.7 on Python 3.10.
 
-Still open, and only a Kaggle session can settle them:
+What the session of 2026-12-25 says about the open points:
 
 * **Whether this was the cause of the rc2 delays.** The model shows the same
   pattern with the rc2 transport: a typed command took 10.9 s to show its
   result (8.81 s on Kaggle for an idle `echo`), and output stayed hidden
-  until the next key (on Kaggle a result was still absent after 14 s). That
-  fits, but it is not proof. The quickstart now records where each frame's
-  time went (steps 6 and 8b: `queue_ms`, `link_ms`, `kernel_ms`).
-* **Whether Kaggle's notebook delivers the wake-up.** Step 8b records
-  `woken_pulls`. If it stays at zero, the page keeps polling as before.
+  until the next key. With the new transport both are gone on Kaggle too.
+  The rc2 wheel was not run again beside it, so this is strong evidence and
+  not a controlled comparison.
+* **Whether Kaggle's notebook delivers the wake-up.** It does.
 * **Input during a busy cell.** Kaggle's kernel handles nothing else while
   a cell runs, so the gate's busy-cell check cannot pass there as written.
+  This was confirmed.
 
 ## 0.1.0rc2 hosted quickstart (2026-12-14)
 

@@ -7,7 +7,9 @@
 import { FitAddon } from "@xterm/addon-fit";
 import { SearchAddon } from "@xterm/addon-search";
 import { Terminal, type ITheme } from "@xterm/xterm";
-import { get, rpc, set, showError, usesExchangeTransport, usesPullTransport, withConfirm, type TermInfo } from "./store";
+import { keyOf, save } from "./files";
+import { runRequest } from "./run";
+import { get, rpc, set, showError, toast, usesExchangeTransport, usesPullTransport, withConfirm, type TermInfo } from "./store";
 import { TerminalInputBatcher } from "./terminalInputBatch";
 
 export interface Entry {
@@ -226,6 +228,29 @@ export async function createTerminal(params: any = {}): Promise<number | null> {
     showError(e, "Cannot start terminal");
     return null;
   }
+}
+
+/** Run a workspace file in a terminal, as its run options say; an open, edited file is saved first. */
+export async function runPath(root: string, path: string) {
+  const key = keyOf(root, path);
+  const open = get().tabs.find((t) => t.key === key);
+  if (open?.dirty && !(await save(key))) return;
+  let request;
+  try {
+    request = runRequest(root, path, get().runConfigs[key]);
+  } catch (e) {
+    if (open) set({ activeTab: key, runOptions: key });
+    return showError(e, `The run options of ${path} are not valid`);
+  }
+  if ((await createTerminal(request)) != null) set({ lastRun: { root, path } });
+}
+
+/** Run the file that was run last, whichever file is in front. */
+export async function runAgain() {
+  // After the page was loaded again: the newest run that is still listed.
+  const last = get().lastRun ?? [...get().terms].reverse().find((t) => t.meta?.run)?.meta.run;
+  if (!last) return toast("Nothing has been run yet. Run a file first (Ctrl+F5).", "info");
+  await runPath(last.root, last.path);
 }
 
 /** Show a terminal the runtime started for us (git remote ops, installs, agents). */

@@ -1,5 +1,80 @@
 # Compatibility matrix
 
+## Python language servers (2026-12-25)
+
+Completion, type errors, hover and go to definition are covered by
+`e2e/lsp.mjs` (24 checks) with basedpyright 1.40.3 and ruff 0.17.8. A wheel
+built from source passed it in every environment below, on the same Linux
+x86_64 host as the other results on this page, with Python 3.12.13. No
+released wheel contains the feature, and the suite has not run on GitHub.
+On Kaggle and Colab the suite was not run; what was checked there is below.
+
+| Environment | `e2e/lsp.mjs` | Other suites with this wheel |
+|---|---|---|
+| JupyterLab 4.7.0, ipykernel 7.4.0 | PASSED | PASSED, all eight |
+| JupyterLab 4.6.7, ipykernel 7.3.0 | PASSED | `slowlink` only, PASSED |
+| Jupyter Notebook 7.7.0, ipykernel 7.4.0 | PASSED | `slowlink` only, PASSED |
+| JupyterLab 4.7.0 behind JupyterHub 6.3.0 | PASSED | `slowlink` only, PASSED |
+
+* **Kaggle, CPU session.** Completion with Ctrl+Space, type errors, hover, F12
+  and Ctrl+click worked with basedpyright 1.40.3 in one session
+  ([details](KAGGLE_VALIDATION.md#source-build-on-a-cpu-session-2026-12-25)).
+  This does not change Kaggle's failed release gate.
+* **Colab, free CPU session.** The terminal is off there, so no language
+  server starts. That was confirmed
+  ([details](COLAB_VALIDATION.md#source-build-on-a-free-cpu-session-2026-12-25)).
+* **Other servers.** python-lsp-server 1.15.0, with and without pyflakes, and
+  jedi-language-server 0.47.0 were run through the runtime's tests
+  (`tests/lsp.rs`): completion with documentation, hover, definitions, and
+  what each reports as a problem. They have not been used in a browser.
+* **Kaggle's transport.** The suite was also run once over the stock-widget
+  transport with 240 ms of delay each way, on JupyterLab 4.7.0, with longer
+  waits and completion asked for with Ctrl+Space: 24 of 24. That is a local
+  model of the link. It found the reply that closed the IDE
+  ([changelog](../CHANGELOG.md)).
+* **JupyterLab's own language servers** are turned off in the suites. JupyterLab
+  starts a server that it finds in its own environment, for notebooks, and
+  shows its messages over the page
+  ([troubleshooting](../TROUBLESHOOTING.md)).
+
+## Code tools, run options and the notebook view (2026-12-25)
+
+Problems and Format, a file's run options and the read-only notebook view
+are covered by `e2e/editor.mjs` (35 checks). A wheel built from source
+passed it, together with the seven earlier suites, in every environment
+below, on the same Linux x86_64 host as the other results on this page.
+No released wheel contains these features, and the suite has not run on
+GitHub. On Kaggle and Colab only the Problems list was seen working, with
+ruff 0.17.8 on Kaggle; Format, run options and the notebook view have not
+been tried there.
+
+| Environment | ruff | `e2e/editor.mjs` | All eight suites |
+|---|---|---|---|
+| JupyterLab 4.7.0, ipykernel 7.4.0, Python 3.12.13 | 0.12.10 | PASSED | PASSED, 95 checks |
+| JupyterLab 4.7.0, ipykernel 7.3.0, Python 3.12.13 | 0.17.8 | PASSED | PASSED |
+| JupyterLab 4.6.7, ipykernel 7.4.0, Python 3.12.13 | 0.17.8 | PASSED | PASSED |
+| JupyterLab 4.6.7, ipykernel 7.3.0, Python 3.12.13 | 0.17.8 | PASSED | PASSED |
+| JupyterLab 4.6.3, ipykernel 7.3.0, Python 3.10.16 | 0.17.8 | PASSED | PASSED |
+| Jupyter Notebook 7.7.0, ipykernel 7.4.0 | 0.17.8 | PASSED | PASSED |
+| JupyterLab 4.7.0 behind JupyterHub 6.3.0 | 0.17.8 | PASSED | PASSED |
+| Kaggle-like kernel: ipykernel 6.17.1, the stock-widget transport | 0.17.8 | PASSED | `slowlink`, `idle` and `editor` only |
+
+* **Retries.** Three of the 59 suite runs passed on their second attempt.
+  Two were the kernel start problem that is outside this project
+  ([browser tests](DEVELOPMENT.md#browser-end-to-end-tests)). One was a
+  race in the new suite itself: it read the tab's "unsaved" mark at the
+  instant the file reached the disk. The check now waits for the mark.
+* **Linter versions.** ruff 0.17.8 reports more rules by default than
+  0.12.10 (unsorted imports, for one). The IDE shows what the installed
+  ruff reports under the project's configuration; the suite names its
+  rules in a `ruff.toml` so that it tests the IDE and not the defaults.
+* **Formatters.** `code.format` was run against ruff 0.12.10 and 0.17.8,
+  rustfmt 1.11.0 and black 26.12.0 (black through the runtime's tests, in
+  an environment without ruff).
+* **Kaggle-like kernel.** It is a local stand-in: an old ipykernel without
+  subshells, with the transport Kaggle needs. It shows that the three
+  features work over that transport, not that they work on Kaggle.
+
 ## Jupyter Notebook 7 and JupyterHub (2026-12-25)
 
 A wheel built from source passed the browser suites in Jupyter Notebook 7

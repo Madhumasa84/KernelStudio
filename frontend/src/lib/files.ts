@@ -5,10 +5,14 @@
 // the file) the buffer is never written over the agent's change: the tab
 // shows a conflict bar offering Compare, Reload, or an explicit Overwrite.
 
-import { EditorState } from "@codemirror/state";
+import { setDiagnostics } from "@codemirror/lint";
+import { EditorSelection, EditorState, type TransactionSpec } from "@codemirror/state";
+import { EditorView } from "@codemirror/view";
 import { createState } from "./editor";
-import { RpcError } from "./transport";
-import { basename, confirm, dirname, get, log, rpc, set, showError, toast, type Tab, type TabKind } from "./store";
+import { assist, forget, textChanged } from "./lsp";
+import { editsBetween, formattable, lintable, locate, merge, offsetOf, requestFormat, requestLint, setProblems, toDiagnostic, toProblem, type FileProblems, type Report } from "./problems";
+import { RpcError, errorText } from "./transport";
+import { basename, confirm, dirname, get, log, rpc, set, showError, toast, useStore, type Tab, type TabKind } from "./store";
 
 export interface Buffer {
   root: string;
@@ -23,6 +27,23 @@ export interface Buffer {
 
 export const buffers = new Map<string, Buffer>();
 const watched = new Map<string, number>();
+
+/** The one editor view and the buffer it shows; the editor area sets both. */
+export const editor: { view: EditorView | null; key: string | null } = { view: null, key: null };
+
+/**
+ * Change a buffer: through the view when that shows it, so the view follows.
+ * After a buffer was replaced (reloaded, or opened again) the view has the old
+ * text until React renders, and going through it would bring that text back.
+ */
+export function transact(key: string, spec: (state: EditorState) => TransactionSpec) {
+  const b = buffers.get(key);
+  if (!b) return;
+  if (editor.key === key && editor.view?.state === b.state) return editor.view.dispatch(spec(b.state));
+  const tr = b.state.update(spec(b.state));
+  if (tr.docChanged) bufferChanged(key, tr.state);
+  else b.state = tr.state;
+}
 
 export const keyOf = (root: string, path: string) => `${root}:${path}`;
 
@@ -48,6 +69,8 @@ export function viewerFor(path: string): TabKind {
   // Data files open in the sampled table preview (safe for files of any
   // size); the preview's "Open as text" button opens text formats for editing.
   if (TABLE.has(e)) return "table";
+  // A notebook opens rendered; its "Open as text" button opens the JSON.
+  if (e === "ipynb") return "notebook";
   return "file";
 }
 
@@ -77,10 +100,12 @@ function isReadOnlyRoot(root: string): boolean {
 }
 
 /** Open a file in the most suitable viewer. */
-export async function openFile(root: string, path: string, opts: { as?: TabKind; line?: number } = {}) {
-  const kind = opts.as ?? viewerFor(path);
-  if (kind === "table") {
-    addTab({ key: `table:${keyOf(root, path)}`, kind: "table", title: basename(path), root, path });
+export async function openFile(root: string, path: string, opts: { as?: TabKind; line?: number; col?: number } = {}) {
+  let kind = opts.as ?? viewerFor(path);
+  // A line number is a place in the file's text, not in the rendered notebook.
+  if (kind === "notebook" && opts.line && !opts.as) kind = "file";
+  if (kind === "table" || kind === "notebook") {
+    addTab({ key: `${kind}:${keyOf(root, path)}`, kind, title: basename(path), root, path });
     return;
   }
   if (kind === "image" || kind === "video") {
@@ -89,8 +114,12 @@ export async function openFile(root: string, path: string, opts: { as?: TabKind;
   }
   const key = keyOf(root, path);
   if (buffers.has(key)) {
+    const shown = get().activeTab === key && editor.key === key ? editor.view : null;
     set({ activeTab: key });
-    if (opts.line) pendingLine.set(key, opts.line);
+    if (!opts.line) return;
+    // A tab that is already on screen does not render again: go there now.
+    if (shown) jumpTo(shown, opts.line, opts.col);
+    else pendingJump.set(key, { line: opts.line, col: opts.col ?? 1 });
     return;
   }
   try {
@@ -102,9 +131,11 @@ export async function openFile(root: string, path: string, opts: { as?: TabKind;
     const text = new TextDecoder().decode(res.att ?? new Uint8Array());
     const readOnly = isReadOnlyRoot(root);
     buffers.set(key, { root, path, state: createState(text, path, editorOpts(readOnly)), revision: res.r.revision, saved: text, readOnly });
-    if (opts.line) pendingLine.set(key, opts.line);
+    if (opts.line) pendingJump.set(key, { line: opts.line, col: opts.col ?? 1 });
     addTab({ key, kind: "file", title: basename(path), root, path, readOnly, dirty: false, conflict: null });
     watchDir(root, dirname(path));
+    void lintBuffer(key);
+    void assist(key);
   } catch (e) {
     if (e instanceof RpcError && e.code === "too_large") {
       addTab({ key, kind: "text", title: basename(path), root, path, data: { message: `${e.message}. Open it from a terminal (e.g. less) instead.` } });
@@ -112,8 +143,14 @@ export async function openFile(root: string, path: string, opts: { as?: TabKind;
   }
 }
 
-/** Lines to jump to once the editor shows a tab (search results). */
-export const pendingLine = new Map<string, number>();
+/** Where to put the cursor once the editor shows a tab (search results, problems). */
+export const pendingJump = new Map<string, { line: number; col: number }>();
+
+export function jumpTo(view: EditorView, line: number, col = 1) {
+  const pos = offsetOf(view.state.doc, line, col);
+  view.dispatch({ selection: EditorSelection.cursor(pos), effects: EditorView.scrollIntoView(pos, { y: "center" }) });
+  view.focus();
+}
 
 /** Create an empty buffer for a new, not yet existing file. */
 export function newBuffer(root: string, path: string, text = "") {
@@ -130,6 +167,7 @@ export function bufferChanged(key: string, state: EditorState) {
   const tab = get().tabs.find((t) => t.key === key);
   if (tab && tab.dirty !== dirty) updateTab(key, { dirty });
   if (dirty) scheduleAutosave(key);
+  textChanged(key);
 }
 
 const autosaveTimers = new Map<string, ReturnType<typeof setTimeout>>();
@@ -147,9 +185,11 @@ function scheduleAutosave(key: string) {
 export async function save(key: string, opts: { force?: boolean; quiet?: boolean } = {}): Promise<boolean> {
   const b = buffers.get(key);
   if (!b || b.readOnly || b.saving) return false;
-  const text = b.state.doc.toString();
   b.saving = true;
   try {
+    // Autosave (quiet) never formats: the text would move under the cursor.
+    if (!opts.quiet && !opts.force && get().settings.formatOnSave && formattable(b.path)) await formatBuffer(key, { onSave: true });
+    const text = b.state.doc.toString();
     const r = await rpc().call("fs.write", {
       root: b.root, path: b.path, content: text,
       ...(b.revision ? { expected_revision: b.revision } : {}),
@@ -160,6 +200,8 @@ export async function save(key: string, opts: { force?: boolean; quiet?: boolean
     const still = b.state.doc.toString() === text;
     updateTab(key, { dirty: !still, conflict: null });
     if (!opts.quiet) toast(`Saved ${basename(b.path)}`, "success");
+    void lintBuffer(key);
+    void assist(key);
     return true;
   } catch (e) {
     if (e instanceof RpcError && e.code === "conflict") {
@@ -182,6 +224,92 @@ export async function reload(key: string) {
   b.revision = res.r.revision;
   b.saved = text;
   updateTab(key, { dirty: false, conflict: null, data: { reloaded: Date.now() } });
+  showProblems(key);
+  void lintBuffer(key);
+  void assist(key);
+}
+
+// ---------------------------------------------------------------- lint and format
+
+const lintRuns = new Map<string, number>();
+
+/** The last word of each tool: the linter's on the saved text, the language server's on the text it was sent. */
+const checks = new Map<string, { lint?: Report & { file: FileProblems }; server?: Report }>();
+
+/** Check a file with the installed linter and show what it found. */
+export async function lintBuffer(key: string) {
+  const b = buffers.get(key);
+  if (!b || b.revision == null || !lintable(b.path) || !get().settings.lint) return;
+  const run = (lintRuns.get(key) ?? 0) + 1;
+  lintRuns.set(key, run);
+  const found = await requestLint(b.root, b.path);
+  // Out of date: a later check is on its way, the tab was closed, lint was
+  // turned off, or the file on disk is no longer the one this buffer shows.
+  if (lintRuns.get(key) !== run || buffers.get(key) !== b || !get().settings.lint) return;
+  if (found.revision && found.revision !== b.revision) return;
+  const doc = b.state.toText(b.saved);
+  checks.set(key, { ...checks.get(key), lint: { doc, found: locate(doc, found.items), truncated: found.truncated, file: found } });
+  showProblems(key);
+  if (found.note && !found.tool) log(`${b.path} was not checked: ${found.note}`);
+}
+
+/** Keep what the language server found in an open file; null when it no longer looks at it. */
+export function serverProblems(key: string, server: Report | null) {
+  if (!server && !checks.get(key)?.server) return;
+  checks.set(key, { ...checks.get(key), server: server ?? undefined });
+  showProblems(key);
+}
+
+function showProblems(key: string) {
+  const b = buffers.get(key);
+  if (!b) return;
+  const { lint, server } = checks.get(key) ?? {};
+  const doc = b.state.doc;
+  const found = merge(doc, lint, server);
+  const file: FileProblems = lint?.file ?? { root: b.root, path: b.path, tool: null, items: [] };
+  const truncated = Boolean(lint?.truncated || server?.truncated);
+  setProblems(key, lint || server ? { ...file, truncated, items: found.map((p) => toProblem(doc, p)) } : null);
+  transact(key, (state) => setDiagnostics(state, found.map(toDiagnostic)));
+}
+
+// Turning lint off clears what it found; turning it on checks the open files.
+useStore.subscribe((s, before) => {
+  if (s.settings.lint === before.settings.lint) return;
+  for (const key of buffers.keys()) {
+    if (s.settings.lint) void lintBuffer(key);
+    else if (checks.get(key)?.lint) {
+      checks.set(key, { ...checks.get(key), lint: undefined });
+      showProblems(key);
+    }
+  }
+});
+
+/**
+ * Format a buffer with the installed formatter. The result is an edit of the
+ * buffer, undone like any other; nothing is written to disk here.
+ */
+export async function formatBuffer(key: string, opts: { onSave?: boolean } = {}): Promise<boolean> {
+  const b = buffers.get(key);
+  if (!b || b.readOnly) return false;
+  const text = b.state.doc.toString();
+  try {
+    const out = await requestFormat(b.root, b.path, text);
+    if (out.text == null) {
+      if (!opts.onSave) toast(`${basename(b.path)} is already formatted`);
+      return true;
+    }
+    // Typed in the meantime: the answer is for a text that is gone.
+    if (buffers.get(key) !== b || b.state.doc.toString() !== text) return false;
+    const changes = editsBetween(text, out.text);
+    transact(key, () => ({ changes, userEvent: "format" }));
+    if (!opts.onSave) toast(`Formatted ${basename(b.path)} with ${out.tool}`, "success");
+    return true;
+  } catch (e) {
+    // A save goes on unformatted: a syntax error must not keep work from disk.
+    if (opts.onSave) log(`${b.path} was saved without formatting: ${errorText(e)}`, "error");
+    else showError(e, `Formatting ${basename(b.path)} failed`);
+    return false;
+  }
 }
 
 /** Fetch the on-disk version for a side-by-side comparison with the buffer. */
@@ -207,7 +335,11 @@ export async function closeTab(key: string) {
     const ok = await confirm(`Close ${tab.title} without saving?`, "Your unsaved changes will be lost.", { confirmLabel: "Close without saving" });
     if (!ok) return;
   }
+  forget(key);
   buffers.delete(key);
+  lintRuns.delete(key);
+  checks.delete(key);
+  setProblems(key, null);
   clearTimeout(autosaveTimers.get(key));
   set((s) => {
     const i = s.tabs.findIndex((t) => t.key === key);

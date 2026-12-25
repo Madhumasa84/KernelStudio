@@ -20,6 +20,7 @@ comparisons with other products, and no claim of superiority is made.
 | Two agents at once | `python bench/agents_concurrency.py` | `bench/results/agents-2026-12-13.json` |
 | Keystroke latency breakdown | `bench/echo_latency.py`, `e2e/latency.mjs` | `bench/results/latency-2026-12-13.md` |
 | In-browser behavior (launch, flood, reconnect) | `e2e/jupyter.mjs` | `docs/evidence/jupyterlab-2026-12-13.json` |
+| Memory of a Python language server | `python bench/lsp_memory.py` | below |
 | Artifact sizes | `python scripts/check_budgets.py frontend` / `wheel dist/*.whl` | enforced in CI |
 
 ## Budgets and measurements
@@ -35,8 +36,8 @@ CI runners vary too much.
 | Runtime start (spawn → `welcome`) | ≤ 50 ms p90 | 4.6 ms median, 5.8 ms p90 (20 runs) | within |
 | IDE start in JupyterLab (Shift+Enter → connected UI) | ≤ 2 s | 916–1484 ms (3 runs) | within |
 | Wheel size (manylinux2014 x86_64) | ≤ 6.0 MB | 3.78 MB (runtime binary 6.8 MB uncompressed) | within, CI-enforced |
-| Frontend `index.js` | ≤ 1750 kB raw, ≤ 560 kB gzip | 1624 kB, 516 kB gzip (level 9) | within, CI-enforced |
-| Frontend `index.css` | ≤ 60 kB raw, ≤ 15 kB gzip | 27.9 kB, 6.2 kB | within, CI-enforced |
+| Frontend `index.js` | ≤ 1750 kB raw, ≤ 560 kB gzip | 1697 kB, 540 kB gzip (level 9); Python language servers added 25 kB (9 kB gzip) | within, CI-enforced |
+| Frontend `index.css` | ≤ 60 kB raw, ≤ 15 kB gzip | 32.8 kB, 7.2 kB | within, CI-enforced |
 | Runtime idle memory | ≤ 20 MB RSS | 5.4 MB | within |
 | Runtime idle CPU | ≤ 1 % of a core | 0.1 %; 0.3 % with the resource dashboard open (2 s sampling) | within |
 | Runtime peak memory under load | ≤ 64 MB RSS | 25.5 MB with four 30 MB floods; 35.7 MB after a 512 MB upload and download | within |
@@ -87,6 +88,27 @@ more than it shows.
 the notebook comm and xterm.js rendering, not by the runtime (53–59 MB/s).
 Flow control keeps the page responsive: the worst gap between frames during
 the flood was 67 ms.
+
+**Python language servers** (2026-12-25, `bench/lsp_memory.py`, on a 12-core
+WSL2 machine with 6 GB of memory). Three files of this repository's Python
+package were open. The figures are resident memory, added up over the two
+processes that each server runs as.
+
+| Server | Files open | After the idle stop |
+|---|---|---|
+| basedpyright 1.40.3 | 395–491 MB (4 runs) | no process left |
+| python-lsp-server 1.15.0 with its plugins | 111 MB (1 run) | no process left |
+| jedi-language-server 0.47.0 | 115–116 MB (3 runs) | no process left |
+
+* With the normal ten minutes, basedpyright ended 603 s after its last file
+  was closed (1 run). The other runs shortened the wait to 2 s.
+* The runtime itself took 5.2–5.5 MB before a server started, 7.0–8.0 MB
+  with one, and 4.6–7.6 MB after.
+* The first problems, completion and hover together took 2.2–3.4 s from the
+  start of a server, and up to 9.5 s while other tests used the machine.
+* A larger project needs more. basedpyright's suggestions of names that are
+  not imported yet read every file: with 4,000 files that took 2.3 GB and
+  more than 14 s, so they are turned off.
 
 ## Optimizations made during this phase
 

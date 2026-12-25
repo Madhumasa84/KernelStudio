@@ -17,10 +17,6 @@ features.
 
 ## Next
 
-* **Language servers** (deferred on purpose). The editor is stable without
-  them. The plan: optional, launched by the runtime inside the notebook
-  environment (pyright or pylsp, rust-analyzer when installed), and spoken
-  to over the existing protocol. No external LSP service.
 * **Optional OS sandboxing** for agents and terminals (for example
   bubblewrap or Landlock where the platform allows them). Today they run
   with the notebook's own permissions (SECURITY.md).
@@ -37,6 +33,10 @@ features.
   is live at a time).
 * More dataset formats (Arrow IPC, HDF5) through optional adapters.
 * Debugger integration (debugpy) for Python files.
+* More from language servers. Python has completion, problems, hover and go
+  to definition; rename and find references are not there. Rust is left out
+  on purpose: rust-analyzer runs a project's build scripts and macros when a
+  file is opened, so it would first need a question to the user.
 
 ## Not planned
 

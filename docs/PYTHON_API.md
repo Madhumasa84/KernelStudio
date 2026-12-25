@@ -16,7 +16,7 @@ independent session).
 | Parameter | Meaning |
 |---|---|
 | `provider` | `"kaggle"`, `"colab"` or `"jupyter"`. Detected automatically when omitted |
-| `height` | Height of the IDE in the cell: pixels (`760`) or a CSS length string. Use the expanded-mode button (Ctrl+Shift+F11) for more room |
+| `height` | Height of the IDE in the cell in pixels, 360 to 4000: a number or a string such as `"800px"`. Where the notebook shows less than that at a time, the IDE is as tall as what it shows. Use the expanded-mode button (Ctrl+Shift+F11) for more room |
 | `colab_paid_runtime` | Colab only. Literal True confirms permission and a positive compute-unit balance, which enables the terminal and agents (COMPATIBILITY.md). Ignored elsewhere |
 | `features` | Turn features off, e.g. `{"agents": False, "models": False}`. Names: `terminal`, `agents`, `git`, `models`, `datasets`, `experiments`, `workspace`. Features cannot be turned on where the provider disabled them |
 | `root` | Workspace folder for standard Jupyter (default: the kernel's working directory) |

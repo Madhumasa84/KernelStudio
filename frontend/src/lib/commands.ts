@@ -1,6 +1,6 @@
 // Command registry shared by the palette and keyboard shortcuts.
 
-import { closeTab, save } from "./files";
+import { closeTab, formatBuffer, save } from "./files";
 import { feature, get, lineInputOn, rpc, set, type Activity } from "./store";
 import { createTerminal } from "./terminals";
 
@@ -24,6 +24,8 @@ export function commands(): Command[] {
     { id: "palette.files", title: "Go to file…", keys: "Ctrl+P", run: () => set({ palette: "files" }) },
     { id: "file.save", title: "Save", keys: "Ctrl+S", run: () => { if (active) void save(active); } },
     { id: "file.saveAll", title: "Save all", run: async () => { for (const t of get().tabs) if (t.dirty) await save(t.key); } },
+    { id: "file.format", title: "Format document", keys: "Shift+Alt+F", run: () => { if (active) void formatBuffer(active); } },
+    { id: "view.problems", title: "Show problems", keys: "Ctrl+Shift+M", run: () => set({ panelOpen: true, bottomTab: "problems" }) },
     { id: "tab.close", title: "Close tab", keys: "Ctrl+W", run: () => { if (active) void closeTab(active); } },
     { id: "term.new", title: "New terminal", keys: "Ctrl+Shift+`", run: () => void createTerminal() },
     { id: "term.lineInput", title: "Toggle terminal command line (type locally, send with Enter)", run: () => set((s) => ({ lineInput: !lineInputOn(s.lineInput), panelOpen: true, bottomTab: "terminal" })) },

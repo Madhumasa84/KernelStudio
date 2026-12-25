@@ -22,20 +22,37 @@ reports for the exact x86_64 wheel before PyPI upload.
 
 ### Changes in source on 2026-12-25
 
-The verdict above stands. None of the following is in a released wheel, and
-none has run on GitHub. The workflows were checked with a linter. The
-steps of the browser job were also run in a clean `ubuntu:24.04` container
-with 4 CPUs, where JupyterLab 4.7.0, Notebook 7.7.0 and JupyterHub 6.3.0
-(ipykernel 7.4.0) each passed all seven suites in about ten minutes.
+The verdict above stands. None of the following is in a released wheel.
+The first six rows are in pull request #5 (commit `c163e40`, not merged),
+whose CI run on GitHub passed all 17 jobs: Rust, frontend, licenses, both
+wheels, Python tests, the install checks and six browser jobs of six to
+eight minutes each. The last five rows are in the working tree only and
+have not run on GitHub. The preview workflow has not been run.
 
 | Change | Status | Still needed |
 |---|---|---|
-| Browser tests in CI (`browser-tests`) | ADDED, NOT YET RUN ON GITHUB | Seven browser suites against the wheel CI builds: JupyterLab 4.6.7 and 4.7.0, each with ipykernel 7.3.0 and 7.4.0, Jupyter Notebook 7.7.0 and JupyterHub 6.3.0; the newest releases every Monday. All of them pass locally ([results](docs/COMPATIBILITY.md)). The first hosted run decides the JupyterLab 4.7.0 gate above. |
-| Jupyter Notebook 7.7.0; JupyterLab 4.7.0 behind JupyterHub 6.3.0 | PASSED LOCALLY, FROM SOURCE | Not part of the supported baseline until a CI-built wheel passes there. A hub with containers, single sign-on or a remote proxy, and VS Code, are untested. |
+| Browser tests in CI (`browser-tests`) | PASSED ON GITHUB FOR PULL REQUEST #5 | Seven browser suites against the wheel CI builds: JupyterLab 4.6.7 and 4.7.0, each with ipykernel 7.3.0 and 7.4.0, Jupyter Notebook 7.7.0 and JupyterHub 6.3.0. A CI-built wheel has now passed `responsiveness`, `jupyter` and `restart` on JupyterLab 4.7.0, which is the exit condition of the 4.7.0 gate above; that row is the maintainer's to change once the pull request is merged. The Monday run against the newest releases has not happened yet. |
+| Jupyter Notebook 7.7.0; JupyterLab 4.7.0 behind JupyterHub 6.3.0 | PASSED IN CI FOR PULL REQUEST #5 | A hub with containers, single sign-on or a remote proxy, and VS Code, are untested. |
 | Idle kernels | FIXED IN SOURCE | Without the fix, a launched IDE keeps a Jupyter server or JupyterHub from culling its idle kernel, also after the page is closed (measured on the source build before the fix; rc2 has the same code). `e2e/idle.mjs` checks the fix. |
-| Kaggle terminal | CHANGED IN SOURCE, NOT MEASURED ON KAGGLE | Replies carry the output that is ready, the kernel wakes the page for late output, and a command line sends a whole line per round trip. On a local model of the link (240 ms each way) a key echoes in about 0.55 s instead of 1.6 s. The Kaggle gate above stays FAILED until a live report from a candidate wheel passes. |
+| Kaggle terminal | CHANGED IN SOURCE, FASTER ON KAGGLE, GATE STILL FAILED | Replies carry the output that is ready, the kernel wakes the page for late output, and a command line sends a whole line per round trip. On a local model of the link (240 ms each way) a key echoes in about 0.55 s instead of 1.6 s. In one Kaggle CPU session a key took 0.7–0.9 s and a typed command 1.47 s after Enter (rc2: 8.81 s); the probe p95 was 562.2 ms, above the gate's 500 ms, and input still waits for a busy cell ([session](docs/KAGGLE_VALIDATION.md)). The Kaggle gate above stays FAILED until a live report from a candidate wheel passes. |
 | `launch(repo=...)` and **Open a GitHub repository** | ADDED, PASSED LOCALLY | `e2e/repository.mjs` against a local Git server. A clone from github.com through the IDE has not been tried. |
 | Preview pre-release | ADDED, NOT YET EXERCISED | Starting the `Release` workflow by hand for a branch publishes a GitHub pre-release and never uploads to PyPI ([procedure](docs/RELEASING.md#preview-builds)). No preview has been published. |
+| Problems and Format (`code.lint`, `code.format`) | ADDED, PASSED LOCALLY | Python problems from ruff as underlines and in a Problems tab; Format with ruff, black or rustfmt; Format on Save as a setting. Checked with ruff 0.12.10 and 0.17.8, rustfmt 1.11.0 and black 26.12.0. |
+| Run options and Run again | ADDED, PASSED LOCALLY | A file's arguments, environment, working folder and interpreter, kept with the settings. |
+| Python language servers (`lsp.*`) | ADDED, PASSED LOCALLY, TRIED ON KAGGLE AND COLAB | Completion, type errors, hover and go to definition from an installed basedpyright, pylsp or jedi-language-server. `e2e/lsp.mjs` with basedpyright 1.40.3 on JupyterLab 4.7.0 and 4.6.7, Notebook 7.7.0 and JupyterHub 6.3.0 ([compatibility](docs/COMPATIBILITY.md)); pylsp and jedi-language-server through the runtime's tests only. It worked in one Kaggle CPU session, and on free Colab no server starts, as intended. |
+| Replies with a backslash on Kaggle's transport | FIXED IN SOURCE, SEEN WORKING ON KAGGLE | Such a reply could remove the IDE from its cell with "Invalid widget reply": the notebook typeset the label that carries it. Reproduced and fixed over that transport in JupyterLab 4.7.0; `e2e/slowlink.mjs` has a check. |
+| The IDE's look in Kaggle's page | FIXED IN SOURCE, NOT YET SEEN ON KAGGLE | Kaggle's rules for buttons and its reset moved the activity bar's icons, added scrollbars and took the weight off headings; the output that holds the IDE was 4 px too wide; the Welcome page labelled session limits "0:", "1:". Reproduced in JupyterLab 4.7.0 with the rules recorded on Kaggle, and fixed there; `e2e/slowlink.mjs` and `e2e/editor.mjs` have checks ([details](docs/KAGGLE_VALIDATION.md)). |
+| The IDE's size and look in a laptop window | FIXED IN SOURCE, SEEN IN WINDOWS CHROME | Looked at in Windows Chrome 159 on JupyterLab 4.7.0 (1920x1200 display at 150 % scale, 90 % zoom: the notebook shows 556 px at a time). The 760 px IDE never fitted; it is now as tall as what the notebook shows. Also there: narrow scrollbars, code boxes that keep their frame against JupyterLab's rules for `pre`, tab labels on one line, form fields that keep their width. `e2e/jupyter.mjs` and `e2e/editor.mjs` have checks. Not looked at on Kaggle or Colab, where the page may give no measure of what it shows. |
+| Notebook view | ADDED, PASSED LOCALLY | A `.ipynb` file opens read-only with its saved outputs; nothing runs. nbformat 4 only. |
+
+Problems and Format, run options and the notebook view are covered by
+`e2e/editor.mjs`, an eighth browser suite. It has passed locally in every environment of the
+[compatibility matrix](docs/COMPATIBILITY.md) and has not run on GitHub.
+The browser job's steps, with ruff installed and all eight suites, also
+passed in a clean `ubuntu:24.04` container with 4 CPUs (JupyterLab 4.7.0,
+ipykernel 7.4.0). Language servers came after that, with a ninth suite,
+`e2e/lsp.mjs`. On Kaggle and Colab only Problems and language servers have
+been tried, in one session each on 2026-12-25.
 
 The latest hosted reports are in [rc2 evidence](docs/evidence/rc2-windows-chrome/README.md).
 Their Kaggle result is a known failure, not a release pass. See the

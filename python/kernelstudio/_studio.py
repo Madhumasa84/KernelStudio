@@ -367,6 +367,10 @@ def launch(
     ----------
     provider:
         ``"kaggle"``, ``"colab"`` or ``"jupyter"``; detected automatically.
+    height:
+        The IDE's height in pixels, 360 to 4000. Where the notebook shows
+        less than that at a time, the IDE is as tall as what it shows, so
+        that its terminal and status bar are on screen with its tabs.
     colab_paid_runtime:
         On Google Colab, confirm that you have a positive compute-unit
         balance and permission under the current terms, which enables the terminal and coding agents (see Colab's

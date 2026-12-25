@@ -22,7 +22,23 @@
   text-align: left;
   isolation: isolate;
 }
+/* The notebook page's rules for bare elements stay out. Kaggle's page gives
+   every button a margin, padding and a fixed height, and its reset takes the
+   weight off headings and the bullets off lists. In here such rules are
+   rolled back to the browser's defaults, which every rule below builds on.
+   :where() keeps these weaker than the .ks- rules that follow them. */
+.ks-root :where(button) { all: revert; }
+.ks-root :where(h1, h2, h3, h4, h5, h6, p, blockquote, pre, ul, ol, dl, dd, figure, legend) { margin: revert; padding: revert; }
+.ks-root :where(h1, h2, h3, h4, h5, h6, th, strong, b, em, i, cite, var, dfn, pre, code, kbd, samp, small, sub, sup) { font: revert; }
+/* What a list or a table states in an attribute (type, valign, cellpadding) is kept. */
+.ks-root :where(table:not([cellpadding]) > * > tr > th, table:not([cellpadding]) > * > tr > td) { padding: revert; }
+.ks-root :where(sub, sup), .ks-root :where(thead, tbody, tfoot, tr, th, td):where(:not([valign])) { vertical-align: revert; }
+.ks-root :where(ul, ol):where(:not([type])) { list-style: revert; }
 .ks-root *, .ks-root *::before, .ks-root *::after { box-sizing: border-box; }
+/* Narrow scrollbars in the IDE's colours. The 17 px bars of Windows, with
+   their arrows, take a line of code and a column of every list. */
+.ks-root { scrollbar-color: color-mix(in srgb, var(--ks-fg-dim) 55%, transparent) transparent; }
+.ks-root, .ks-root * { scrollbar-width: thin; }
 
 .ks-dark {
   color-scheme: dark;
@@ -101,7 +117,12 @@
 .ks-root a { color: var(--ks-accent); }
 .ks-root kbd { font: 11px var(--ks-mono); padding: 1px 4px; border: 1px solid var(--ks-border); border-radius: 3px; background: var(--ks-panel-bg); }
 .ks-root code, .ks-mono { font-family: var(--ks-mono); font-size: 12px; }
-.ks-code { font: 12px var(--ks-mono); background: var(--ks-panel-bg); border: 1px solid var(--ks-border); border-radius: var(--ks-radius); padding: 8px; white-space: pre-wrap; text-align: left; overflow: auto; max-height: 300px; }
+/* JupyterLab has rules for preformatted text inside its own containers
+   (.jp-OutputArea-output pre, .jp-ThemedContainer pre): no border, its own
+   font, and lines broken inside words. A class and an element outrank one
+   class, so the IDE's rules for such text have .ks-root in front, and say
+   how lines break. */
+.ks-root .ks-code { font: 12px var(--ks-mono); background: var(--ks-panel-bg); border: 1px solid var(--ks-border); border-radius: var(--ks-radius); padding: 8px; white-space: pre-wrap; word-break: normal; overflow-wrap: anywhere; text-align: left; overflow: auto; max-height: 300px; }
 .ks-badge { font-size: 11px; padding: 0 6px; border-radius: 9px; border: 1px solid var(--ks-border); color: var(--ks-fg-dim); white-space: nowrap; flex: none; }
 .ks-badge.ok { color: var(--ks-ok); border-color: var(--ks-ok); }
 .ks-badge.err { color: var(--ks-danger); border-color: var(--ks-danger); }
@@ -152,10 +173,15 @@
 .ks-form label, .ks-pad > label, .ks-detail label { display: flex; flex-direction: column; gap: 2px; font-size: 12px; color: var(--ks-fg-dim); margin: 4px 0; }
 .ks-form-row { display: flex; align-items: flex-end; gap: 6px; padding: 4px 10px; flex-wrap: wrap; }
 .ks-form-row label { display: flex; flex-direction: column; gap: 2px; font-size: 12px; color: var(--ks-fg-dim); }
-.ks-form-row input { flex: 1; }
+/* A text field takes the room that is left, or the next line: never a sliver. */
+.ks-form-row > input { flex: 1 1 100px; }
+/* Inside a padded form, a row keeps the form's left edge. */
+.ks-form > .ks-form-row, .ks-pad > .ks-form-row { padding-left: 0; padding-right: 0; }
 .ks-root label.ks-check { flex-direction: row; align-items: center; gap: 6px; color: var(--ks-fg); }
+.ks-root label.ks-check input { margin: 0; flex: none; }
 .ks-segmented { display: flex; margin: 4px 10px 6px; border: 1px solid var(--ks-border); border-radius: var(--ks-radius); overflow: hidden; flex: none; }
-.ks-segmented button { flex: 1; border: 0; background: transparent; padding: 4px 6px; cursor: pointer; font-size: 12px; }
+/* Each choice is as wide as its words need, on one line. */
+.ks-segmented button { flex: auto; min-width: 0; border: 0; background: transparent; padding: 4px 6px; cursor: pointer; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ks-segmented button.active { background: var(--ks-active); font-weight: 600; }
 .ks-fieldset { border: 1px solid var(--ks-border); border-radius: var(--ks-radius); margin: 8px 0; padding: 6px 10px; }
 .ks-guide { margin: 10px 0; font-size: 12px; }
@@ -194,6 +220,12 @@
 .ks-editor-body { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .ks-file-editor { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .ks-editor-toolbar { display: flex; align-items: center; gap: 6px; height: 28px; padding: 0 8px; flex: none; border-bottom: 1px solid var(--ks-border); font-size: 12px; }
+.ks-run-options { display: grid; grid-template-columns: max-content 1fr; gap: 4px 8px; align-items: center; padding: 6px 8px; flex: none; border-bottom: 1px solid var(--ks-border); background: var(--ks-panel-bg); font-size: 12px; }
+.ks-run-options label { display: contents; color: var(--ks-fg-dim); }
+.ks-run-options input, .ks-run-options textarea { min-width: 0; font-family: var(--ks-mono); font-size: 12px; }
+.ks-run-options textarea { resize: vertical; min-height: 34px; }
+.ks-run-options-foot { grid-column: 1 / -1; display: flex; align-items: center; gap: 6px; }
+.ks-run-options-foot > span:first-child { min-width: 0; }
 .ks-breadcrumb { color: var(--ks-fg-dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ks-cm-host { flex: 1; min-height: 0; overflow: hidden; }
 .ks-cm-host .cm-editor { height: 100%; }
@@ -209,6 +241,26 @@
 .ks-media { flex: 1; display: flex; flex-direction: column; min-height: 0; }
 .ks-media-body { flex: 1; min-height: 0; overflow: auto; display: grid; place-items: center; padding: 12px; background: repeating-conic-gradient(var(--ks-hover) 0 25%, transparent 0 50%) 0 0 / 16px 16px; }
 .ks-media-body img, .ks-media-body video { max-width: 100%; max-height: 100%; }
+.ks-notebook { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+.ks-nb-cells { max-width: 1000px; padding: 8px 16px 40px; }
+.ks-nb-cell { margin: 8px 0; }
+.ks-nb-cell.markdown .ks-markdown { padding: 0 0 0 56px; max-width: none; }
+.ks-nb-cell.code { display: flex; gap: 8px; }
+.ks-nb-prompt { flex: none; width: 48px; padding-top: 7px; text-align: right; font-family: var(--ks-mono); font-size: 11px; color: var(--ks-fg-dim); }
+.ks-nb-body { flex: 1; min-width: 0; }
+.ks-nb-body .ks-markdown { padding: 0; }
+.ks-root .ks-nb-code, .ks-root .ks-nb-text { margin: 0; font-family: var(--ks-mono); font-size: 12px; line-height: 1.5; white-space: pre-wrap; word-break: normal; overflow-wrap: anywhere; }
+.ks-root .ks-nb-code { padding: 6px 8px; border: 1px solid var(--ks-border); border-radius: var(--ks-radius); background: var(--ks-panel-bg); }
+.ks-root .ks-nb-text { padding: 4px 8px; max-height: 480px; overflow: auto; }
+.ks-nb-text.stderr { background: color-mix(in srgb, var(--ks-warn) 12%, transparent); }
+.ks-nb-text.error { background: color-mix(in srgb, var(--ks-danger) 12%, transparent); }
+.ks-nb-cell.raw .ks-nb-text { margin-left: 56px; color: var(--ks-fg-dim); }
+.ks-nb-image { display: block; max-width: 100%; height: auto; margin: 4px 8px; background: #fff; }
+.ks-nb-html { padding: 4px 8px; overflow: auto; font-size: 12px; }
+.ks-nb-html table { border-collapse: collapse; }
+.ks-nb-html th, .ks-nb-html td { padding: 2px 8px; border: 1px solid var(--ks-border); text-align: right; }
+.ks-nb-html img { max-width: 100%; }
+.ks-nb-note { margin: 4px 8px; font-size: 12px; font-style: italic; color: var(--ks-fg-dim); }
 .ks-table-view { flex: 1; display: flex; flex-direction: column; min-height: 0; }
 .ks-table-scroll { flex: 1; min-height: 0; overflow: auto; }
 .ks-table-scroll.small { flex: none; max-height: 35%; border-bottom: 1px solid var(--ks-border); }
@@ -218,14 +270,27 @@
 .ks-table tr.selected td { background: var(--ks-active); }
 .ks-table.compact { width: 100%; }
 .ks-table.compact td { white-space: normal; }
+.ks-tok-keyword, .ks-tok-heading { color: var(--ks-syn-keyword); }
+.ks-tok-string { color: var(--ks-syn-string); }
+.ks-tok-number { color: var(--ks-syn-number); }
+.ks-tok-comment { color: var(--ks-syn-comment); font-style: italic; }
+.ks-tok-function { color: var(--ks-syn-function); }
+.ks-tok-type { color: var(--ks-syn-type); }
+.ks-tok-property { color: var(--ks-syn-property); }
+.ks-tok-meta { color: var(--ks-syn-meta); }
+.ks-tok-heading { font-weight: bold; }
+.ks-tok-link { text-decoration: underline; }
+.ks-tok-invalid { color: var(--ks-danger); }
 .ks-markdown { padding: 12px 20px; max-width: 900px; }
-.ks-markdown pre { background: var(--ks-panel-bg); padding: 8px; overflow: auto; border-radius: var(--ks-radius); }
+.ks-root .ks-markdown pre { font: 12px/1.5 var(--ks-mono); background: var(--ks-panel-bg); padding: 8px; overflow: auto; border-radius: var(--ks-radius); white-space: pre; word-break: normal; }
 .ks-markdown img { max-width: 100%; }
 .ks-welcome { padding: 16px 24px; }
 .ks-welcome h1 { margin: 0 0 4px; font-size: 22px; }
 .ks-welcome h2 { font-size: 13px; margin: 18px 0 6px; }
 .ks-welcome-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0; }
-.ks-welcome .ks-info-bar { margin: 8px 0; }
+.ks-welcome .ks-info-bar { margin: 8px 0; align-items: flex-start; }
+.ks-welcome .ks-info-bar .ks-icon { margin-top: 1px; }
+.ks-info-bar .ks-guide { margin: 2px 0 0; }
 
 /* ---------------------------------------------------------------- bottom panel */
 .ks-bottom { flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
@@ -255,6 +320,18 @@
 .ks-term-search { position: absolute; right: 12px; top: 4px; z-index: 5; display: flex; gap: 2px; padding: 3px; background: var(--ks-panel-bg); border: 1px solid var(--ks-border); border-radius: var(--ks-radius); }
 .ks-output { overflow: auto; padding: 6px 10px; font: 12px var(--ks-mono); }
 .ks-output .error { color: var(--ks-danger); }
+.ks-bottom-tabs .ks-badge { margin-left: 6px; font-size: 10px; letter-spacing: 0; }
+.ks-problems { overflow: auto; height: 100%; padding: 4px 0 8px; font-size: 12px; }
+.ks-problems.ks-dim, .ks-problems p { padding: 6px 12px; margin: 0; }
+.ks-problems h4 { display: flex; align-items: center; gap: 8px; margin: 0; padding: 4px 12px; font: 600 12px var(--ks-mono); }
+.ks-problems h4 .ks-dim { font-weight: normal; }
+.ks-problem { display: flex; align-items: baseline; gap: 8px; width: 100%; padding: 2px 12px 2px 22px; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.ks-problem:hover, .ks-problem:focus-visible { background: var(--ks-hover); }
+.ks-problem .ks-icon { flex: none; align-self: center; }
+.ks-problem.error .ks-icon { color: var(--ks-danger); }
+.ks-problem.warning .ks-icon { color: var(--ks-warn); }
+.ks-problem-text { min-width: 0; overflow-wrap: anywhere; }
+.ks-problem .ks-dim { flex: none; margin-left: auto; white-space: nowrap; font-family: var(--ks-mono); }
 
 /* ---------------------------------------------------------------- status bar */
 .ks-status { display: flex; align-items: center; gap: 2px; height: 24px; flex: none; padding: 0 6px; font-size: 12px; background: var(--ks-activity-bg); border-top: 1px solid var(--ks-border); color: var(--ks-fg-dim); }
