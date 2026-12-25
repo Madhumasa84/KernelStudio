@@ -2,7 +2,7 @@
 # Runs browser suites from e2e/ against a Jupyter server it starts itself:
 # JupyterLab, Jupyter Notebook 7, or JupyterLab behind JupyterHub (E2E_HOST).
 #
-#   scripts/e2e-run.sh [SUITE...]        default: jupyter restart responsiveness dark repository slowlink idle
+#   scripts/e2e-run.sh [SUITE...]        default: jupyter restart responsiveness dark repository slowlink idle editor lsp
 #
 # Each suite gets a fresh fixture from scripts/e2e-workspace.sh, its own
 # server on 127.0.0.1, and a folder E2E_DIR/SUITE with the server log, the
@@ -52,7 +52,7 @@ case $HOST in
       die "E2E_HOST=hub needs configurable-http-proxy (npm install configurable-http-proxy), on PATH or in CONFIGURABLE_HTTP_PROXY" ;;
   *) die "E2E_HOST must be lab, notebook or hub, not $HOST" ;;
 esac
-[ $# -gt 0 ] || set -- jupyter restart responsiveness dark repository slowlink idle
+[ $# -gt 0 ] || set -- jupyter restart responsiveness dark repository slowlink idle editor lsp
 for suite in "$@"; do
   [[ $suite =~ ^[a-z_-]+$ && -f $REPO/e2e/$suite.mjs ]] || die "no suite e2e/$suite.mjs"
 done
@@ -127,7 +127,10 @@ run_suite() {
       export E2E_HUB_DIR="$dir" E2E_HUB_PORT="$PORT" E2E_HUB_TOKEN="$token" E2E_HUB_PROXY="$PROXY"
       exec "$PYTHON" -m jupyterhub -f "$REPO/scripts/e2e-hub-config.py"
     fi
+    # JupyterLab itself starts a language server that it finds, for notebooks,
+    # and shows its messages in dialogs over the page.
     exec "$PYTHON" -m "$app" --no-browser --ip=127.0.0.1 --port="$PORT" --ServerApp.port_retries=0 \
+      --LanguageServerManager.autodetect=False \
       --ServerApp.token="$token" --ServerApp.root_dir="$dir/ws"
   ) >"$dir/server.log" 2>&1 &
   server=$!

@@ -1,5 +1,6 @@
 import base64
 import json
+import re
 
 import ipywidgets as widgets
 
@@ -55,6 +56,19 @@ def test_kaggle_binary_input_and_invalid_envelopes(monkeypatch):
         w.input.value = '[4,{"k":"batch"},["ACr/"]]'
         assert seen == [({"k": "batch"}, [b"\0*\xff"])]
         assert json.loads(w.output.value) == [4, None, []]
+    finally:
+        w.close()
+
+
+def test_kaggle_replies_hold_nothing_that_a_label_would_typeset():
+    w = KaggleWidget(info={}, height=600)
+    reply = {"text": r"$x$ \(a\) \[b\] \_name \\server\n \begin{a}\end{a}" + "\\\r\\\"\n\ref{c} \\"}
+    w.on_msg(lambda widget, msg, buffers: widget.send(reply))
+    try:
+        w.input.value = '[1,{"k":"pull"},[]]'
+        assert json.loads(w.output.value) == [1, reply, []]
+        # What MathJax looks for: its delimiters, environments, references and escapes.
+        assert not re.search(r"\$|\\[(\[\\]|\\begin\s*\{|\\(eq)?ref\s*\{", w.output.value)
     finally:
         w.close()
 

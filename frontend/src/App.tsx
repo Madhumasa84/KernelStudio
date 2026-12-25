@@ -60,10 +60,30 @@ function notebookIsDark(): boolean {
   return window.matchMedia?.("(prefers-color-scheme: dark)").matches ?? false;
 }
 
+/** The IDE is never shorter than this; the stylesheet has the same figure. */
+const MIN_HEIGHT = 360;
+/** Room kept around the IDE in the notebook's visible area. */
+const FIT_MARGIN = 16;
+
+/**
+ * The box the notebook scrolls in, when it is too short for an IDE of this
+ * height: the nearest box that scrolls and has more content than it shows.
+ * A box that only wraps the output grows with it and is never one.
+ */
+function notebookViewport(el: HTMLElement, height: number): HTMLElement | null {
+  for (let p = el.parentElement; p; p = p.parentElement) {
+    if (p.clientHeight < height + FIT_MARGIN && p.scrollHeight > p.clientHeight && /auto|scroll/.test(getComputedStyle(p).overflowY)) return p;
+  }
+  return null;
+}
+
 export function App({ height }: { height: number }) {
   const s = useStore();
   const root = useRef<HTMLDivElement>(null);
   const [dark, setDark] = useState(notebookIsDark());
+  // The height asked for, or less where the notebook shows less: the whole
+  // IDE, with its terminal and status bar, can then be on screen at once.
+  const [fitted, setFitted] = useState(height);
 
   useEffect(() => {
     const mq = window.matchMedia?.("(prefers-color-scheme: dark)");
@@ -80,13 +100,25 @@ export function App({ height }: { height: number }) {
   useEffect(() => {
     const el = root.current;
     if (!el) return;
-    const ro = new ResizeObserver(() => {
+    let viewport: HTMLElement | null = null;
+    const measure = () => {
       const narrow = el.clientWidth < 760;
       if (narrow !== useStore.getState().narrow) set(narrow ? { narrow, agentsOpen: false } : { narrow });
-    });
+      // Looked for while the IDE has its full height, then kept: once the IDE
+      // fits, that box may have nothing left to scroll.
+      if (!viewport?.contains(el)) {
+        if (viewport) ro.unobserve(viewport);
+        viewport = notebookViewport(el, height);
+        if (viewport) ro.observe(viewport);
+      }
+      setFitted(viewport ? Math.max(MIN_HEIGHT, Math.min(height, viewport.clientHeight - FIT_MARGIN)) : height);
+    };
+    const ro = new ResizeObserver(measure);
     ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
+    // A window made smaller changes the notebook's box, not the IDE's.
+    window.addEventListener("resize", measure);
+    return () => { ro.disconnect(); window.removeEventListener("resize", measure); };
+  }, [height]);
 
   useEffect(() => {
     const exit = (e: KeyboardEvent) => { if (e.key === "Escape" && useStore.getState().expanded && !useStore.getState().dialog && !useStore.getState().palette) set({ expanded: false }); };
@@ -117,7 +149,7 @@ export function App({ height }: { height: number }) {
   const narrow = s.narrow;
   return (
     <div ref={root} className={`ks-root ks-${theme}${s.expanded ? " ks-expanded" : ""}${narrow ? " ks-narrow" : ""}`}
-      style={s.expanded ? undefined : { height }} data-lm-suppress-shortcuts="true" onKeyDown={onKeyDown} onKeyUp={stop} onKeyPress={stop}>
+      style={s.expanded ? undefined : { height: fitted }} data-lm-suppress-shortcuts="true" onKeyDown={onKeyDown} onKeyUp={stop} onKeyPress={stop}>
       {s.conn === "inactive" ? (
         <div className="ks-inactive">
           <p>KernelStudio is active in another output cell or browser tab.</p>

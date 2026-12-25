@@ -9,6 +9,7 @@ import "@xterm/xterm/css/xterm.css";
 import { createRoot, type Root } from "react-dom/client";
 import { App } from "./App";
 import { onFsChanged } from "./lib/files";
+import { wireLanguageServers } from "./lib/lsp";
 import { startResources } from "./lib/resources";
 import { loadSettings, log, set, setTransport } from "./lib/store";
 import { ownSubshell } from "./lib/subshell";
@@ -62,6 +63,7 @@ function mount(model: WidgetModel, el: HTMLElement, takeover = false): () => voi
   }));
   wireTerminalEvents();
   wireJobEvents();
+  wireLanguageServers();
   let repoOffered = false;
   offs.push(transport.on("session.welcome", (info) => {
     set({ info: { ...info } });

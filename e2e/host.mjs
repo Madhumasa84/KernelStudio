@@ -78,3 +78,94 @@ export async function kernelIdle(page, timeout = 90000) {
 export function hostError(text) {
   return HOST === "notebook" && /Cannot read properties of undefined \(reading 'schema'\)/.test(text);
 }
+
+/**
+ * Rules that Kaggle's notebook page has for bare elements, from the live
+ * session of 2026-12-25 (docs/KAGGLE_VALIDATION.md). The two `button` rules
+ * and the reset's declarations are as recorded. Of the reset's selectors
+ * only the start was recorded (up to `pre`): the rest of the list, and the
+ * rule for lists, are those of the common reset that begins the same way.
+ */
+export const KAGGLE_PAGE_STYLES = `
+html, body, div, span, applet, object, iframe, h1, h2, h3, h4, h5, h6, p, blockquote, pre,
+a, abbr, acronym, address, big, cite, code, del, dfn, em, img, ins, kbd, q, s, samp,
+small, strike, strong, sub, sup, tt, var, b, u, i, center, dl, dt, dd, ol, ul, li,
+fieldset, form, label, legend, table, caption, tbody, tfoot, thead, tr, th, td,
+article, aside, canvas, details, embed, figure, figcaption, footer, header, hgroup,
+menu, nav, output, ruby, section, summary, time, mark, audio, video {
+  font-size: 100%; font-style: inherit; font-variant: inherit; font-weight: inherit; vertical-align: baseline;
+  border: 0; margin: 0; padding: 0; font-family: inherit;
+}
+ol, ul { list-style: none; }
+button {
+  border-radius: 18px; cursor: pointer; font-family: "Google Sans Flex", sans-serif; font-style: normal; font-weight: 400;
+  font-size: 14px; line-height: 20px; margin: 4px; height: 28px; padding: 0 16px; transition: all 0.3s ease; width: fit-content;
+}
+button:first-child { margin-left: 0; }
+`;
+
+/**
+ * Adds `css` to the notebook page for a moment and returns what that changed
+ * in the IDE: one line for each element under .ks-root whose box or text
+ * style is no longer what it was, and [] when the page's rules stayed out.
+ */
+export async function restyledByPage(page, css = KAGGLE_PAGE_STYLES) {
+  const measure = () => page.evaluate(() => {
+    const root = document.querySelector(".ks-root"), at = root.getBoundingClientRect();
+    const props = ["marginTop", "marginRight", "marginBottom", "marginLeft", "paddingTop", "paddingRight", "paddingBottom", "paddingLeft",
+      "borderTopWidth", "borderRightWidth", "borderBottomWidth", "borderLeftWidth", "borderTopLeftRadius", "borderBottomRightRadius",
+      "fontFamily", "fontSize", "fontWeight", "fontStyle", "lineHeight", "verticalAlign", "listStyleType", "transitionDuration", "cursor"];
+    // Drawings are placed by their own attributes; their outer element is measured like any other.
+    return [...root.querySelectorAll("*")].filter((e) => e.tagName === "svg" || !e.closest("svg")).map((e) => {
+      const style = getComputedStyle(e), box = e.getBoundingClientRect();
+      // The status bar's figures change by themselves, and move what is beside them.
+      const place = e.closest(".ks-status") || !(box.width || box.height) ? "" : [box.x - at.x, box.y - at.y, box.width, box.height].map((v) => Math.round(v * 10) / 10).join(" ");
+      return {
+        name: `<${e.tagName.toLowerCase()}${e.classList.length ? ` class="${[...e.classList].join(" ")}"` : ""}>`,
+        text: e.childElementCount ? "" : (e.textContent ?? "").slice(0, 40),
+        place,
+        style: props.map((p) => [p, style[p]]),
+      };
+    });
+  });
+  // The IDE also changes by itself (a message goes away, a figure is refreshed).
+  // That shows in one measurement, and a rule that reaches in shows in all.
+  let lines = [];
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const before = await measure();
+    const added = await page.addStyleTag({ content: css });
+    // Longer than the transition that Kaggle's rule gives a button.
+    await page.waitForTimeout(600);
+    const after = await measure();
+    await added.evaluate((e) => e.remove());
+    lines = [];
+    if (before.length !== after.length || before.some((x, i) => x.name !== after[i].name)) {
+      lines.push("the IDE's elements changed while they were measured");
+    } else {
+      before.forEach((x, i) => {
+        const y = after[i], changed = [];
+        if (x.text !== y.text) return;
+        if (x.place !== y.place) changed.push(`box ${x.place || "none"} -> ${y.place || "none"}`);
+        x.style.forEach(([p, v], k) => { if (v !== y.style[k][1]) changed.push(`${p} ${v} -> ${y.style[k][1]}`); });
+        if (changed.length) lines.push(`${x.name}${x.text ? ` ${JSON.stringify(x.text)}` : ""}: ${changed.join(", ")}`);
+      });
+    }
+    if (!lines.length) break;
+    await page.waitForTimeout(700);
+  }
+  return lines;
+}
+
+/**
+ * The boxes around the IDE, inside its notebook cell, whose content is wider
+ * than they are: each of them shows a scrollbar under the IDE.
+ */
+export function scrollsSideways(page) {
+  return page.evaluate(() => {
+    const found = [];
+    for (let e = document.querySelector(".ks-root").parentElement; e && !e.classList.contains("jp-Cell"); e = e.parentElement) {
+      if (e.scrollWidth > e.clientWidth && getComputedStyle(e).overflowX !== "visible") found.push(`${e.className}: ${e.scrollWidth} in ${e.clientWidth}`);
+    }
+    return found;
+  });
+}

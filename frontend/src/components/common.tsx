@@ -40,6 +40,7 @@ const PATHS: Record<string, string> = {
   panel: "M2 3h12v10H2zM2 10h12",
   check: "M3 8l3 3 7-7",
   warn: "M8 2l6 11H2zM8 6v3M8 11h.01",
+  error: "M8 14A6 6 0 1 0 8 2a6 6 0 0 0 0 12zM6 6l4 4M10 6l-4 4",
   info: "M8 14A6 6 0 1 0 8 2a6 6 0 0 0 0 12zM8 7v4M8 5h.01",
   branch: "M5 3v10M11 3a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM11 7c0 3-6 2-6 4",
   diff: "M5 2v8M2 5h6M8 12h6M11 6v10",

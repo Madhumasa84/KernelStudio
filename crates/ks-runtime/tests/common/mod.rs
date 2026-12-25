@@ -19,9 +19,16 @@ pub struct Client {
 }
 
 pub fn spawn_raw() -> (Child, ChildStdin, Receiver<Packet>) {
+    spawn_env(&[])
+}
+
+/// Start the runtime with extra environment variables, for example a PATH
+/// that holds only what a test put there.
+pub fn spawn_env(env: &[(&str, &std::path::Path)]) -> (Child, ChildStdin, Receiver<Packet>) {
     let mut child = Command::new(env!("CARGO_BIN_EXE_kernelstudio-runtime"))
         // Prevent developer signing settings and aliases from affecting disposable repos.
         .env("GIT_CONFIG_GLOBAL", "/dev/null")
+        .envs(env.iter().copied())
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         // KS_TEST_STDERR=1 shows the runtime's log while debugging a test.
@@ -65,13 +72,28 @@ pub fn config(dir: &std::path::Path) -> Value {
     })
 }
 
+/// A workspace whose kernel "runs" from a virtual environment, so that
+/// `venv/bin` is searched first for tools.
+pub fn venv(dir: &std::path::Path) -> Value {
+    let venv = dir.join("venv");
+    std::fs::create_dir_all(venv.join("bin")).unwrap();
+    std::fs::write(venv.join("pyvenv.cfg"), "home = /usr/bin\n").unwrap();
+    let mut cfg = config(dir);
+    cfg["python"] = json!(venv.join("bin/python"));
+    cfg
+}
+
 impl Client {
     pub fn start(dir: &std::path::Path) -> Client {
         Self::start_with(config(dir))
     }
 
     pub fn start_with(cfg: Value) -> Client {
-        let (child, stdin, rx) = spawn_raw();
+        Self::start_env(cfg, &[])
+    }
+
+    pub fn start_env(cfg: Value, env: &[(&str, &std::path::Path)]) -> Client {
+        let (child, stdin, rx) = spawn_env(env);
         let mut c = Client {
             child,
             stdin: Some(stdin),

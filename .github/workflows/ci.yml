@@ -215,10 +215,14 @@ jobs:
           IPYKERNEL: ${{ matrix.ipykernel }}
           APP: ${{ matrix.app }}
           APP_VERSION: ${{ matrix.app_version }}
+          # The linter and formatter that e2e/editor.mjs drives the editor with.
+          RUFF: ${{ (github.event_name == 'schedule' || inputs.newest) && 'newest' || '0.17.8' }}
+          # The language server of e2e/lsp.mjs.
+          BASEDPYRIGHT: ${{ (github.event_name == 'schedule' || inputs.newest) && 'newest' || '1.40.3' }}
         run: |
           pin() { if [ "$2" = newest ]; then echo "$1"; else echo "$1==$2"; fi; }
           python -m pip install dist/*.whl "$(pin jupyterlab "$JUPYTERLAB")" "$(pin ipykernel "$IPYKERNEL")" \
-            ${APP:+"$(pin "$APP" "$APP_VERSION")"}
+            "$(pin ruff "$RUFF")" "$(pin basedpyright "$BASEDPYRIGHT")" ${APP:+"$(pin "$APP" "$APP_VERSION")"}
       - name: JupyterHub's proxy
         if: matrix.host == 'hub'
         env:

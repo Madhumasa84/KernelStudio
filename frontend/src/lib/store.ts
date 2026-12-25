@@ -1,4 +1,6 @@
 import { create } from "zustand";
+import type { FileProblems } from "./problems";
+import { isConfigured, readConfigs, type RunConfig } from "./run";
 import type { ConnState, Transport } from "./transport";
 import { RpcError, errorText } from "./transport";
 
@@ -25,6 +27,14 @@ export interface Settings {
   tabSize: number;
   wordWrap: boolean;
   scrollback: number;
+  /** Check files with the installed linter when they are opened and saved. */
+  lint: boolean;
+  /** Format with the installed formatter on Save (not on autosave). */
+  formatOnSave: boolean;
+  /** Use an installed Python language server for the open files. */
+  languageServer: boolean;
+  /** Which server to install has been said, once. */
+  languageServerHint: boolean;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -37,9 +47,13 @@ export const DEFAULT_SETTINGS: Settings = {
   tabSize: 4,
   wordWrap: false,
   scrollback: 5000,
+  lint: true,
+  formatOnSave: false,
+  languageServer: true,
+  languageServerHint: false,
 };
 
-export type TabKind = "file" | "diff" | "image" | "video" | "markdown" | "table" | "chart" | "welcome" | "text";
+export type TabKind = "file" | "diff" | "image" | "video" | "markdown" | "table" | "notebook" | "chart" | "welcome" | "text";
 
 export interface Tab {
   key: string;
@@ -100,7 +114,15 @@ interface State {
   splitTerm: number | null;
   /** The command line under a terminal; null follows the transport (see lineInputOn). */
   lineInput: boolean | null;
-  bottomTab: "terminal" | "output";
+  bottomTab: "terminal" | "problems" | "output";
+  /** What the linter and the language server found, by open file (the tab's key). */
+  problems: Record<string, FileProblems>;
+  /** How Run starts a file, by the file's key; only files that were given options. */
+  runConfigs: Record<string, RunConfig>;
+  /** The file that was run last, for "Run again". */
+  lastRun: { root: string; path: string } | null;
+  /** The file (its key) whose run options are shown under the editor toolbar. */
+  runOptions: string | null;
   output: { ts: number; level: "info" | "error"; text: string }[];
   toasts: Toast[];
   dialog: DialogSpec | null;
@@ -131,6 +153,10 @@ export const useStore = create<State>(() => ({
   splitTerm: null,
   lineInput: null,
   bottomTab: "terminal",
+  problems: {},
+  runConfigs: {},
+  lastRun: null,
+  runOptions: null,
   output: [],
   toasts: [],
   dialog: null,
@@ -250,24 +276,48 @@ export async function loadSettings() {
   try {
     const r = await rpc().call("settings.get");
     const ui = r.settings?.ui ?? {};
-    set({ settings: { ...DEFAULT_SETTINGS, ...ui } });
+    set({ settings: { ...DEFAULT_SETTINGS, ...ui }, runConfigs: readConfigs(r.settings?.run) });
   } catch {
     /* defaults */
   }
 }
 
-let saveTimer: ReturnType<typeof setTimeout> | undefined;
+let writes: Promise<unknown> = Promise.resolve();
+/**
+ * Change the stored settings. The runtime keeps them as one document, so a
+ * change is read, modify, write: one at a time, or two kinds of change made
+ * together would overwrite each other.
+ */
+export function storeSettings(change: (cur: any) => any): Promise<void> {
+  const done = writes.then(async () => {
+    const cur = (await rpc().call("settings.get")).settings ?? {};
+    await rpc().call("settings.set", { settings: change(cur) });
+  });
+  writes = done.catch(() => {});
+  return done;
+}
+
+/** Store one part of the settings a moment after the last change to it. */
+function storeSoon(part: "ui" | "run", value: () => unknown, failed: string) {
+  clearTimeout(saveTimers[part]);
+  saveTimers[part] = setTimeout(() => {
+    storeSettings((cur) => ({ ...cur, [part]: value() })).catch((e) => showError(e, failed));
+  }, 500);
+}
+const saveTimers: Record<string, ReturnType<typeof setTimeout> | undefined> = {};
+
 export function updateSettings(patch: Partial<Settings>) {
   set((s) => ({ settings: { ...s.settings, ...patch } }));
-  clearTimeout(saveTimer);
-  saveTimer = setTimeout(async () => {
-    try {
-      const cur = (await rpc().call("settings.get")).settings ?? {};
-      await rpc().call("settings.set", { settings: { ...cur, ui: get().settings } });
-    } catch (e) {
-      showError(e, "Saving settings failed");
-    }
-  }, 500);
+  storeSoon("ui", () => get().settings, "Saving settings failed");
+}
+
+/** Keep how Run starts a file (its key); an empty configuration forgets it. */
+export function setRunConfig(key: string, c: RunConfig) {
+  set((s) => {
+    const { [key]: _old, ...rest } = s.runConfigs;
+    return { runConfigs: isConfigured(c) ? { ...rest, [key]: c } : rest };
+  });
+  storeSoon("run", () => get().runConfigs, "Saving the run options failed");
 }
 
 // ---------------------------------------------------------------- formatting

@@ -67,8 +67,9 @@ python -m kernelstudio doctor
     idle and 35.15 s during a busy cell. Its current live report fails the
     release gate. The transport was reworked after that run and a command
     line was added for typing over the slow link
-    ([details](docs/KAGGLE_VALIDATION.md)); this has not run on Kaggle
-    yet, and input still waits for a busy cell there. Colab's reduced-mode probe p95 was 415 ms; terminals are
+    ([details](docs/KAGGLE_VALIDATION.md)). In one Kaggle session with a
+    source build a typed command answered in 1.47 s; the probe p95 was still
+    562.2 ms, and input still waits for a busy cell. Colab's reduced-mode probe p95 was 415 ms; terminals are
     disabled there by default. See the [hosted evidence](docs/evidence/rc2-windows-chrome/README.md).
 * **Keystroke latency** depends on the notebook server and system load. See [measurements](docs/BENCHMARKS.md).
 * **One active view per session.** If the output cell is shown in two tabs,

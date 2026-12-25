@@ -12,6 +12,8 @@ import { rust } from "@codemirror/lang-rust";
 import { yaml } from "@codemirror/lang-yaml";
 import {
   HighlightStyle,
+  Language,
+  LanguageSupport,
   StreamLanguage,
   bracketMatching,
   foldGutter,
@@ -35,8 +37,9 @@ import {
   keymap,
   lineNumbers,
   rectangularSelection,
+  tooltips,
 } from "@codemirror/view";
-import { tags as t } from "@lezer/highlight";
+import { highlightCode as highlightTokens, tags as t } from "@lezer/highlight";
 
 export type Lang =
   | "python"
@@ -93,20 +96,39 @@ export function language(l: Lang): Extension {
   }
 }
 
-// Colors come from CSS variables so the dark/light switch needs no reconfiguration.
+// Token classes; their colours are in styles.css (.ks-tok-*), from the theme's
+// variables. Fixed class names, so that code outside an editor (a notebook's
+// cells) is coloured by the same rules.
 const highlight = HighlightStyle.define([
-  { tag: [t.keyword, t.controlKeyword, t.moduleKeyword, t.operatorKeyword], color: "var(--ks-syn-keyword)" },
-  { tag: [t.string, t.special(t.string), t.regexp], color: "var(--ks-syn-string)" },
-  { tag: [t.number, t.bool, t.null, t.atom], color: "var(--ks-syn-number)" },
-  { tag: [t.comment, t.lineComment, t.blockComment, t.docComment], color: "var(--ks-syn-comment)", fontStyle: "italic" },
-  { tag: [t.function(t.variableName), t.function(t.propertyName)], color: "var(--ks-syn-function)" },
-  { tag: [t.typeName, t.className, t.namespace], color: "var(--ks-syn-type)" },
-  { tag: [t.definition(t.variableName), t.propertyName, t.attributeName], color: "var(--ks-syn-property)" },
-  { tag: [t.meta, t.annotation, t.processingInstruction], color: "var(--ks-syn-meta)" },
-  { tag: t.heading, fontWeight: "bold", color: "var(--ks-syn-keyword)" },
-  { tag: t.link, textDecoration: "underline" },
-  { tag: t.invalid, color: "var(--ks-danger)" },
+  { tag: [t.keyword, t.controlKeyword, t.moduleKeyword, t.operatorKeyword], class: "ks-tok-keyword" },
+  { tag: [t.string, t.special(t.string), t.regexp], class: "ks-tok-string" },
+  { tag: [t.number, t.bool, t.null, t.atom], class: "ks-tok-number" },
+  { tag: [t.comment, t.lineComment, t.blockComment, t.docComment], class: "ks-tok-comment" },
+  { tag: [t.function(t.variableName), t.function(t.propertyName)], class: "ks-tok-function" },
+  { tag: [t.typeName, t.className, t.namespace], class: "ks-tok-type" },
+  { tag: [t.definition(t.variableName), t.propertyName, t.attributeName], class: "ks-tok-property" },
+  { tag: [t.meta, t.annotation, t.processingInstruction], class: "ks-tok-meta" },
+  { tag: t.heading, class: "ks-tok-heading" },
+  { tag: t.link, class: "ks-tok-link" },
+  { tag: t.invalid, class: "ks-tok-invalid" },
 ]);
+
+/**
+ * Colour code that is not in an editor: `put` is called with each piece of
+ * text and its token classes ("" for plain text), `newline` between lines.
+ */
+export function highlightCode(code: string, lang: Lang, put: (text: string, classes: string) => void, newline: () => void) {
+  const l = language(lang);
+  const parser = l instanceof LanguageSupport ? l.language.parser : l instanceof Language ? l.parser : null;
+  if (!parser) {
+    code.split("\n").forEach((line, i) => {
+      if (i) newline();
+      if (line) put(line, "");
+    });
+    return;
+  }
+  highlightTokens(code, parser.parse(code), highlight, put, newline);
+}
 
 export const baseTheme = EditorView.theme({
   "&": { height: "100%", backgroundColor: "var(--ks-editor-bg)", color: "var(--ks-fg)" },
@@ -121,9 +143,28 @@ export const baseTheme = EditorView.theme({
   ".cm-panels": { backgroundColor: "var(--ks-panel-bg)", color: "var(--ks-fg)" },
   ".cm-panel input, .cm-panel button": { fontSize: "12px" },
   ".cm-tooltip": { backgroundColor: "var(--ks-panel-bg)", border: "1px solid var(--ks-border)" },
+  // Hover and completion documentation: scrolls instead of filling the editor.
+  ".cm-tooltip-hover": { maxWidth: "min(80ch, 90%)", maxHeight: "300px", overflow: "auto" },
+  ".cm-lsp-documentation": { whiteSpace: "normal", fontSize: "12px" },
+  ".cm-lsp-documentation pre": { whiteSpace: "pre-wrap", fontFamily: "var(--ks-mono)" },
+  ".cm-lsp-documentation a": { color: "var(--ks-accent)" },
+  // Problems: themed underlines instead of the lint package's fixed-colour images.
+  ".cm-lintRange": { backgroundImage: "none", textDecorationLine: "underline", textDecorationStyle: "wavy", textDecorationSkipInk: "none", textUnderlineOffset: "3px" },
+  ".cm-lintRange-error": { textDecorationColor: "var(--ks-danger)" },
+  ".cm-lintRange-warning": { textDecorationColor: "var(--ks-warn)" },
+  ".cm-lintPoint:after": { borderBottomColor: "var(--ks-warn)" },
+  ".cm-lintPoint-error:after": { borderBottomColor: "var(--ks-danger)" },
+  ".cm-diagnostic": { fontFamily: "var(--ks-mono)", fontSize: "12px" },
+  ".cm-diagnostic-error": { borderLeftColor: "var(--ks-danger)" },
+  ".cm-diagnostic-warning": { borderLeftColor: "var(--ks-warn)" },
 });
 
+/** Completion without a language server: names in the file, when asked for. */
+export const localCompletion = autocompletion({ activateOnTyping: false });
+
 export const compartments = {
+  /** Completion, and with a language server its hover and definitions (lsp.ts). */
+  assist: new Compartment(),
   language: new Compartment(),
   readOnly: new Compartment(),
   tabSize: new Compartment(),
@@ -158,7 +199,9 @@ export function createState(doc: string, path: string, opts: EditorOptions, extr
       syntaxHighlighting(highlight),
       bracketMatching(),
       closeBrackets(),
-      autocompletion({ activateOnTyping: false }),
+      compartments.assist.of(localCompletion),
+      // The editor's frame cuts off what sticks out: place tooltips inside it.
+      tooltips({ tooltipSpace: (view) => view.scrollDOM.getBoundingClientRect() }),
       rectangularSelection(),
       crosshairCursor(),
       highlightActiveLine(),

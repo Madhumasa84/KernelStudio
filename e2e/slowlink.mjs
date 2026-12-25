@@ -16,7 +16,11 @@
 //   * the command line under the terminal: typing sends nothing, Enter sends
 //     the line, Up recalls it,
 //   * that output printed after 14 quiet seconds appears without a key press,
+//   * that a reply arrives unchanged when its text looks like TeX,
 //   * that a quiet IDE sends nothing (no keep-alive traffic).
+// It also checks how the IDE sits in such a page: the rules that Kaggle's
+// page has for bare elements change nothing in it, and the cell's output
+// has no scrollbar of its own under it.
 // REPORT_ONLY=1 prints the numbers without applying the limits. This is a
 // local model of the link: it is not evidence about Kaggle itself.
 //
@@ -24,7 +28,7 @@
 
 import { mkdirSync, writeFileSync } from "node:fs";
 import { chromium } from "playwright-core";
-import { SERVER as URL, TOKEN, hostError, kernelIdle, openNotebook } from "./host.mjs";
+import { SERVER as URL, TOKEN, hostError, kernelIdle, openNotebook, restyledByPage, scrollsSideways } from "./host.mjs";
 
 const OUT = process.env.OUT ?? "out";
 const DELAY = Number(process.env.LINK_DELAY_MS ?? 240);
@@ -110,6 +114,14 @@ try {
   await ide.locator(".ks-status.conn-connected").waitFor({ timeout: 90000 });
   check("The IDE connects over stock ipywidgets", true, `link delay ${DELAY} ms each way`);
 
+  // ------------------------------------------------------------ in Kaggle's page
+  await ide.locator(".ks-welcome h1").waitFor({ timeout: 30000 });
+  await page.waitForTimeout(1500);
+  const wide = await scrollsSideways(page);
+  check("The cell's output is no wider than its box: no scrollbar under the IDE", wide.length === 0, wide.join(" | "));
+  const restyled = await restyledByPage(page);
+  check("Kaggle's page rules for buttons, headings and lists change nothing in the IDE", restyled.length === 0, restyled.length ? `${restyled.length} elements, first: ${restyled.slice(0, 3).join(" | ")}`.slice(0, 700) : "");
+
   await ide.getByRole("button", { name: "New terminal" }).first().click();
   await page.locator(".ks-term-pane .xterm-rows").first().waitFor();
   await waitTerm(/\$$/m, 60000);
@@ -193,6 +205,15 @@ try {
     await waitTerm(/^late-\d{13}$/m, 30000).then(() => { results.timings.late_output_after_key_ms = Date.now() - t; }, () => {});
     await page.keyboard.press("Backspace");
   }
+
+  // ------------------------------------------------------------ text that looks like TeX
+  // Replies pass through a label, whose text the notebook typesets.
+  const TEX = String.raw`tex \[x\] \(y\) \_z $w$.txt`;
+  await focusTerm();
+  await page.keyboard.type(`touch '${TEX}'\n`, { delay: 20 });
+  check("A reply with backslashes and dollar signs arrives as it was sent",
+    await ide.locator(".ks-tree").getByText(TEX, { exact: true }).waitFor({ timeout: 20000 }).then(() => true, () => false),
+    (await ide.locator(".ks-tree").allTextContents()).join(" ").slice(0, 200) || (await page.locator(".ks-kaggle").textContent()).slice(-200));
 
   // ------------------------------------------------------------ quiet means quiet
   await page.waitForTimeout(15000);

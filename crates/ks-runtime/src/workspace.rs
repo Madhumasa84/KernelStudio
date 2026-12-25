@@ -620,7 +620,7 @@ fn export(ctx: &Ctx, p: ExportParams, freeze: Option<String>) -> RpcResult<Value
         included["experiments"] = json!({"entry": EXP_ENTRY, "size": n, "sha256": sha});
     }
     if p.settings {
-        let s = serde_json::to_vec_pretty(&settings::load(ctx))?;
+        let s = serde_json::to_vec_pretty(&settings::portable(ctx))?;
         zip.start_file(SETTINGS_ENTRY, options())
             .map_err(|e| RpcError::internal(e.to_string()))?;
         zip.write_all(&s)?;
@@ -1033,10 +1033,7 @@ fn restore(ctx: &Ctx, p: RestoreParams) -> RpcResult<Value> {
             .read_to_end(&mut raw)?;
         let r = serde_json::from_slice::<Value>(&raw)
             .map_err(RpcError::from)
-            .and_then(|v| settings::validate(&v).map(|_| v))
-            .and_then(|v| {
-                settings::write_private(&settings::path(ctx), &serde_json::to_vec_pretty(&v)?)
-            });
+            .and_then(|v| settings::adopt(ctx, v));
         extras["settings"] = match r {
             Ok(()) => json!({"restored": true}),
             Err(e) => json!({"error": e.message}),

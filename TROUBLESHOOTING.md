@@ -84,8 +84,8 @@ That brings typing latency to about 27 ms. Hosted platforms (Kaggle, Colab)
 run their own servers, so this cannot be changed there.
 
 On **Kaggle** every key typed in the terminal takes a round trip of the
-notebook's widget link before it shows, about half a second in the recorded
-session. Use the **command line** under the terminal instead: what you type
+notebook's widget link before it shows, 0.7 to 0.9 seconds in the session of
+2026-12-25. Use the **command line** under the terminal instead: what you type
 there shows at once, and Enter sends the whole line. Up and Down recall
 earlier lines, and Ctrl+C on an empty line interrupts the running program.
 
@@ -99,6 +99,9 @@ earlier lines, and Ctrl+C on an empty line interrupts the running program.
   widget link, `kernel_ms` in Python.
 * While a notebook cell runs, Kaggle's kernel handles nothing else, so
   terminal input waits for the cell to finish.
+* Files that a cell or another program writes appear in the explorer with
+  your next action in the IDE. The same holds on Colab after ten quiet
+  seconds.
 
 ## A feature is greyed out
 
@@ -147,6 +150,78 @@ reasons:
   process manager: **Terminate** sends SIGTERM to the process group, and
   **Kill** sends SIGKILL after confirmation.
 * **Copy and paste:** Ctrl+Shift+C / Ctrl+Shift+V (Cmd+Shift on macOS).
+
+## Problems, Format and Run
+
+* **No problems are shown for a Python file.** The check uses `ruff` from
+  the notebook's environment, and the **Problems** tab says so when it is
+  missing: run `pip install ruff` in a terminal, then save the file or open
+  it again. A ruff that only your login shell finds (added to `PATH` in
+  `~/.bashrc`) is not used. The check is a setting: **Settings → Check
+  Python files for problems (ruff)**.
+* **Other problems than on the command line.** The tools read the
+  project's configuration from the file's folder upwards (`ruff.toml`,
+  `pyproject.toml`), as they do in a terminal started there. Only `.py`
+  and `.pyi` files are checked.
+* **"no Python formatter is installed" / "rustfmt is not installed".**
+  Install the formatter in the notebook's environment (`pip install ruff`,
+  `rustup component add rustfmt`). Nothing is installed for you.
+* **A file was "saved without formatting".** The formatter could not parse
+  the file, and its message is in the **Output** tab. The file is saved as
+  you typed it.
+* **No completion, hover or type errors in Python files.** They come from a
+  language server in the notebook's environment: `pip install basedpyright`
+  in a terminal, then **Restart the Python language server** in the command
+  palette (Ctrl+Shift+P). The **Output** tab says which server is used.
+  * `basedpyright` is used first, then `pylsp`, then
+    `jedi-language-server`. Only basedpyright checks types. pylsp reports
+    problems only with `pyflakes` installed (`pip install
+    "python-lsp-server[pyflakes]"`), and jedi-language-server reports syntax
+    errors only.
+  * The `pyright` package is not used, because it downloads Node.js the
+    first time it starts. basedpyright is built from the same code.
+  * Files longer than 300,000 characters are left out.
+  * On Kaggle's transport the list opens with Ctrl+Space, not while you type.
+* **A package is reported as missing, or its names are unknown.** The server
+  looks at the packages of the notebook's Python. A project with a virtual
+  environment of its own can name it in `pyrightconfig.json` (`venvPath` and
+  `venv`).
+* **"… is unknown import symbol" for a file of your own.** basedpyright looks in
+  the workspace folder first, then in the installed packages, and only then
+  beside the importing file. So `from helper import f` in a subfolder finds an
+  installed package called `helper` instead of your `helper.py`; Kaggle's image has
+  one. Name the subfolder in a `pyrightconfig.json` in the workspace folder,
+  `{"extraPaths": ["my_project"]}`, and restart the language server, or rename the file.
+* **A new file or a new package is not known.** A new file is noticed when it is saved
+  in the IDE or when its folder is open in the explorer. After `pip install`, restart
+  the language server.
+* **Completion does not suggest names that need an import.** That would read
+  every file of the workspace: with 4,000 files basedpyright took more than
+  2 GB of memory. It is turned off.
+* **The language server uses too much memory.** basedpyright takes 400
+  to 500 MB while Python files of a small project are open. Close them and it stops after 10
+  minutes, or stop it in **Processes**, or turn it off in **Settings**. If the
+  page is closed with Python files open, it stays until the page is opened
+  again or the kernel stops.
+* **A dialog "Message from basedpyright", or a second server process.** That
+  one belongs to JupyterLab, which starts language servers of its own for
+  notebooks when they are installed in the environment JupyterLab runs in.
+  With basedpyright 1.40.3, JupyterLab 4.7.0 shows "Received redundant open
+  text document command" when a notebook is open in a second tab, also
+  without KernelStudio. The message can be closed. To turn JupyterLab's
+  servers off, start it with
+  `jupyter lab --LanguageServerManager.autodetect=False`.
+* **"… has stopped".** The server crashed or was stopped, and it is not
+  started again by itself. Use **Restart the Python language server**.
+* **Run ignores my arguments.** They belong to one file: open that file
+  and the arrow beside **Run**. A file that was renamed or moved starts
+  without options. `$HOME` and `*.py` are passed as typed, because no shell
+  is involved; use a shell script, or `bash -c` as the interpreter, when
+  you need expansion.
+* **A notebook shows "An interactive output (HTML with scripts) is not
+  shown".** The notebook view shows saved outputs without running
+  anything, so widgets and plots that are drawn by a script are left out.
+  Open the notebook in Jupyter to see them.
 
 ## Coding agents
 

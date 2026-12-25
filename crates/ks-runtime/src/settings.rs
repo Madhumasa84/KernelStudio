@@ -85,6 +85,32 @@ pub fn custom_agents(ctx: &Ctx) -> Vec<CustomAgent> {
         .unwrap_or_default()
 }
 
+/// The part of the settings that stays with this workspace: a file's run
+/// options are commands and environment values. An archive does not carry
+/// them out, and one made elsewhere cannot bring them in.
+const LOCAL_ONLY: &str = "run";
+
+/// The settings as a workspace archive holds them.
+pub fn portable(ctx: &Ctx) -> Value {
+    let mut s = load(ctx);
+    if let Some(o) = s.as_object_mut() {
+        o.remove(LOCAL_ONLY);
+    }
+    s
+}
+
+/// Take the settings of a workspace archive, keeping the local part.
+pub fn adopt(ctx: &Ctx, mut v: Value) -> RpcResult<()> {
+    validate(&v)?;
+    if let Some(o) = v.as_object_mut() {
+        match load(ctx).get(LOCAL_ONLY) {
+            Some(local) => o.insert(LOCAL_ONLY.into(), local.clone()),
+            None => o.remove(LOCAL_ONLY),
+        };
+    }
+    write_private(&path(ctx), &serde_json::to_vec_pretty(&v)?)
+}
+
 pub fn validate(v: &Value) -> RpcResult<()> {
     if !v.is_object() {
         return Err(RpcError::bad_request("settings must be a JSON object"));
@@ -103,7 +129,7 @@ pub fn validate(v: &Value) -> RpcResult<()> {
 }
 
 /// Atomic write inside the private data directory.
-pub fn write_private(path: &std::path::Path, data: &[u8]) -> RpcResult<()> {
+fn write_private(path: &std::path::Path, data: &[u8]) -> RpcResult<()> {
     let tmp = path.with_extension(format!("tmp-{}", std::process::id()));
     std::fs::write(&tmp, data)?;
     std::fs::rename(&tmp, path).map_err(|e| {

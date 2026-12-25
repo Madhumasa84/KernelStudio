@@ -73,9 +73,28 @@ studio = kernelstudio.launch(colab_paid_runtime=True)
   send the line; click the terminal itself for full-screen programs.
 * **Files:** the explorer on the left. Click to open. Drag files in, or use
   upload. On Kaggle, `/kaggle/input` is read-only.
-* **Run code:** **Run** in the editor runs the current file in a new
-  terminal. **Run selection** (Shift+Enter) runs the selected lines, or the
-  current line, of a Python, shell or JavaScript file the same way.
+* **Run code:** **Run** in the editor (Ctrl+F5) runs the current file in a
+  new terminal. **Run selection** (Shift+Enter) runs the selected lines, or
+  the current line, of a Python, shell or JavaScript file the same way.
+  * The arrow beside **Run** opens the file's run options: arguments,
+    environment variables (`NAME=value`, one on each line), working folder
+    and interpreter. They are kept with your settings as plain text and
+    are left out of workspace exports, so set a secret in the terminal
+    instead.
+  * **Run again** (Ctrl+Shift+F5) repeats the last run, whichever file is
+    in front.
+* **Check and format code:** with `ruff` in the notebook's environment
+  (`pip install ruff`), problems in Python files are underlined when a
+  file is opened or saved and listed in the **Problems** tab of the bottom
+  panel. **Format** (Shift+Alt+F) formats Python with ruff or black and
+  Rust with rustfmt; **Format on Save** is in Settings.
+* **Completion, types and definitions:** run `pip install basedpyright` in a
+  terminal, then **Restart the Python language server** in the command
+  palette. Python files get completion while you type (or Ctrl+Space), type
+  errors, documentation on hover, and F12 or Ctrl+click to go to a
+  definition. `python-lsp-server` and `jedi-language-server` work too.
+* **Notebooks:** a `.ipynb` file opens as a read-only page with its saved
+  outputs. **Open as text** shows its JSON.
 * **Coding agents:** the **Coding agents** button low in the activity bar
   (Ctrl+Alt+A). Launch an installed agent, or install one after confirming the command. Sign in the
   way the agent asks, in its terminal. Tick **Work on a separate Git branch

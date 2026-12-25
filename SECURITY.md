@@ -104,7 +104,15 @@ notebook platform itself, and the security of the agents' own services.
 ### Rendering untrusted content
 
 * Markdown is rendered with DOMPurify: no scripts, event handlers, inline
-  styles, forms, iframes, remote images or `javascript:` links.
+  styles, forms, iframes, remote images or `javascript:` links, and no
+  `class` or `id` from the file, so content cannot look like part of the
+  IDE.
+* A saved notebook (`.ipynb`) is shown read-only and nothing in it runs.
+  Its Markdown and HTML outputs go through the same sanitizer. Pictures
+  are `data:` URLs built from checked base64, and SVG is shown only inside
+  `<img>`. Outputs that need scripts (widgets, interactive plots) are left
+  out with a note. Text outputs are shown as text without their escape
+  sequences.
 * Images and video are shown through `<img>`/`<video>` from `blob:` URLs. SVG
   inside `<img>` cannot run script. Size limits apply (50 MB images, 300 MB
   video).
@@ -126,6 +134,39 @@ notebook platform itself, and the security of the agents' own services.
   end-to-end test checks that no runtime remains after kernel shutdown.
 * Commands are built from argument vectors, never shell strings, with stdin
   from `/dev/null`, bounded output capture and timeouts.
+* Linting and formatting (`code.lint`, `code.format`) run the `ruff`,
+  `black` or `rustfmt` that is installed in the notebook's environment,
+  with the text on stdin. They read the project's configuration files.
+  Only tools that are configured by data are run this way, because lint
+  runs when a file is opened: a tool that loads plugins from the project
+  would run a cloned repository's code before you chose to run anything.
+  The formatter's answer goes to the editor buffer; the runtime writes
+  nothing.
+* A Python language server (`lsp.*`) reads the whole project as soon as one
+  of its files is open, so only servers that can do so without running it
+  are started: basedpyright, pylsp and jedi-language-server.
+  * They start outside the project's folder, so that the project's
+    `json.py` is not imported as theirs, and are given the notebook's own
+    interpreter, so that a `.venv/bin/python` in a cloned repository is not
+    run. pylsp's mypy, pylint, flake8 and rope plugins, which can load code
+    that a project names, are off. rust-analyzer runs build scripts and is
+    not offered.
+  * It is a child process on pipes. KernelStudio opens no port for it,
+    and none of the three downloads anything when it starts. The `pyright`
+    package does, and is not used.
+  * The browser never sends it a message of its own: the runtime checks each
+    path as for any other file, and writes the message. A definition outside
+    the workspace is shown as text and cannot be opened.
+  * Hover and completion texts are content of the project and its packages,
+    and pass through the same sanitizer as Markdown.
+  * It starts only where the provider allows terminals.
+* A file's run options (arguments, environment, working folder,
+  interpreter) are your own command line, as in a terminal. They are stored
+  as plain text with the settings (`.kernelstudio/settings.json` at the top
+  of the workspace), so do not put a secret in them. A workspace export
+  leaves them out, and restoring an archive's preferences keeps yours: an
+  archive cannot bring a command for **Run**. See residual risk 8 for a
+  workspace folder that someone else prepared.
 
 ### Git
 
@@ -222,6 +263,16 @@ that may have been exported.
 6. **Platform transports.** On hosted platforms, messages pass through the
    provider's infrastructure, as all notebook traffic does.
 7. **Optional extras require Python 3.11+.** On Python 3.9 and 3.10 the extras install nothing because the available dependency releases have unresolved advisories. The core install was clean in the tested Python 3.9/3.10 resolutions; do not claim those extras are supported there.
+8. **Settings come with the workspace folder.** Custom agent commands and
+   run options are read from `.kernelstudio/settings.json` at the top of
+   the workspace. A repository that is cloned into the workspace is a
+   subfolder, and its files are not read as settings. But if the workspace
+   folder itself comes from someone else (Jupyter started inside a
+   repository that has a `.kernelstudio` folder checked in), their agents
+   are listed, marked **custom**, and their run options apply to **Run**.
+   The arrow beside **Run** is highlighted for a file that has options, and
+   opens them. Running anything in such a folder already runs its author's
+   code.
 
 The full audit, with the tests behind each control, is in
 [docs/SECURITY_AUDIT.md](docs/SECURITY_AUDIT.md).

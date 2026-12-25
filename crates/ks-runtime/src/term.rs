@@ -605,12 +605,21 @@ struct CreateParams {
     kind: String,
     #[serde(default)]
     name: Option<String>,
-    /// Working directory for shells.
+    /// Working directory for shells, and for a run instead of the file's folder.
     #[serde(default)]
     cwd: Option<PathRef>,
     /// File to run for `kind: "run"`.
     #[serde(default)]
     file: Option<PathRef>,
+    /// A run's configuration: arguments after the file, variables added to
+    /// the environment, and the command that runs the file instead of the
+    /// one its extension picks (`["python3.11", "-X", "dev"]`).
+    #[serde(default)]
+    args: Vec<String>,
+    #[serde(default)]
+    env: std::collections::BTreeMap<String, String>,
+    #[serde(default)]
+    interpreter: Vec<String>,
     /// Code to run for `kind: "snippet"` ("run selection").
     #[serde(default)]
     code: Option<String>,
@@ -673,8 +682,51 @@ fn write_snippet(ctx: &Ctx, lang: &str, code: &str) -> RpcResult<PathBuf> {
     Ok(path)
 }
 
-/// Interpreter command for "run current file".
-fn run_argv(ctx: &Ctx, path: &Path) -> RpcResult<Vec<OsString>> {
+const MAX_RUN_ARGS: usize = 256;
+const MAX_RUN_ENV: usize = 64;
+const MAX_RUN_TEXT: usize = 32 * 1024;
+
+/// A run configuration is the user's own command line: it is bounded and
+/// well formed, not restricted. A terminal runs anything already.
+fn check_run_options(p: &CreateParams) -> RpcResult<()> {
+    let configured = !(p.args.is_empty() && p.env.is_empty() && p.interpreter.is_empty());
+    if configured && p.kind != "run" {
+        return Err(RpcError::bad_request(
+            "args, env and interpreter belong to a run",
+        ));
+    }
+    let text_ok = |s: &String| s.len() <= MAX_RUN_TEXT && !s.contains('\0');
+    if p.args.len() > MAX_RUN_ARGS || !p.args.iter().all(text_ok) {
+        return Err(RpcError::bad_request("too many or too long run arguments"));
+    }
+    if p.interpreter.len() > 32
+        || !p.interpreter.iter().all(text_ok)
+        || p.interpreter.first().is_some_and(String::is_empty)
+    {
+        return Err(RpcError::bad_request("invalid interpreter command"));
+    }
+    let name_ok = |n: &String| {
+        !n.is_empty()
+            && n.len() <= 128
+            && !n.as_bytes()[0].is_ascii_digit()
+            && n.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_')
+    };
+    if p.env.len() > MAX_RUN_ENV || !p.env.iter().all(|(k, v)| name_ok(k) && text_ok(v)) {
+        return Err(RpcError::bad_request(
+            "environment variables need names of letters, digits and _, and at most 64 of them",
+        ));
+    }
+    Ok(())
+}
+
+/// Command for "run current file": the configured interpreter, else the one
+/// the file's extension picks.
+fn run_argv(ctx: &Ctx, path: &Path, interpreter: &[String]) -> RpcResult<Vec<OsString>> {
+    if !interpreter.is_empty() {
+        let mut v: Vec<OsString> = interpreter.iter().map(OsString::from).collect();
+        v.push(path.as_os_str().to_os_string());
+        return Ok(v);
+    }
     let ext = path
         .extension()
         .and_then(|e| e.to_str())
@@ -693,7 +745,7 @@ fn run_argv(ctx: &Ctx, path: &Path) -> RpcResult<Vec<OsString>> {
                 codes::UNSUPPORTED,
                 format!("don't know how to run .{ext} files"),
             )
-            .hint("Run it from a terminal instead. Supported: .py .sh .js .mjs .rb .r .jl"));
+            .hint("Set an interpreter in the file's run options, or run it from a terminal. Known: .py .sh .js .mjs .rb .r .jl"));
         }
     };
     Ok(v)
@@ -704,6 +756,8 @@ pub async fn rpc(ctx: &Arc<Ctx>, m: &str, p: Value, _att: Vec<u8>) -> RpcResult<
         "term.create" => {
             ctx.require("terminal")?;
             let p: CreateParams = params(p)?;
+            check_run_options(&p)?;
+            let mut meta = json!({});
             let (argv, cwd, name) = match p.kind.as_str() {
                 "shell" => {
                     let cwd = match &p.cwd {
@@ -723,12 +777,19 @@ pub async fn rpc(ctx: &Arc<Ctx>, m: &str, p: Value, _att: Vec<u8>) -> RpcResult<
                     let res = resolve(root, &f.path, true, rustix::fs::OFlags::PATH)?;
                     res.file()?;
                     let abs = root.abs(&res.rel);
-                    let cwd = abs
-                        .parent()
-                        .map(Path::to_path_buf)
-                        .unwrap_or_else(|| root.path.clone());
+                    let cwd = match &p.cwd {
+                        Some(c) => dir_path(ctx, c)?,
+                        None => abs
+                            .parent()
+                            .map(Path::to_path_buf)
+                            .unwrap_or_else(|| root.path.clone()),
+                    };
                     let name = p.name.unwrap_or_else(|| format!("run: {}", res.rel));
-                    (run_argv(ctx, &abs)?, cwd, name)
+                    // Which file this was, so that it can be run again.
+                    meta = json!({"run": {"root": root.id, "path": res.rel}});
+                    let mut argv = run_argv(ctx, &abs, &p.interpreter)?;
+                    argv.extend(p.args.iter().map(OsString::from));
+                    (argv, cwd, name)
                 }
                 "snippet" => {
                     let code = p.code.unwrap_or_default();
@@ -753,7 +814,7 @@ pub async fn rpc(ctx: &Arc<Ctx>, m: &str, p: Value, _att: Vec<u8>) -> RpcResult<
                             .unwrap_or_else(|| ctx.roots[0].path.clone()),
                     };
                     let file = write_snippet(ctx, &lang, &code)?;
-                    let argv = run_argv(ctx, &file)?;
+                    let argv = run_argv(ctx, &file, &[])?;
                     (argv, cwd, p.name.unwrap_or_else(|| "run: selection".into()))
                 }
                 other => {
@@ -772,8 +833,8 @@ pub async fn rpc(ctx: &Arc<Ctx>, m: &str, p: Value, _att: Vec<u8>) -> RpcResult<
                         name,
                         argv,
                         cwd,
-                        env: vec![],
-                        meta: json!({}),
+                        env: p.env.into_iter().collect(),
+                        meta,
                         cols: p.cols,
                         rows: p.rows,
                     },

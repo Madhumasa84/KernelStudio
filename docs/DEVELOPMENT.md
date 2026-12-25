@@ -51,6 +51,7 @@ maturin build --release --locked -o dist        # bundles the binary, Python and
 ```bash
 cargo test --workspace                     # protocol, runtime unit + integration tests
 cargo test -p ks-runtime --test fuzz       # random hostile parameters (KS_FUZZ_SEED, KS_FUZZ_ITERS)
+cargo test -p ks-runtime --test lsp        # language servers: a stand-in, and the real ones on PATH
 cargo clippy --workspace --all-targets -- -D warnings
 cargo fmt --all --check
 python -m pytest python/tests              # uses target/{debug,release} when present
@@ -72,9 +73,9 @@ workspace, starts JupyterLab on 127.0.0.1, runs the suite and stops the
 server again.
 
 ```bash
-python -m pip install dist/kernelstudio-*.whl jupyterlab     # into a virtual environment
+python -m pip install dist/kernelstudio-*.whl jupyterlab ruff basedpyright   # into a virtual environment
 (cd e2e && pnpm install --frozen-lockfile && pnpm exec playwright-core install chromium)
-scripts/e2e-run.sh                         # jupyter, restart, responsiveness, dark, repository, slowlink, idle
+scripts/e2e-run.sh                         # jupyter, restart, responsiveness, dark, repository, slowlink, idle, editor, lsp
 scripts/e2e-run.sh jupyter                 # or only the suites you name
 ```
 
@@ -124,11 +125,12 @@ scripts/e2e-workspace.sh /tmp/ks-e2e       # prints the JupyterLab command and t
 (cd e2e && JUPYTER_TOKEN=... E2E_LAUNCH_AGENTS=1 OUT=out node jupyter.mjs)
 ```
 
-`jupyter.mjs` checks 28 behaviors, writes screenshots to `OUT`, and prints a
-JSON summary. Run `e2e-workspace.sh` again before each run: it resets the
+`jupyter.mjs` checks 30 behaviors, writes screenshots to `OUT`, and prints a
+JSON summary. Two of them make the window short and tall again: the IDE
+must then be as tall as what the notebook shows, and 760 px again. Run `e2e-workspace.sh` again before each run: it resets the
 workspace. `E2E_LAUNCH_AGENTS=1` also launches the two supported test agents if
 installed. They run with empty configuration directories and receive no
-prompts. Without it, `jupyter.mjs` checks 26 behaviors; the runner and CI
+prompts. Without it, `jupyter.mjs` checks 28 behaviors; the runner and CI
 leave it unset.
 
 `e2e/dark.mjs` checks that the IDE follows JupyterLab's dark theme. Prepare
@@ -168,16 +170,62 @@ for each.
   * It measures the echo of single keys, a quickly typed command, a line
     sent from the command line and output that arrives after a quiet time,
     and checks that an idle page sends nothing.
+  * A file name full of TeX must reach the explorer unchanged: replies pass
+    through a label, whose text the notebook typesets.
   * The limits are multiples of the round trip. `REPORT_ONLY=1` prints the
     figures without applying them, for example to compare another build.
+  * It adds the rules that Kaggle's page has for buttons, headings and
+    lists (`KAGGLE_PAGE_STYLES` in `e2e/host.mjs`, recorded in a live
+    session) and checks that no element of the IDE moves or changes its
+    text style, and that the cell's output has no scrollbar of its own.
+    `e2e/editor.mjs` repeats the first check with the Problems list and
+    with a rendered notebook, and checks that JupyterLab's own rules for
+    preformatted text leave a code cell of the notebook view as it is.
   * It is a local model of the link, not evidence about Kaggle.
 * **`e2e/idle.mjs`** checks that an idle IDE leaves its kernel idle, so a
   Jupyter server or JupyterHub that culls idle kernels still can.
   * It reads the page's kernel connection and the kernel's `last_activity`
     from the server: resource samples must arrive while the page is on
     screen, and stop when it is hidden or closed.
+  * A Python file is open meanwhile, so an installed language server must
+    be quiet too.
   * The launch cell shortens the 120 s after which a silent page is given
     up on, to keep the run near a minute.
+* **`e2e/editor.mjs`** covers the editor's code tools, run options and the
+  notebook view.
+  * It needs `ruff` in the server's Python environment: the fixture has its
+    own home folder, so a ruff of your user account is not found. Its
+    folder has a `ruff.toml` that names the rules, because a linter's
+    default rules change between releases (checked with ruff 0.12.10 and
+    0.17.8).
+  * The language server is turned off: this suite is about the linter.
+  * Problems: underlines under the right word after an emoji, the status
+    bar, the Problems tab, Format, Format on Save, and that autosave never
+    formats.
+  * Run options: arguments, environment, working folder and interpreter
+    reach a program that prints how it was started; they are still there
+    after the page is loaded again; Run again repeats the run from another
+    file.
+  * Notebook view: a saved notebook whose cells try to run a script, call
+    a handler and load a remote image must show its outputs, set no mark,
+    open no dialog and send no request.
+* **`e2e/lsp.mjs`** covers the Python language server. It needs
+  `basedpyright` and `ruff` in the server's Python environment (checked with
+  basedpyright 1.40.3).
+  * Problems of both tools with their sources, one that both report,
+    completion of a name from another file (also one that is typed there and
+    not saved), hover, go to definition with F12 and Ctrl+click, and a
+    definition outside the workspace.
+  * Documentation that contains a script and a remote image must set no mark
+    and send no request.
+  * With nothing typed for 12 seconds, neither the page nor the server may
+    send a message.
+  * The process: listed once, stopped in the Processes panel, restarted by
+    the command, found again after the page is reloaded, and gone when the
+    setting is off.
+  * `KS_LSP_IDLE_S` in the environment of the runtime shortens the 10
+    minutes after which an unused server stops. `tests/lsp.rs` and
+    `bench/lsp_memory.py` use it.
 * **`e2e/kaggle_mount.mjs`** tests the browser side of that transport
   (`python/kernelstudio/_kaggle.js`) in jsdom, without a browser:
   `node --test e2e/kaggle_mount.mjs` after `pnpm install` in `frontend/`.

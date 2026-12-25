@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Empty, ErrorBox, PanelHeader, Spinner, useAsync } from "../components/common";
 import { openFile } from "../lib/files";
-import { DEFAULT_SETTINGS, primaryRoot, prompt, roots, rpc, showError, toast, updateSettings, useStore, type Settings } from "../lib/store";
+import { DEFAULT_SETTINGS, primaryRoot, prompt, roots, rpc, showError, storeSettings, toast, updateSettings, useStore, type Settings } from "../lib/store";
 import { applyTermSettings } from "../lib/terminals";
 
 // ---------------------------------------------------------------- search
@@ -34,9 +34,9 @@ export function SearchPanel() {
         <input aria-label="Search text" placeholder={content ? "Text in files" : "File name"} value={q} onChange={(e) => setQ(e.target.value)} autoFocus />
         <div className="ks-form-row">
           <select aria-label="Location" value={root} onChange={(e) => setRoot(e.target.value)}>{rs.map((r) => <option key={r.id} value={r.id}>{r.label}</option>)}</select>
-          <label className="ks-check"><input type="checkbox" checked={content} onChange={(e) => setContent(e.target.checked)} /> contents</label>
-          <label className="ks-check"><input type="checkbox" checked={regex} onChange={(e) => setRegex(e.target.checked)} /> .*</label>
-          <label className="ks-check"><input type="checkbox" checked={cs} onChange={(e) => setCs(e.target.checked)} /> Aa</label>
+          <label className="ks-check" title="Search inside files, not only their names"><input type="checkbox" checked={content} onChange={(e) => setContent(e.target.checked)} /> contents</label>
+          <label className="ks-check" title="Regular expression"><input type="checkbox" checked={regex} onChange={(e) => setRegex(e.target.checked)} /> regex</label>
+          <label className="ks-check" title="Match case"><input type="checkbox" checked={cs} onChange={(e) => setCs(e.target.checked)} /> case</label>
         </div>
         <button className="ks-btn small primary" type="submit">Search</button>
       </form>
@@ -114,6 +114,10 @@ export function SettingsPanel() {
         <label className="ks-check"><input type="checkbox" checked={s.wordWrap} onChange={(e) => set({ wordWrap: e.target.checked })} /> Wrap long lines</label>
         <label className="ks-check"><input type="checkbox" checked={s.autosave} onChange={(e) => set({ autosave: e.target.checked })} /> Autosave</label>
         <label>Autosave delay (ms) <input type="number" min={300} max={60000} step={100} value={s.autosaveDelay} onChange={(e) => set({ autosaveDelay: clampNum(e.target.value, 300, 60000) })} /></label>
+        <label className="ks-check"><input type="checkbox" checked={s.lint} onChange={(e) => set({ lint: e.target.checked })} /> Check Python files for problems (ruff)</label>
+        <label className="ks-check"><input type="checkbox" checked={s.formatOnSave} onChange={(e) => set({ formatOnSave: e.target.checked })} /> Format on Save (ruff or black, rustfmt)</label>
+        <label className="ks-check"><input type="checkbox" checked={s.languageServer} onChange={(e) => set({ languageServer: e.target.checked, languageServerHint: false })} /> Use a Python language server (basedpyright, pylsp or jedi-language-server)</label>
+        <p className="ks-dim">All of these use the tools installed in the notebook's environment. Autosave never formats. The language server gives completion, type errors, hover and go to definition; it stays in memory while Python files are open.</p>
         <label>Terminal scrollback (lines) <input type="number" min={500} max={50000} step={500} value={s.scrollback} onChange={(e) => set({ scrollback: clampNum(e.target.value, 500, 50000) })} /></label>
         <p className="ks-dim">Scrollback applies to new terminals.</p>
         <button className="ks-btn small" onClick={() => set(DEFAULT_SETTINGS)}>Reset to defaults</button>
@@ -146,8 +150,7 @@ function CustomAgents() {
   const save = async () => {
     try {
       const agents = JSON.parse(text ?? current);
-      const cur = (await rpc().call("settings.get")).settings ?? {};
-      await rpc().call("settings.set", { settings: { ...cur, agents: { ...(cur.agents ?? {}), custom: agents } } });
+      await storeSettings((cur) => ({ ...cur, agents: { ...(cur.agents ?? {}), custom: agents } }));
       toast("Custom agents saved", "success");
       setText(null);
       reload();

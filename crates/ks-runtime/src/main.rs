@@ -10,6 +10,7 @@
 #![allow(clippy::type_complexity)]
 
 mod agents;
+mod code;
 mod config;
 mod data;
 mod error;
@@ -17,6 +18,7 @@ mod experiments;
 mod fs;
 mod git;
 mod jobs;
+mod lsp;
 mod outbox;
 mod proc;
 mod resources;

@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { fuzzy, matches } from "../lib/commands";
 import { langOf } from "../lib/editor";
 import { fmtBytes } from "../lib/store";
-import { Markdown } from "../views/EditorArea";
+import { Markdown } from "../components/Markdown";
 import { renderToStaticMarkup } from "react-dom/server";
 import { createElement } from "react";
 

@@ -213,6 +213,9 @@ settings.
 * **Agents run as their own CLIs.** KernelStudio does not parse their output,
   use private protocols, add permission-bypass flags or read their
   credential files.
-* **No language server yet.** Optional LSP support is deferred until the core
-  editor is stable (ROADMAP.md). It would run inside the notebook environment,
-  never on an external backend.
+* **Language servers behind the runtime.** An installed Python language
+  server runs as a child of the runtime, never on an external backend. The
+  frontend does not get a pipe to it: it calls typed `lsp.*` methods with
+  `(root, path)`, and the runtime writes the server's messages
+  (docs/PROTOCOL.md). Confinement, limits and the choice of server stay in
+  one place that the browser cannot go around.

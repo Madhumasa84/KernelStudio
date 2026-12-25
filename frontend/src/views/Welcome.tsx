@@ -13,6 +13,9 @@ export function Welcome() {
   // A clone needs Git, and the terminal it runs in.
   const noClone = [features.git, terminal].find((f) => f && !f.enabled);
   const validation = caps.validation ?? {};
+  // Each provider states its limits, and what it keeps, as whole sentences.
+  const sentences = (v: unknown): string[] => (Array.isArray(v) ? v.map(String) : []);
+  const session = [...sentences(caps.session_limits), ...sentences(caps.persistence?.notes)];
   return (
     <div className="ks-scroll ks-welcome">
       <h1>KernelStudio</h1>
@@ -41,11 +44,14 @@ export function Welcome() {
       {validation.status && validation.status !== "validated" ? (
         <div className="ks-info-bar">
           <Icon name="info" />
-          <span>
+          <div>
             {caps.display_name ?? "This platform"} support is{" "}
             <strong>{validation.status === "partial" ? "partially verified" : "not yet verified in a live session"}</strong>.
-            {Array.isArray(validation.evidence) && validation.evidence.length ? ` ${validation.evidence.join(" ")}` : ""}
-          </span>
+            {/* The record of what was checked is long: it is there for those who ask. */}
+            {Array.isArray(validation.evidence) && validation.evidence.length ? (
+              <details className="ks-guide"><summary>What was checked</summary>{validation.evidence.join(" ")}</details>
+            ) : null}
+          </div>
         </div>
       ) : null}
       {disabled.length ? (
@@ -60,13 +66,10 @@ export function Welcome() {
           <ul>{caps.known_incompatibilities.map((t: string, i: number) => <li key={i}>{t}</li>)}</ul>
         </section>
       ) : null}
-      {caps.session_limits ? (
+      {session.length ? (
         <section>
           <h2>Session and persistence</h2>
-          <ul>
-            {Object.entries(caps.session_limits).map(([k, v]) => <li key={k}><strong>{k.replace(/_/g, " ")}</strong>: {String(v)}</li>)}
-            {caps.persistence ? Object.entries(caps.persistence).map(([k, v]) => <li key={`p-${k}`}><strong>{k.replace(/_/g, " ")}</strong>: {String(v)}</li>) : null}
-          </ul>
+          <ul>{session.map((t, i) => <li key={i}>{t}</li>)}</ul>
         </section>
       ) : null}
       <section>
@@ -75,7 +78,7 @@ export function Welcome() {
           <tbody>
             {[
               ["Ctrl+Shift+P", "Command palette"], ["Ctrl+P", "Go to file"], ["Ctrl+S", "Save"], ["Ctrl+F / Ctrl+H", "Find / replace in editor"],
-              ["Ctrl+`", "Toggle terminal panel"], ["Ctrl+Shift+`", "New terminal"], ["Ctrl+B", "Toggle sidebar"], ["Ctrl+F5", "Run current file"],
+              ["Ctrl+`", "Toggle terminal panel"], ["Ctrl+Shift+`", "New terminal"], ["Ctrl+B", "Toggle sidebar"], ["Ctrl+F5", "Run current file"], ["Ctrl+Shift+F5", "Run again"],
               ["Shift+Enter", "Run selection"], ["Ctrl+Shift+C / V", "Copy / paste in terminal"], ["Ctrl+W", "Close tab"],
             ].map(([k, d]) => <tr key={k}><td><kbd>{k}</kbd></td><td>{d}</td></tr>)}
           </tbody>

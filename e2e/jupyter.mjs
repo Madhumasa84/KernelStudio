@@ -95,6 +95,28 @@ try {
   await page.locator(".ks-status.conn-connected").waitFor({ timeout: 60000 });
   results.timings.launch_to_connected_ms = Date.now() - t0;
   check(`IDE renders and connects in ${HOST_NAME}`, true, `${results.timings.launch_to_connected_ms} ms from Shift+Enter`);
+
+  // ------------------------------------------------------------ fits the window
+  // The IDE's height, and the part of the notebook that shows at a time.
+  const sizes = () => page.evaluate(() => {
+    const ide = document.querySelector(".ks-root");
+    let box = ide.parentElement;
+    while (box && !(box.scrollHeight > box.clientHeight && /auto|scroll/.test(getComputedStyle(box).overflowY))) box = box.parentElement;
+    ide.scrollIntoView({ block: "center" });
+    const r = ide.getBoundingClientRect(), b = box?.getBoundingClientRect();
+    return { ide: Math.round(r.height), shown: box?.clientHeight ?? null, inside: !!b && r.top >= b.top && r.bottom <= b.bottom };
+  });
+  const asked = (await sizes()).ide;
+  await page.setViewportSize({ width: 1500, height: 620 });
+  await page.waitForFunction((h) => document.querySelector(".ks-root").getBoundingClientRect().height < h, asked, { timeout: 10000 }).catch(() => {});
+  await page.waitForTimeout(300);
+  const small = await sizes();
+  check("In a short window the IDE is as tall as what the notebook shows, with its tabs and status bar on screen together",
+    asked === 760 && small.inside && small.ide >= 360 && small.ide < asked, JSON.stringify({ asked, ...small }));
+  await page.setViewportSize({ width: 1500, height: 1000 });
+  await page.waitForFunction((h) => Math.round(document.querySelector(".ks-root").getBoundingClientRect().height) === h, asked, { timeout: 10000 }).catch(() => {});
+  check("and it has the height that was asked for again when the window is tall enough", (await sizes()).ide === asked, `${(await sizes()).ide} px`);
+
   await page.evaluate(() => document.querySelector(".ks-root")?.scrollIntoView());
   await shot("01-welcome");
 

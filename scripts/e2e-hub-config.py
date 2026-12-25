@@ -24,6 +24,8 @@ c.Authenticator.allowed_users = {"demo"}
 c.JupyterHub.spawner_class = "simple"
 c.Spawner.cmd = [sys.executable, "-m", "jupyterhub.singleuser"]
 c.Spawner.default_url = "/lab"
+# As in scripts/e2e-run.sh: JupyterLab starts no language server of its own.
+c.Spawner.args = ["--LanguageServerManager.autodetect=False"]
 c.Spawner.notebook_dir = f"{fixture}/ws"
 c.SimpleLocalProcessSpawner.home_dir_template = f"{fixture}/home"
 c.Spawner.environment = {

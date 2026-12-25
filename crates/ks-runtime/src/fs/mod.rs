@@ -28,6 +28,7 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 
 use crate::error::{RpcError, RpcResult};
+use crate::lsp::Servers;
 use crate::outbox::Outbox;
 use crate::server::{Ctx, PathRef, Reply, params, unknown};
 use confine::{Resolved, Root, check_name, file_kind, lstat_exact, mtime_ms, resolve, revision};
@@ -64,11 +65,11 @@ struct Upload {
 }
 
 impl FsState {
-    pub fn new(out: Outbox) -> Self {
+    pub fn new(out: Outbox, lsp: Arc<Servers>) -> Self {
         FsState {
             uploads: Mutex::new(HashMap::new()),
             next_upload: AtomicU64::new(1),
-            watcher: watch::Watcher::new(out),
+            watcher: watch::Watcher::new(out, lsp),
         }
     }
 

@@ -245,3 +245,113 @@ Not changed:
 * A terminal's starting folder, Git's working tree and a job's arguments
   are paths given to another program, which runs with the user's own
   access.
+
+## Code tools, run options and the notebook view (2026-12-25)
+
+Three additions that take input from files of the workspace, which may be a
+cloned repository.
+
+* **`code.lint` and `code.format`** (`crates/ks-runtime/src/code.rs`). The
+  path goes through workspace confinement. The file is read through it (at
+  most 2 MiB) and piped to the tool; the tool is given a file name, not a
+  path to open. `code.format` takes the text from the client and returns
+  text: the runtime writes nothing. Output is bounded (16 MiB, 1000
+  problems) and a tool is stopped after 30 seconds. The tools are found on
+  a terminal's search path and get a terminal's environment, with colour
+  forced off.
+  * The tools read the project's configuration (`ruff.toml`,
+    `pyproject.toml`, `rustfmt.toml`). That is data: rule choices and
+    style. Linters that load plugins or code from the project (pylint,
+    flake8) are not run, because lint happens when a file is opened.
+  * Tests: `tests/code.rs` (stand-in tools record what they were given;
+    a path outside the workspace, a file that is too large and binary
+    files are refused or skipped; the real ruff and rustfmt when
+    installed).
+* **Run options** (`term.create` with `args`, `env`, `interpreter`,
+  `cwd`). They are the user's command line and are not restricted, only
+  bounded and well formed: every string is one argument, no shell is
+  involved, variable names are checked, and the working folder goes through
+  workspace confinement. The frontend splits what was typed into words and
+  expands nothing.
+  * The options live in the settings file, `.kernelstudio/settings.json` at
+    the top of the workspace, as plain text. Their environment values may
+    be secrets, and their interpreter is a command, so they stay there:
+    `workspace.export` leaves the `run` part out of the archive's settings,
+    and `workspace.restore` keeps the local `run` part whatever the archive
+    holds (`settings::portable`, `settings::adopt`).
+  * Not closed: the settings file is a file of the workspace. Whoever
+    prepared the workspace's top folder (a repository with `.kernelstudio`
+    checked in, when Jupyter is started inside it) sets run options and
+    custom agents. A repository cloned into the workspace is a subfolder
+    and is not read. This is residual risk 8 in `SECURITY.md`; it was
+    already true of custom agent commands.
+  * Tests: `run_takes_arguments_environment_folder_and_interpreter`
+    (an argument of `$(touch /tmp/x); \`id\`` arrives as that text; a
+    folder outside the workspace and malformed options are refused),
+    `run_options_stay_out_of_workspace_archives`,
+    `frontend/src/__tests__/run.test.tsx`.
+* **Notebook view** (`frontend/src/lib/notebook.ts`,
+  `frontend/src/lib/html.ts`). A `.ipynb` file is parsed as JSON and shown;
+  no output is executed and no kernel is involved. HTML outputs and
+  Markdown go through one sanitizer (`safeHtml`): DOMPurify without
+  scripts, handlers, styles, forms, frames, `class` and `id`; remote images
+  are replaced by their alt text; links open in a new tab without a
+  referrer. Raster images become `data:` URLs only when their data is
+  base64; SVG is only ever the source of an `<img>`. An output whose HTML
+  shows nothing after sanitizing (a plot drawn by a script, a widget) falls
+  back to its text form or to a note.
+  * Tests: `frontend/src/__tests__/notebook.test.tsx` (scripts, handlers,
+    `javascript:` links, remote images, forms, attribute injection through
+    image data, IDE look-alike classes), and `e2e/editor.mjs` in a real
+    browser: a notebook whose every cell tries to set a mark or load a
+    remote image sets no mark, opens no dialog and sends no request.
+  * Removing the base64 check or allowing `class` and `id` again makes
+    these tests fail.
+
+Not covered: a tool that is itself malicious (a `ruff` placed first on the
+search path by something that already runs as the user), and bugs in the
+tools' own configuration parsing.
+
+## Python language servers (2026-12-25)
+
+`crates/ks-runtime/src/lsp.rs` starts an installed language server when a
+Python file is opened. A server reads files nobody opened, and answers with
+paths and text that a cloned repository can influence.
+
+* **Running a project's code.** Checked with a project made to be run by
+  mistake: `json.py`, `math.py`, `black.py` and `sitecustomize.py` in its top
+  folder, a `.venv/bin/python`, a `pyrightconfig.json` and a
+  `.jedi/project.json` that name that environment, and a
+  `.ropeproject/config.py`. Each program leaves a mark when it runs.
+  * Started in the project's folder, pylsp imported the project's modules.
+    Without an interpreter of its own, basedpyright ran the project's
+    `.venv/bin/python`. Both are why servers start in `/` and are told the
+    notebook's interpreter.
+  * As they are started now, basedpyright 1.40.3, python-lsp-server 1.15.0
+    (with mypy, pylint, flake8 and rope installed) and jedi-language-server
+    0.47.0 left no mark: `real_servers_know_the_project` in `tests/lsp.rs`.
+    It runs where a server is installed, which the hosted Rust job is not.
+* **Downloads.** The PyPI package `pyright` 1.1.414 installs Node.js and an
+  npm package when it is first started (read in its source). It is not on
+  the list. basedpyright gets Node.js as an ordinary wheel at `pip install`.
+* **Paths.** Every path from the client goes through workspace
+  confinement before a server hears of it. Every location from a server is
+  resolved and matched against the roots: inside, it becomes `(root, path)`;
+  outside, it is a string that no method accepts.
+* **Resources.** One server for each root, message sizes, queues, open
+  files, items, problems and waiting times are bounded
+  ([docs/PROTOCOL.md](PROTOCOL.md#language-servers)). A server that breaks
+  the protocol or stops reading is killed, with its process group. It ends
+  when it has had no file for 10 minutes, and with the runtime.
+* **Text.** Hover and completion documentation is rendered from Markdown and
+  goes through `safeHtml`. Messages and labels are text nodes.
+* Tests: `tests/lsp.rs` with a stand-in server (a path and a symlink out of
+  the workspace, files that are not Python, a disabled terminal feature, the
+  idle stop, an oversize message, a crash, a server that prints or stops
+  reading), the fuzz test (all `lsp.*` methods and notes),
+  `frontend/src/__tests__/lsp.test.ts` (scripts and handlers in
+  documentation), and `e2e/lsp.mjs` in a real browser.
+
+Not covered: bugs in a server that a hostile source file could exploit while
+it is analysed, and plugins that the user installed for pylsp beyond those
+named above.

@@ -1,19 +1,26 @@
 import { useEffect, useRef, useState } from "react";
 import { Empty, FeatureGate, Icon, IconButton } from "../components/common";
+import { openFile } from "../lib/files";
+import { problemCounts } from "../lib/problems";
 import { lineInputOn, prompt, set, useStore, type TermInfo } from "../lib/store";
-import { closeTerminal, createTerminal, fitTerm, focusTerm, mount, renameTerminal, searchTerm, sendInput } from "../lib/terminals";
+import { closeTerminal, createTerminal, fitTerm, focusTerm, mount, renameTerminal, runPath, searchTerm, sendInput } from "../lib/terminals";
 
 export function BottomPanel() {
   const tab = useStore((s) => s.bottomTab);
+  const found = problemCounts(useStore((s) => s.problems));
+  const count = found.errors + found.warnings;
   return (
     <div className="ks-bottom">
       <div className="ks-bottom-tabs" role="tablist" aria-label="Panel">
         <button role="tab" aria-selected={tab === "terminal"} className={tab === "terminal" ? "active" : ""} onClick={() => set({ bottomTab: "terminal" })}>Terminal</button>
+        <button role="tab" aria-selected={tab === "problems"} className={tab === "problems" ? "active" : ""} onClick={() => set({ bottomTab: "problems" })}>
+          Problems{count ? <span className={`ks-badge ${found.errors ? "err" : "warn"}`}>{count}</span> : null}
+        </button>
         <button role="tab" aria-selected={tab === "output"} className={tab === "output" ? "active" : ""} onClick={() => set({ bottomTab: "output" })}>Output</button>
         <span className="ks-spacer" />
         <IconButton icon="close" label="Hide panel" onClick={() => set({ panelOpen: false })} />
       </div>
-      <div className="ks-bottom-body">{tab === "terminal" ? <FeatureGate name="terminal"><Terminals /></FeatureGate> : <Output />}</div>
+      <div className="ks-bottom-body">{tab === "terminal" ? <FeatureGate name="terminal"><Terminals /></FeatureGate> : tab === "problems" ? <Problems /> : <Output />}</div>
     </div>
   );
 }
@@ -41,6 +48,7 @@ function Terminals() {
         ))}
         <div className="ks-term-list-actions">
           <IconButton icon="plus" label="New terminal (Ctrl+Shift+`)" onClick={() => createTerminal()} />
+          {cur?.meta?.run ? <IconButton icon="refresh" label={`Run ${cur.meta.run.path} again`} onClick={() => runPath(cur.meta.run.root, cur.meta.run.path)} /> : null}
           <IconButton icon="split" label={split != null ? "Unsplit" : "Split: show another terminal beside this one"} active={split != null}
             disabled={terms.length < 2 && split == null}
             onClick={() => {
@@ -155,10 +163,42 @@ function TerminalInput({ term }: { term: TermInfo }) {
   );
 }
 
+/** What the linter and the language server found in the open files; a row goes to its place in the editor. */
+export function Problems() {
+  const files = Object.entries(useStore((s) => s.problems)).filter(([, f]) => f.items.length || f.note);
+  const on = useStore((s) => s.settings.lint || s.settings.languageServer);
+  if (!files.length) {
+    return <div className="ks-problems ks-dim">{on
+      ? "No problems in the open files. Python files are checked with ruff when they are opened and saved, and by an installed language server while you type."
+      : "Checking files for problems is turned off in Settings."}</div>;
+  }
+  return (
+    <div className="ks-problems">
+      {files.map(([key, f]) => (
+        <section key={key} aria-label={f.path}>
+          <h4>{f.path}{f.items.length ? <span className="ks-badge">{f.items.length}{f.truncated ? "+" : ""}</span> : null}</h4>
+          {f.note ? <p className="ks-dim">{f.note}</p> : null}
+          {f.items.map((p, i) => (
+            <button key={i} className={`ks-problem ${p.severity}`} onClick={() => openFile(f.root, f.path, { line: p.line, col: p.col })}>
+              <Icon name={p.severity === "error" ? "error" : "warn"} size={13} title={p.severity} />
+              <span className="ks-problem-text">{p.message}</span>
+              <span className="ks-dim">{[p.source, p.code].filter(Boolean).join(" ")} · Ln {p.line}, Col {p.col}</span>
+            </button>
+          ))}
+        </section>
+      ))}
+    </div>
+  );
+}
+
 function Output() {
   const out = useStore((s) => s.output);
   const end = useRef<HTMLDivElement>(null);
-  useEffect(() => end.current?.scrollIntoView({ block: "end" }), [out.length]);
+  // A block body: what an effect returns is called as its cleanup, and in
+  // current browsers scrollIntoView returns a Promise.
+  useEffect(() => {
+    end.current?.scrollIntoView?.({ block: "end" });
+  }, [out.length]);
   return (
     <div className="ks-output" role="log" aria-live="polite">
       {out.map((o, i) => (
