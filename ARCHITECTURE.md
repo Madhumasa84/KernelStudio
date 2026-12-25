@@ -1,44 +1,51 @@
 # Architecture
 
-KernelStudio is an IDE that runs inside a notebook output cell. Nothing runs
-outside the notebook's own kernel container: no browser extension, no extra
-web server, no port, no remote desktop.
+KernelStudio renders its interface in a notebook output cell. The Python
+kernel and a separate Rust process handle requests on the Linux host.
+KernelStudio uses the existing notebook connection and opens no additional
+listening port.
 
-```text
- Browser (notebook page)
- ┌─────────────────────────────────────────────────────────────────┐
- │ React + TypeScript frontend (one ES module, loaded by the widget) │
- │ CodeMirror 6 · xterm.js · Zustand · Vite                         │
- └───────────────▲─────────────────────────────────┬───────────────┘
-                 │ Jupyter comm (widget custom      │
-                 │ messages + binary buffers)       │
- Notebook kernel ┼──────────────────────────────────▼───────────────
- ┌───────────────┴─────────────────────────────────────────────────┐
- │ Python package `kernelstudio`                                    │
- │  providers/ (Kaggle, Colab, Jupyter)  _widget.py (relay)         │
- │  _runtime.py (process + pipes)  experiments.py  adapters/        │
- └───────────────▲─────────────────────────────────┬───────────────┘
-                 │ two private pipes: framed protocol v1             │
- ┌───────────────┴─────────────────────────────────▼───────────────┐
- │ Rust runtime `kernelstudio-runtime` (crates/ks-runtime)          │
- │  fs · term (PTY) · proc · res · git · agents · jobs · data ·     │
- │  exp · workspace · settings · templates                          │
- └───────────────────────────────┬─────────────────────────────────┘
-                                 │ syscalls, child processes
-                       notebook Linux environment
+```mermaid
+flowchart TD
+    UI["Browser · React, CodeMirror and xterm.js"]
+    subgraph Host["Linux notebook host"]
+        Kernel["Python kernel · kernelstudio"]
+        Runtime["Rust process · kernelstudio-runtime"]
+        Files["Workspace files and SQLite"]
+        Tools["Terminals, Git and language servers"]
+        Kernel <-->|Private pipes| Runtime
+        Runtime <--> Files
+        Runtime <--> Tools
+    end
+    UI <-->|Notebook widget messages| Kernel
 ```
+
+## From launch to shutdown
+
+1. **Launch.** `kernelstudio.launch()` detects the provider, selects available
+   features, starts the runtime and displays the widget.
+2. **Edit.** The browser sends a save request through the Python relay.
+   The runtime checks the workspace path and file revision before writing.
+3. **Run.** The runtime starts a process with the notebook user’s permissions.
+   Terminal output travels back through the relay to the browser. The process
+   has its own memory and cannot access Python variables directly.
+4. **Close.** `studio.close()` shuts down the runtime and its managed processes.
+   Saved files remain on the host and follow the provider’s storage policy.
+
+See the [widget transport](docs/PROTOCOL.md#widget-link) for differences
+between Jupyter, Colab and Kaggle, and the [security model](SECURITY.md)
+for workspace boundaries and permissions.
 
 ## Why three languages
 
 | Layer | Language | Why |
 |---|---|---|
-| Systems runtime | Rust | PTYs, process supervision, confined file access, flow control, archive validation. These need precise control over file descriptors, signals and memory, and one bug must not take the kernel down with it. The runtime is a separate process, so a crash in it never crashes the notebook kernel. |
-| Notebook integration | Python | The only code a notebook runs is Python. Widgets, comms, provider detection (Kaggle, Colab, Jupyter) and the user API (`launch()`, `Experiment`, `export()`) have to live in the kernel. Mature ML libraries (`huggingface_hub`, `kagglehub`, `pyarrow`) are Python too, so adapters call them rather than reimplementing them. |
+| Systems runtime | Rust | PTYs, process supervision, confined file access, flow control, archive validation. These need precise control over file descriptors, signals and memory, and one bug must not take the kernel down with it. A separate process isolates runtime failures from the Python interpreter. |
+| Notebook integration | Python | Python exposes the notebook API, detects the provider and connects widgets to the runtime. Mature ML libraries (`huggingface_hub`, `kagglehub`, `pyarrow`) are Python too, so adapters call them rather than reimplementing them. |
 | Interface | TypeScript | The UI runs in the notebook page. React, CodeMirror 6 and xterm.js are the standard tools for an editor and a terminal in a browser. |
 
-Python is deliberately thin: it starts the runtime, relays bytes, and
-describes the platform. It never touches the filesystem on the IDE's behalf
-and never parses terminal output.
+The Python relay forwards terminal data to the browser. The Rust runtime
+handles file explorer requests and enforces workspace boundaries.
 
 ## Components
 

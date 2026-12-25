@@ -1,15 +1,23 @@
 # KernelStudio
 
-**Turn your cloud notebook into an AI-powered development machine.**
+**A Linux development workspace inside a Jupyter notebook cell.**
 
-KernelStudio puts an IDE inside a notebook output cell: a real Linux
-terminal, a code editor, a file explorer, Git, a resource monitor, and
-coding agents such as Claude Code and Codex CLI. They all run on the
-notebook's own machine. A small Rust runtime does the systems work. No
-browser extension, local IDE or extra server is needed.
+Edit files, run scripts, review Git changes and compare experiments inside
+Jupyter. The interface runs in your browser. A Rust process on the kernel
+host manages terminals and files through the existing notebook connection.
+
+## Install and launch
+
+For preview builds, follow the [wheel installation guide](https://github.com/Madhumasa84/KernelStudio/blob/main/README.md#quick-install).
+For a published PyPI release, run this in a notebook cell.
 
 ```python
 %pip install kernelstudio
+```
+
+Restart the kernel, then run a new cell.
+
+```python
 import kernelstudio
 studio = kernelstudio.launch()
 ```
@@ -35,8 +43,8 @@ studio = kernelstudio.launch()
   run.log({"epoch": 1, "loss": 0.21, "reward": 120.5})
   run.finish()
   ```
-* Workspace export and restore that excludes credentials:
-  `studio.export("workspace.zip")`.
+* Workspace export and restore with filters for known credential paths. Review archives before sharing. Preview the export with
+  `studio.export("workspace.zip", dry_run=True)`.
 
 Works without a GPU. Wheels contain the prebuilt runtime for Linux
 (glibc 2.17+), so no compiler is needed. The x86_64 wheel is tested. aarch64
@@ -63,7 +71,13 @@ advisories with no fix. The core package supports Python 3.9+.
 File access is confined to workspace roots. Destructive and remote actions
 need confirmation, and rendered content is treated as untrusted. There is
 no OS-level sandbox: terminals and agents run with the notebook's
-permissions. See SECURITY.md in the repository.
+permissions. Read the [security model](https://github.com/Madhumasa84/KernelStudio/blob/main/SECURITY.md)
+and [architecture overview](https://github.com/Madhumasa84/KernelStudio/blob/main/ARCHITECTURE.md).
 
-Apache-2.0 licensed. Not affiliated with Kaggle, Google, Anthropic, OpenAI or
-Project Jupyter.
+## License
+
+KernelStudio is distributed under the [Apache License 2.0](https://github.com/Madhumasa84/KernelStudio/blob/main/LICENSE).
+See the [project notice](https://github.com/Madhumasa84/KernelStudio/blob/main/NOTICE) and
+[third-party licenses](https://github.com/Madhumasa84/KernelStudio/blob/main/THIRD_PARTY_LICENSES.md) for attribution and bundled dependency terms.
+
+KernelStudio is independent of Kaggle, Google, Anthropic, OpenAI and Project Jupyter.

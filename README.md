@@ -2,9 +2,9 @@
 
 **A Linux development workspace inside a Jupyter notebook cell.**
 
-Edit a training script, run it in a terminal, review the Git diff and compare experiment curves without leaving Jupyter. Everything runs on the machine hosting your kernel, with access to the same files and compute. No browser extension or extra listening port is required.
+Edit a training script, run it in a terminal, review the Git diff and compare experiment curves without leaving Jupyter. The interface runs in your browser. Scripts and terminals use the files and compute available to your notebook kernel. No browser extension or extra listening port is required.
 
-[**Install**](#quick-install) · [**Launch**](#launch) · [Workspace tour](#explore-the-workspace) · [Python API](docs/PYTHON_API.md) · [Platform support](#platform-support) · [Troubleshooting](TROUBLESHOOTING.md)
+[**Install**](#quick-install) · [**Launch**](#3-launch-the-workspace) · [Workspace tour](#explore-the-workspace) · [Python API](docs/PYTHON_API.md) · [Platform support](#platform-support) · [Architecture](#architecture) · [License](#license) · [Troubleshooting](TROUBLESHOOTING.md)
 
 ![KernelStudio showing the file explorer, editor and terminal in a JupyterLab cell](docs/screenshots/jupyterlab/03-editor.png)
 
@@ -12,17 +12,23 @@ Edit a training script, run it in a terminal, review the Git diff and compare ex
 
 **Preview · 0.1.0rc2** — Start with JupyterLab 4.6.7 on Linux x86_64. The kernel machine determines compatibility. Kaggle and Colab have [additional limitations](#platform-support).
 
-### Install a prebuilt wheel
+### 1. Download the wheel
 
-If you already use JupyterLab on Linux x86_64, you can try a development build without installing Rust or Node.js.
+Use an existing JupyterLab environment with Python 3.9 or newer. The wheel includes the interface and runtime, so you can skip installing Rust and Node.js.
 
 1. Sign in to GitHub and open a successful [CI run from a push to main](https://github.com/Madhumasa84/KernelStudio/actions/workflows/ci.yml?query=branch%3Amain+event%3Apush).
 2. Under **Artifacts**, download `dist-x86_64` and extract the ZIP. If the artifact has expired, [build from source](#build-from-source).
-3. Put the `.whl` file alongside your notebook. Run the following cell with the actual filename, then **restart the kernel** and [launch KernelStudio](#launch).
+3. Upload the extracted `.whl` file to the folder containing your notebook.
+
+### 2. Install in a notebook cell
+
+Replace the example filename with the name of your uploaded wheel. The `%pip` command installs into the active Python kernel’s environment.
 
 ```python
 %pip install ./REPLACE_WITH_WHEEL_FILENAME.whl
 ```
+
+**Restart the kernel** once installation finishes.
 
 These builds are temporary snapshots. See [Releases](https://github.com/Madhumasa84/KernelStudio/releases) for published builds and [release readiness](RELEASE_READINESS.md) for validation status.
 
@@ -37,26 +43,9 @@ KernelStudio is not yet published on PyPI. Once it is available, install it in a
 
 </details>
 
-### Build from source
+### 3. Launch the workspace
 
-Use Linux with Git, Python 3.12 and venv, a C linker, rustup, Node.js 20+ and pnpm 10. Rustup reads the pinned toolchain from [rust-toolchain.toml](rust-toolchain.toml). The core package supports Python 3.9+, and optional integrations require 3.11+. A GPU is optional.
-
-Run these commands in a shell. The frontend build must finish before Python packaging so the widget includes its JavaScript and CSS.
-
-```bash
-git clone https://github.com/Madhumasa84/KernelStudio.git
-cd KernelStudio
-python3.12 -m venv .venv
-source .venv/bin/activate
-(cd frontend && pnpm install --frozen-lockfile && pnpm run build)
-python -m pip install . "jupyterlab==4.6.7" ipykernel
-python -m kernelstudio doctor
-jupyter lab
-```
-
-## Launch
-
-Open a Python notebook in the environment where you installed KernelStudio and run this cell.
+Run this in a new cell.
 
 ```python
 import kernelstudio
@@ -64,9 +53,11 @@ import kernelstudio
 studio = kernelstudio.launch()
 ```
 
-The explorer opens at the kernel's working directory.
+The workspace appears below the cell. The file explorer starts in the kernel’s working directory.
 
-**Run your first script.** Create a file called `hello.py`, enter `print("Hello from KernelStudio")`, save it and click **Run**. The output appears in a new terminal. The script runs in its own process, so it cannot read variables from the notebook's Python session.
+## First steps
+
+**Run your first script.** Create a file called `hello.py`, enter `print("Hello from KernelStudio")`, save it and click **Run**. The output appears in a new terminal.
 
 **Open an existing project.** Pass a repository to `launch()` instead. The IDE asks before it clones it, then opens the folder and its README, and offers to install `requirements.txt` if there is one. **Open a GitHub repository** on the welcome page does the same.
 
@@ -161,9 +152,38 @@ Read the [security model](SECURITY.md), [dependency audit](docs/SECURITY_AUDIT.m
 
 See [Troubleshooting](TROUBLESHOOTING.md) for provider-specific checks.
 
-## Architecture and development
+## Architecture
 
-The [React frontend](frontend/src) uses CodeMirror and xterm.js. It communicates through Jupyter widgets with the [Python package](python/kernelstudio), which detects the provider and relays messages over standard input and output to the [Rust runtime](crates/ks-runtime). The runtime manages files, PTYs, Git, processes and SQLite. It opens no additional listening port.
+| Where | Component | What it does |
+| --- | --- | --- |
+| Browser | [React and TypeScript](frontend/src) | Displays the editor, file explorer and terminal inside the notebook output. |
+| Python kernel | [KernelStudio package](python/kernelstudio) | Detects the notebook provider, starts a session and relays widget messages. |
+| Linux host | [Rust runtime](crates/ks-runtime) | Manages workspace files, Git, terminals and child processes over private pipes. |
+
+When you click **Run**, the runtime starts a separate process. It can read saved files, but it cannot see variables held in the notebook’s Python session. Save any results you need before calling `studio.close()`.
+
+[Architecture diagram and session lifecycle](ARCHITECTURE.md) · [Message protocol](docs/PROTOCOL.md) · [Security model](SECURITY.md)
+
+## Development
+
+### Build from source
+
+Use Linux with Git, Python 3.12 and venv, a C linker, rustup, Node.js 20+ and pnpm 10. Rustup reads the pinned toolchain from [rust-toolchain.toml](rust-toolchain.toml). The core package supports Python 3.9+, and optional integrations require 3.11+. A GPU is optional.
+
+Run these commands in a shell. The frontend build must finish before Python packaging so the widget includes its JavaScript and CSS.
+
+```bash
+git clone https://github.com/Madhumasa84/KernelStudio.git
+cd KernelStudio
+python3.12 -m venv .venv
+source .venv/bin/activate
+(cd frontend && pnpm install --frozen-lockfile && pnpm run build)
+python -m pip install . "jupyterlab==4.6.7" ipykernel
+python -m kernelstudio doctor
+jupyter lab
+```
+
+Open a Python notebook in the new JupyterLab session and [launch the workspace](#3-launch-the-workspace).
 
 After the local setup, run these checks from the repository root with the virtual environment active.
 
@@ -180,6 +200,16 @@ See the [development guide](docs/DEVELOPMENT.md) for editable installs, wheel bu
 
 ## License
 
-KernelStudio is distributed under [Apache-2.0](LICENSE). See [NOTICE](NOTICE) and [third-party licenses](THIRD_PARTY_LICENSES.md).
+KernelStudio is open source under the [Apache License 2.0](LICENSE). You can use, modify and distribute it, including in commercial products, subject to the license terms.
+
+**Redistributing KernelStudio?** Include a copy of the license, mark modified files prominently and preserve applicable attribution notices. See section 4 of the license for the full conditions.
+
+| Document | What it covers |
+| --- | --- |
+| [NOTICE](NOTICE) | Project copyright and attribution |
+| [Third-party licenses](THIRD_PARTY_LICENSES.md) | Separate terms and notices for bundled Rust and JavaScript dependencies |
+| [Contributing](CONTRIBUTING.md) | Contribution terms and commit sign-off |
+
+External services, coding agents, models and datasets have their own terms. Check them before use or redistribution.
 
 KernelStudio is an independent project unaffiliated with Kaggle, Google, Anthropic, OpenAI or Project Jupyter.
