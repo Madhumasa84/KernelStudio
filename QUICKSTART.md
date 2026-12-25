@@ -2,29 +2,13 @@
 
 ## 1. Install
 
-The first PyPI release is not published yet. When it is available, run this
-in the notebook kernel and restart the kernel before launching KernelStudio:
+[Install KernelStudio](README.md#quick-install) using a prebuilt Linux wheel or build it from source. The first PyPI release is pending. If you installed the wheel in a notebook, restart the kernel before launching.
 
-```python
-%pip install --upgrade kernelstudio
-```
+For release validation, follow the [checksum-pinned instructions](MANUAL_VALIDATION.md).
 
-The release wheel includes the frontend and prebuilt Rust runtime; no compiler,
-Node.js or Rust toolchain is needed. For a fresh local JupyterLab install, use
-the tested baseline in one shell:
+### Optional integrations
 
-```bash
-python -m pip install kernelstudio "jupyterlab==4.6.7" ipykernel
-python -m kernelstudio doctor
-jupyter lab
-```
-
-Until the first release is published, the install commands above cannot
-download KernelStudio from PyPI. Maintainers testing candidate wheels should
-follow [the checksum-pinned validation instructions](MANUAL_VALIDATION.md);
-do not use an old wheel from a local `dist/` directory as release evidence.
-
-Optional integrations:
+For source builds, run `python -m pip install ".[hub]"` from the repository root in the active environment. Replace `hub` with the extra you need.
 
 | Extra | Adds |
 |---|---|

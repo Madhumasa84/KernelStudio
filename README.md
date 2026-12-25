@@ -1,47 +1,43 @@
 # KernelStudio
 
-KernelStudio puts a code editor, file explorer, Git client and interactive Linux terminals inside a Jupyter notebook output cell. Edit a training script, run it in a terminal and compare experiment curves without leaving the notebook. Files and processes live on the machine running the kernel.
+**A Linux development workspace inside a Jupyter notebook cell.**
 
-**0.1.0rc2 is an unpublished release candidate.** Start with the tested JupyterLab 4.6.7 baseline on Linux x86_64. Hosted CPU modes remain experimental: Kaggle terminal responsiveness fails, and Colab is validated only in reduced mode. See the [compatibility matrix](docs/COMPATIBILITY.md) and [release checklist](RELEASE_READINESS.md).
+Edit a training script, run it in a terminal, review the Git diff and compare experiment curves without leaving Jupyter. Everything runs on the machine hosting your kernel, with access to the same files and compute. No browser extension or extra listening port is required.
+
+[**Install**](#quick-install) · [**Launch**](#launch) · [Workspace tour](#explore-the-workspace) · [Python API](docs/PYTHON_API.md) · [Platform support](#platform-support) · [Troubleshooting](TROUBLESHOOTING.md)
 
 ![KernelStudio showing the file explorer, editor and terminal in a JupyterLab cell](docs/screenshots/jupyterlab/03-editor.png)
 
-## Install in Jupyter
+## Quick install
 
-The first PyPI release is not published yet, so `pip install kernelstudio` is
-not available until the hosted validation gates pass. After publication, the
-prebuilt wheel installs without Rust, Node.js or a compiler.
+**Preview · 0.1.0rc2** — Start with JupyterLab 4.6.7 on Linux x86_64. The kernel machine determines compatibility. Kaggle and Colab have [additional limitations](#platform-support).
 
-In an existing notebook, run this in a cell, restart the kernel, then launch
-KernelStudio:
+### Install a prebuilt wheel
+
+If you already use JupyterLab on Linux x86_64, you can try a development build without installing Rust or Node.js.
+
+1. Sign in to GitHub and open a successful [CI run from a push to main](https://github.com/Madhumasa84/KernelStudio/actions/workflows/ci.yml?query=branch%3Amain+event%3Apush).
+2. Under **Artifacts**, download `dist-x86_64` and extract the ZIP. If the artifact has expired, [build from source](#build-from-source).
+3. Put the `.whl` file alongside your notebook. Run the following cell with the actual filename, then **restart the kernel** and [launch KernelStudio](#launch).
+
+```python
+%pip install ./REPLACE_WITH_WHEEL_FILENAME.whl
+```
+
+These builds are temporary snapshots. See [Releases](https://github.com/Madhumasa84/KernelStudio/releases) for published builds and [release readiness](RELEASE_READINESS.md) for validation status.
+
+<details>
+<summary><strong>PyPI installation</strong> · Coming after the first release</summary>
+
+KernelStudio is not yet published on PyPI. Once it is available, install it in a notebook cell and restart the kernel.
 
 ```python
 %pip install --upgrade kernelstudio
 ```
 
-For a fresh local JupyterLab environment on the tested baseline:
+</details>
 
-```bash
-python -m pip install kernelstudio "jupyterlab==4.6.7" ipykernel
-python -m kernelstudio doctor
-jupyter lab
-```
-
-Run the notebook kernel from the same Python environment. Maintainers testing
-an unpublished candidate wheel should use [the checksum-pinned validation
-instructions](MANUAL_VALIDATION.md), not a local `dist/` path.
-
-### Try a preview build
-
-Until the first PyPI release, maintainers can publish preview builds on the
-[releases page](https://github.com/Madhumasa84/KernelStudio/releases), marked
-**Pre-release** and tagged `preview-<version>-<commit>`. If one is listed,
-its notes give the `pip install` command for your machine. A preview has
-passed this repository's tests in JupyterLab on Linux; it has not been
-checked on Kaggle or Colab, and it may change or be removed. Install it in
-the environment your notebook kernel runs in, then restart the kernel.
-
-## Build from source (contributors)
+### Build from source
 
 Use Linux with Git, Python 3.12 and venv, a C linker, rustup, Node.js 20+ and pnpm 10. Rustup reads the pinned toolchain from [rust-toolchain.toml](rust-toolchain.toml). The core package supports Python 3.9+, and optional integrations require 3.11+. A GPU is optional.
 
@@ -53,12 +49,14 @@ cd KernelStudio
 python3.12 -m venv .venv
 source .venv/bin/activate
 (cd frontend && pnpm install --frozen-lockfile && pnpm run build)
-python -m pip install . "jupyterlab>=4,<5" ipykernel
+python -m pip install . "jupyterlab==4.6.7" ipykernel
 python -m kernelstudio doctor
 jupyter lab
 ```
 
-Open a Python notebook in the new JupyterLab session. Choose the environment where you installed KernelStudio and run this cell.
+## Launch
+
+Open a Python notebook in the environment where you installed KernelStudio and run this cell.
 
 ```python
 import kernelstudio
@@ -66,15 +64,23 @@ import kernelstudio
 studio = kernelstudio.launch()
 ```
 
-The explorer opens at the kernel's working directory. Create a file called `hello.py`, enter `print("Hello from KernelStudio")`, save it and click **Run**. The output appears in a new terminal. The script runs in its own process, so it cannot read variables from the notebook's Python session.
+The explorer opens at the kernel's working directory.
 
-To start from existing code, name a repository. The IDE asks before it clones it, then opens the folder and its README, and offers to install `requirements.txt` if there is one. **Open a GitHub repository** on the welcome page does the same.
+**Run your first script.** Create a file called `hello.py`, enter `print("Hello from KernelStudio")`, save it and click **Run**. The output appears in a new terminal. The script runs in its own process, so it cannot read variables from the notebook's Python session.
+
+**Open an existing project.** Pass a repository to `launch()` instead. The IDE asks before it clones it, then opens the folder and its README, and offers to install `requirements.txt` if there is one. **Open a GitHub repository** on the welcome page does the same.
 
 ```python
 studio = kernelstudio.launch(repo="owner/name")  # or any Git URL
 ```
 
-Use **Ctrl+Shift+P** for commands, **Ctrl+Shift+F11** to expand the workspace and **Esc** to return. See the [Python API](docs/PYTHON_API.md) for choosing a workspace root, disabling features or starting a separate session.
+| Action | Shortcut |
+| --- | --- |
+| Find a command | `Ctrl+Shift+P` |
+| Expand the workspace | `Ctrl+Shift+F11` |
+| Return to the notebook | `Esc` |
+
+[Follow the quickstart](QUICKSTART.md#2-launch) or browse the [screenshots](docs/screenshots/jupyterlab). See the [Python API](docs/PYTHON_API.md) for choosing a workspace root, disabling features or starting a separate session.
 
 ## Explore the workspace
 
