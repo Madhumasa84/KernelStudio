@@ -4,14 +4,107 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Empty, ErrorBox, FeatureGate, Icon, IconButton, PanelHeader, Section, Spinner } from "../components/common";
+import { registerCommands } from "../lib/commands";
 import { openDiff, openFile } from "../lib/files";
-import { confirm, prompt, roots, rpc, set, showError, toast, useStore, withConfirm } from "../lib/store";
-import { adoptTerminal } from "../lib/terminals";
+import { confirm, feature, joinPath, primaryRoot, prompt, roots, rpc, set, showError, toast, useStore, withConfirm } from "../lib/store";
+import { adoptTerminal, createTerminal, onTerminalExit } from "../lib/terminals";
+import { RpcError } from "../lib/transport";
+import { revealDir } from "./Explorer";
 
 interface Repo {
   root: string;
   path: string;
 }
+
+/** `owner/name` is a repository on GitHub; anything else is a URL for git. */
+export function repoUrl(text: string): string {
+  const t = text.trim();
+  return /^[\w.-]+\/[\w.-]+$/.test(t) ? `https://github.com/${t}` : t;
+}
+
+/** The folder a URL is cloned into, as the runtime names it. */
+export function repoFolder(url: string): string {
+  return url.replace(/\/+$/, "").replace(/(\.git)+$/, "").split(/[/:]/).pop() || "repo";
+}
+
+/** Ask, then clone in a visible terminal. Null when the user declined. */
+async function clone(root: string, path: string, url: string, name: string): Promise<any | null> {
+  const r = await withConfirm("git.clone", { root, path, url, name }, "Clone repository?",
+    `Downloads ${url} into ${name}. It runs in a terminal; private repositories prompt there for credentials.`, { danger: false, confirmLabel: "Clone" });
+  if (r) adoptTerminal(r.terminal);
+  return r;
+}
+
+// KERNELSTUDIO_PYTHON is the notebook kernel's interpreter. An environment
+// made by uv has no pip of its own; uv installs into it instead.
+const INSTALL_REQUIREMENTS = `py="\${KERNELSTUDIO_PYTHON:-python3}"
+if "$py" -m pip --version >/dev/null 2>&1; then
+  "$py" -m pip install -r requirements.txt
+elif command -v uv >/dev/null 2>&1; then
+  uv pip install --python "$py" -r requirements.txt
+else
+  echo "$py has no pip. Add it with: $py -m ensurepip"
+  exit 1
+fi
+`;
+
+/** Show a repository's folder; for a new clone also its README and an offer to install its requirements. */
+async function showRepository(root: string, path: string, cloned: boolean) {
+  set({ activity: "files", sidebarOpen: true });
+  revealDir(root, path);
+  if (!cloned) return;
+  try {
+    // Directories sort first, so even a root README can be several pages in.
+    let readme: string | undefined;
+    let requirements = false;
+    const limit = 500;
+    for (let offset = 0; ; offset += limit) {
+      const page = await rpc().call("fs.list", { root, path, offset, limit });
+      for (const entry of page.entries) {
+        if (entry.kind !== "file") continue;
+        if (!readme && /^readme(\.(md|rst|txt))?$/i.test(entry.name)) readme = entry.name;
+        if (entry.name === "requirements.txt") requirements = true;
+      }
+      if ((readme && requirements) || offset + limit >= page.total || !page.entries.length) break;
+    }
+    if (readme) await openFile(root, joinPath(path, readme));
+    if (!requirements || !feature("terminal").enabled) return;
+    const install = await confirm("Install the repository's requirements?",
+      `Runs "pip install -r requirements.txt" from ${path} in a terminal, with the notebook's Python. Installing a package runs code from it.`, { confirmLabel: "Install" });
+    if (install) await createTerminal({ kind: "snippet", lang: "sh", name: `pip install: ${path}`, cwd: { root, path }, code: INSTALL_REQUIREMENTS });
+  } catch (e) {
+    showError(e, "Cannot open the repository");
+  }
+}
+
+/**
+ * Clone a repository into the workspace and open it. `source` is `owner/name`
+ * or a URL; without it the user is asked. A folder of that name that already
+ * exists is shown as it is (`quiet`: without saying so).
+ */
+export async function openRepository(source?: string, quiet = false) {
+  const unavailable = [feature("git"), feature("terminal")].find((f) => !f.enabled);
+  if (unavailable) {
+    toast(unavailable.reason || "Opening a repository requires Git and a terminal.");
+    return;
+  }
+  const text = source ?? (await prompt("Open a GitHub repository", "", "owner/name, or a Git URL", "It is cloned into your workspace after you confirm."));
+  if (!text?.trim()) return;
+  const url = repoUrl(text);
+  const root = primaryRoot();
+  const name = repoFolder(url);
+  try {
+    const r = await clone(root, "", url, name);
+    if (r) onTerminalExit(r.terminal.id, (code) => { if (code === 0) void showRepository(root, name, true); });
+  } catch (e) {
+    if (e instanceof RpcError && e.code === "already_exists") {
+      if (!quiet) toast(`${name} already exists in the workspace.`);
+      void showRepository(root, name, false);
+    } else showError(e, "Cannot open the repository");
+  }
+}
+
+registerCommands([{ id: "git.openRepository", title: "Open a GitHub repository…", run: () => openRepository() }]);
 
 function relTo(rootPath: string, toplevel: string): string | null {
   if (toplevel === rootPath) return "";
@@ -151,8 +244,7 @@ function GitInner() {
           if (!url) return;
           const name = await prompt("Folder name", url.replace(/\.git$/, "").split(/[/:]/).pop() ?? "repo");
           if (!name) return;
-          const r = await withConfirm("git.clone", { root: repo.root, path: repo.path, url, name }, "Clone repository?", `Downloads ${url} into ${name}. It runs in a terminal; private repositories prompt there for credentials.`, { danger: false, confirmLabel: "Clone" });
-          if (r) adoptTerminal(r.terminal);
+          await clone(repo.root, repo.path, url, name);
         }, "Clone failed")} />
       </PanelHeader>
       <div className="ks-form-row">

@@ -31,6 +31,16 @@ Run the notebook kernel from the same Python environment. Maintainers testing
 an unpublished candidate wheel should use [the checksum-pinned validation
 instructions](MANUAL_VALIDATION.md), not a local `dist/` path.
 
+### Try a preview build
+
+Until the first PyPI release, maintainers can publish preview builds on the
+[releases page](https://github.com/Madhumasa84/KernelStudio/releases), marked
+**Pre-release** and tagged `preview-<version>-<commit>`. If one is listed,
+its notes give the `pip install` command for your machine. A preview has
+passed this repository's tests in JupyterLab on Linux; it has not been
+checked on Kaggle or Colab, and it may change or be removed. Install it in
+the environment your notebook kernel runs in, then restart the kernel.
+
 ## Build from source (contributors)
 
 Use Linux with Git, Python 3.12 and venv, a C linker, rustup, Node.js 20+ and pnpm 10. Rustup reads the pinned toolchain from [rust-toolchain.toml](rust-toolchain.toml). The core package supports Python 3.9+, and optional integrations require 3.11+. A GPU is optional.
@@ -57,6 +67,12 @@ studio = kernelstudio.launch()
 ```
 
 The explorer opens at the kernel's working directory. Create a file called `hello.py`, enter `print("Hello from KernelStudio")`, save it and click **Run**. The output appears in a new terminal. The script runs in its own process, so it cannot read variables from the notebook's Python session.
+
+To start from existing code, name a repository. The IDE asks before it clones it, then opens the folder and its README, and offers to install `requirements.txt` if there is one. **Open a GitHub repository** on the welcome page does the same.
+
+```python
+studio = kernelstudio.launch(repo="owner/name")  # or any Git URL
+```
 
 Use **Ctrl+Shift+P** for commands, **Ctrl+Shift+F11** to expand the workspace and **Esc** to return. See the [Python API](docs/PYTHON_API.md) for choosing a workspace root, disabling features or starting a separate session.
 
@@ -115,8 +131,8 @@ Call `studio.close()` when finished. This stops the runtime and its terminals, a
 
 | Environment | RC2 observations |
 | --- | --- |
-| JupyterLab 4.6.7 on Linux x86_64 | Local browser and interactive checks passed with ipykernel 7.3.0 and 7.4.0. JupyterLab 4.7.0 has a reproduced terminal stall. |
-| Kaggle CPU | The widget loaded, but terminal output took 8.81 seconds even at idle. Avoid interactive work and credential entry. The input dataset directory is read-only. |
+| JupyterLab 4.6.7 on Linux x86_64 | Local browser and interactive checks passed with ipykernel 7.3.0 and 7.4.0. In JupyterLab 4.7.0 the rc2 wheel stalled terminal input during a busy cell. The fix in this source tree passed the local browser checks; see the [compatibility matrix](docs/COMPATIBILITY.md). |
+| Kaggle CPU | The widget loaded, but terminal output took 8.81 seconds even at idle. Avoid interactive work and credential entry. The input dataset directory is read-only. The source tree reworks this transport and adds a command line for typing over the slow link; that has only been measured against a [local model of the link](docs/KAGGLE_VALIDATION.md), not on Kaggle. |
 | Google Colab CPU | Reduced mode passed on the free tier. Terminals and agents default to off. Full mode requires permission and a positive compute-unit balance and remains unverified. |
 
 GPU telemetry, ARM64 and authenticated Claude Code and Codex workflows still need validation. Follow each provider's rules. The [hosted validation report](docs/evidence/rc2-windows-chrome/README.md) describes the tested sessions.

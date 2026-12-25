@@ -1,4 +1,4 @@
-"""Standard Jupyter (JupyterLab, Notebook 7, VS Code Jupyter): the reference transport."""
+"""Standard Jupyter (JupyterLab, Notebook 7, JupyterHub, VS Code Jupyter): the reference transport."""
 
 from __future__ import annotations
 
@@ -19,7 +19,10 @@ class JupyterProvider(NotebookProvider):
             " anywidget 0.11) with ipykernel 7.3.0 and 7.4.0 on Linux x86_64 on 2026-12-14: browser checks"
             " passed, including signed-out Claude Code and Codex startup, terminal input during a busy cell"
             " (p95 under 200 ms in repeated runs) and kernel restart recovery (see COMPATIBILITY.md).",
-            "Notebook 7, VS Code and JupyterHub have not been verified yet.",
+            "The same browser checks passed on 2026-12-25 in Jupyter Notebook 7.7.0, and in JupyterLab 4.7.0"
+            " behind JupyterHub 6.3.0 with one local user (ipykernel 7.4.0 in both).",
+            "VS Code, and JupyterHub deployments with containers, single sign-on or a remote proxy, have not"
+            " been verified yet.",
         ],
     )
 
@@ -42,8 +45,8 @@ class JupyterProvider(NotebookProvider):
 
     def known_incompatibilities(self) -> List[str]:
         return super().known_incompatibilities() + [
-            "Verified with JupyterLab 4. Notebook 7 and Classic Notebook (< 7, with ipywidgets enabled) should work"
-            " the same way but have not been verified.",
+            "Verified with JupyterLab 4 and Jupyter Notebook 7. Classic Notebook (< 7, with ipywidgets enabled)"
+            " should work the same way but has not been verified.",
             "If the notebook kernel is restarted from outside this page (another tab or the server's REST API),"
             " JupyterLab cannot reconnect existing widgets: reload the page and relaunch KernelStudio. Restarting"
             " from JupyterLab's Kernel menu needs no reload.",

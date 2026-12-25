@@ -304,6 +304,24 @@ fn data_previews_are_sampled_and_confined() {
     let s = c.ok("data.sources", json!({}));
     assert_eq!(s["sources"][0]["path"], "dataset");
     assert_eq!(s["sources"][0]["files"], 1);
+    // Folder sizes stay inside the root as well.
+    let s = c.ok("data.stat", json!({"root": "input", "path": "dataset"}));
+    assert_eq!((&s["files"], &s["complete"]), (&json!(1), &json!(true)));
+    std::fs::create_dir_all(t.path().join("outside")).unwrap();
+    std::fs::write(t.path().join("outside/secret.bin"), [0u8; 64]).unwrap();
+    std::os::unix::fs::symlink("../outside", t.path().join("work/escape")).unwrap();
+    let outside = t.path().join("outside");
+    for path in ["../outside", "escape", outside.to_str().unwrap()] {
+        assert_eq!(
+            c.err_code("data.stat", json!({"root": "work", "path": path})),
+            "outside_workspace",
+            "{path}"
+        );
+    }
+    assert_eq!(
+        c.err_code("data.stat", json!({"root": "work", "path": "missing"})),
+        "not_found"
+    );
     // Adapter calls are allowlisted.
     assert_eq!(
         c.err_code("adapter.query", json!({"adapter": "os", "op": "system"})),
@@ -316,6 +334,177 @@ fn data_previews_are_sampled_and_confined() {
         ),
         "confirmation_required"
     );
+}
+
+/// Folder sizes, search and the export plan while another program keeps
+/// exchanging a folder with a link that leaves the root. Validating a path
+/// and then walking it by name would follow whatever the name is at that
+/// moment.
+#[test]
+fn tree_walks_cannot_be_raced_out_of_the_root() {
+    use rustix::fs::{CWD, RenameFlags, renameat_with};
+    use std::collections::BTreeSet;
+    use std::sync::Arc;
+    use std::sync::atomic::{AtomicBool, Ordering};
+
+    let t = workspace();
+    // The same layout inside the roots (8 files of 1 byte, all named f0) and
+    // outside them (160 files of 1000 bytes, f0 to f19): a total whose bytes
+    // and files differ has counted a file from outside, and so has a listing
+    // with another name or size.
+    let tree = |base: std::path::PathBuf, files: usize, size: usize| {
+        for d in 0..8 {
+            let dir = base.join(format!("b/s{d}"));
+            std::fs::create_dir_all(&dir).unwrap();
+            for f in 0..files {
+                std::fs::write(dir.join(format!("f{f}")), vec![b'x'; size]).unwrap();
+            }
+        }
+    };
+    let outside = t.path().join("outside");
+    tree(outside.clone(), 20, 1000);
+    for inside in ["work/a", "work/inner", "input/set"] {
+        tree(t.path().join(inside), 1, 1);
+    }
+    // Each folder is exchanged with a link beside it: the folder that is
+    // sized, in a writable and in a read-only root, and a folder inside a
+    // tree that is sized.
+    let pairs = [
+        ("work/a", "work/swap", outside.clone()),
+        ("input/set", "input/swap", outside.clone()),
+        (
+            "work/inner/b/s0",
+            "work/inner/b/swap0",
+            outside.join("b/s0"),
+        ),
+    ];
+    for (_, link, target) in &pairs {
+        std::os::unix::fs::symlink(target, t.path().join(link)).unwrap();
+    }
+    let whole = json!({"bytes": 8, "files": 8, "complete": true});
+    // The files a listing names, each checked to be one from inside a root.
+    let inside_files = |what: &str, entries: &serde_json::Value| {
+        let mut files = 0;
+        for e in entries.as_array().unwrap() {
+            if e["reason"] == "symbolic link" {
+                continue; // the plan lists a link as a link, and skips it
+            }
+            let path = e["path"].as_str().unwrap();
+            assert!(
+                path.ends_with("/f0") && e.get("size").is_none_or(|size| size == 1),
+                "{what} left the root: {e}"
+            );
+            files += 1;
+        }
+        files
+    };
+
+    let mut c = Client::start(t.path());
+    let stop = Arc::new(AtomicBool::new(false));
+    let swapper = {
+        let stop = stop.clone();
+        let names: Vec<_> = pairs
+            .iter()
+            .map(|(folder, link, _)| (t.path().join(folder), t.path().join(link)))
+            .collect();
+        std::thread::spawn(move || {
+            let mut swaps = 0u64;
+            while !stop.load(Ordering::Relaxed) {
+                for (folder, link) in &names {
+                    // Atomic: each name is always the folder or the link.
+                    renameat_with(CWD, folder, CWD, link, RenameFlags::EXCHANGE).unwrap();
+                }
+                swaps += 1;
+            }
+            swaps
+        })
+    };
+
+    let (mut sized, mut listed, mut refused) = (0u32, 0u32, 0u32);
+    let mut codes = BTreeSet::new();
+    for i in 0..150 {
+        // The sized folder itself is exchanged: all of it, or a refusal.
+        for path in ["a", "a/b", "swap", "swap/b"] {
+            match c.request("data.stat", json!({"root": "work", "path": path})) {
+                Ok(v) => {
+                    assert_eq!(v, whole, "data.stat {path:?} left the root (request {i})");
+                    sized += 1;
+                }
+                Err(e) => {
+                    codes.insert(e["code"].as_str().unwrap().to_string());
+                    refused += 1;
+                }
+            }
+        }
+        let sources = c.ok("data.sources", json!({}));
+        for s in sources["sources"].as_array().unwrap() {
+            if s["path"] != "dataset" {
+                let got = json!({"bytes": s["bytes"], "files": s["files"], "complete": s["size_complete"]});
+                assert_eq!(
+                    got, whole,
+                    "data.sources {} left the root (request {i})",
+                    s["path"]
+                );
+                sized += 1;
+            }
+        }
+        // Search by name and the export plan walk the same trees, and list
+        // only what is inside them, whatever the walk came across.
+        let named = |path: &str| json!({"root": "work", "path": path, "query": "^f[0-9]+$", "regex": true, "max_results": 2000});
+        let whole_tree = |path: &str| json!({"root": "work", "path": path});
+        for (method, params, key) in [
+            ("fs.search", named("a"), "results"),
+            ("workspace.plan", whole_tree("a"), "files"),
+        ] {
+            match c.request(method, params) {
+                Ok(v) => {
+                    inside_files(method, &v[key]);
+                    listed += 1;
+                }
+                Err(e) => {
+                    codes.insert(e["code"].as_str().unwrap().to_string());
+                    refused += 1;
+                }
+            }
+        }
+        // With only a folder inside the tree exchanged, the rest is all there.
+        for (method, params, key) in [
+            ("fs.search", named("inner"), "results"),
+            ("workspace.plan", whole_tree("inner"), "files"),
+        ] {
+            let v = c.ok(method, params);
+            let files = inside_files(method, &v[key]);
+            assert!(
+                (7..=9).contains(&files),
+                "{method} of inner lost files (request {i}): {v}"
+            );
+            listed += 1;
+        }
+        // A folder inside the sized tree is exchanged: it is counted or left
+        // out (or counted twice, when it was listed under both names), and
+        // the link is never followed.
+        for path in ["inner", "inner/b"] {
+            let v = c.ok("data.stat", json!({"root": "work", "path": path}));
+            let files = v["files"].as_u64().unwrap();
+            assert!(
+                v["bytes"] == v["files"] && (7..=9).contains(&files) && v["complete"] == true,
+                "data.stat {path:?} left the root (request {i}): {v}"
+            );
+            sized += 1;
+        }
+    }
+    stop.store(true, Ordering::Relaxed);
+    let swaps = swapper.join().unwrap();
+    // Both answers were seen, so the name did change under the requests. A
+    // refusal is the link being seen, or (`io`) the name changing while the
+    // resolver was reading it.
+    let seen =
+        format!("{sized} sized, {listed} listed, {refused} refused {codes:?}, {swaps} swaps");
+    assert!(
+        sized > 0 && listed > 0 && codes.contains("outside_workspace"),
+        "{seen}"
+    );
+    assert!(!codes.contains("internal"), "{seen}");
 }
 
 #[test]

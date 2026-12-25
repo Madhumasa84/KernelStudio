@@ -89,7 +89,11 @@ notebook platform itself, and the security of the agents' own services.
   `openat(O_NOFOLLOW)` relative to held directory fds. Symlinks are resolved
   by the same walk and refused if they leave the root. Swapping a directory
   for a symlink mid-operation cannot redirect it (no path TOCTOU). Opening a
-  FIFO never blocks. Deletion and copy never follow links.
+  FIFO never blocks. Deletion, copy and folder sizes never follow links.
+  Search and the export review find entries by name and list one only after
+  resolving it again. Where a path leaves the runtime (a terminal's starting
+  folder, Git, a job's arguments, the kernel's file watcher), it is resolved
+  first and then passed by name.
 * Read-only roots (`/kaggle/input`) refuse every write.
 * Writes are revision-checked and atomic. A file changed by an agent since
   you opened it is never silently overwritten: the editor shows a conflict

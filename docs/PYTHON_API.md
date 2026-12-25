@@ -7,7 +7,7 @@ from kernelstudio import Experiment
 
 ## Launching the IDE
 
-### `kernelstudio.launch(provider=None, *, height=760, colab_paid_runtime=False, features=None, root=None, new=False) -> Studio`
+### `kernelstudio.launch(provider=None, *, height=760, colab_paid_runtime=False, features=None, root=None, new=False, repo=None) -> Studio`
 
 Starts the runtime and displays the IDE in the current output cell. If a
 session is already running, it is shown again (pass `new=True` for a second
@@ -21,6 +21,17 @@ independent session).
 | `features` | Turn features off, e.g. `{"agents": False, "models": False}`. Names: `terminal`, `agents`, `git`, `models`, `datasets`, `experiments`, `workspace`. Features cannot be turned on where the provider disabled them |
 | `root` | Workspace folder for standard Jupyter (default: the kernel's working directory) |
 | `new` | Start a separate session instead of reusing the running one |
+| `repo` | A Git repository to open: `"owner/name"` on GitHub, or a URL (`https://`, `ssh://`, `git://` or `user@host:path`). See below |
+
+With `repo`, the IDE shows **Clone repository?** and clones only after you
+confirm, into a folder named after the repository in the first writable
+workspace root. The clone runs in a terminal, so the `git` and `terminal`
+features must be on. When it succeeds, the folder and its README open, and
+if the repository has a `requirements.txt` you are asked whether to run
+`pip install -r requirements.txt` with the notebook's Python. Nothing is
+installed without that answer. If a folder of that name already exists, it
+is shown as it is and nothing is cloned. Python does not contact the
+repository; it only passes the name to the IDE.
 
 ### `kernelstudio.current(headless_ok=True) -> Studio`
 
@@ -45,7 +56,7 @@ then appears as a workspace root. KernelStudio never mounts Drive by itself.
 | `close()` | Stop terminals, agents and jobs, then the runtime. Returns its exit code |
 | `capabilities` | The provider's capability report (transports, features with reasons, limits, persistence) |
 | `diagnostics(network=False)` | Capabilities plus environment checks and the runtime's last log lines |
-| `frontend_status()` | Call in a later cell. `connected` tracks the handshake and `confirmed` indicates that the current view acknowledged a matching reply. Neither establishes successful rendering |
+| `frontend_status()` | Call in a later cell. `connected` tracks the handshake and `confirmed` indicates that the current view acknowledged a matching reply. Neither establishes successful rendering. On Kaggle, `transport` adds where a frame's time goes: p50, p95 and max of `queue_ms` (waiting in the browser), `link_ms` (the notebook's widget link) and `kernel_ms` (Python), and `woken_pulls` counts output fetched after the kernel woke the page |
 | `request(method, timeout=300, **params)` | Call a runtime method directly (docs/PROTOCOL.md). Destructive methods still need `confirm=True` |
 | `export_plan(source="", dest=None)` | Classify every file an export would consider (`include`, `optional`, `secret`, `blocked`, `skip`), with reasons |
 | `export(path, ...)` | Write a manifest-based archive (below) |

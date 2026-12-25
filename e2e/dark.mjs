@@ -3,9 +3,8 @@
 // the server's user settings (scripts/e2e-workspace.sh DIR dark does that).
 import { mkdirSync } from "node:fs";
 import { chromium } from "playwright-core";
+import { SERVER as URL, TOKEN, hostError, kernelIdle, openNotebook } from "./host.mjs";
 
-const URL = process.env.JUPYTER_URL ?? "http://127.0.0.1:8899";
-const TOKEN = process.env.JUPYTER_TOKEN ?? "";
 const OUT = process.env.OUT ?? "out";
 mkdirSync(OUT, { recursive: true });
 const api = (path, init) => fetch(`${URL}${path}`, { ...init, headers: { Authorization: `token ${TOKEN}` } });
@@ -14,12 +13,11 @@ for (const s of await (await api("/api/sessions")).json()) await api(`/api/sessi
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM ?? "/snap/bin/chromium", headless: true, args: ["--no-sandbox", "--disable-gpu"] });
 const page = await (await browser.newContext({ viewport: { width: 1500, height: 1000 }, colorScheme: "light" })).newPage();
 const errors = [];
-page.on("pageerror", (e) => errors.push(String(e)));
+page.on("pageerror", (e) => { if (!hostError(String(e))) errors.push(String(e)); });
 let ok = false;
 try {
-  await page.goto(`${URL}/lab/tree/demo.ipynb?token=${TOKEN}`);
-  await page.locator(".jp-Notebook .jp-Cell").first().waitFor({ timeout: 60000 });
-  await page.waitForFunction(() => /\|\s*Idle/.test(document.querySelector("#jp-main-statusbar")?.textContent ?? ""), null, { timeout: 90000 });
+  await openNotebook(page);
+  await kernelIdle(page);
   const jpLight = await page.evaluate(() => document.body.dataset.jpThemeLight);
   await page.keyboard.press("Control+b").catch(() => {});
   await page.locator(".jp-Notebook .jp-Cell .cm-content").first().click();

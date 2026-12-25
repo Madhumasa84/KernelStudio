@@ -46,7 +46,7 @@ wheels are built by the release workflow but have not been tested yet.
 
 | Platform | Status |
 |---|---|
-| JupyterLab 4.6.7 (Linux x86_64) | Validated end to end with ipykernel 7.3 and 7.4; JupyterLab 4.7.0 has a reproduced terminal stall |
+| JupyterLab 4.6.7 (Linux x86_64) | Validated end to end with ipykernel 7.3 and 7.4. The terminal stall of rc2 in JupyterLab 4.7.0 is fixed and passed local browser checks; 4.7.0 is not yet part of the validated baseline |
 | Kaggle CPU | Experimental. The rc2 live report failed terminal responsiveness; do not use credentials or sensitive data |
 | Google Colab CPU | Experimental. rc2 passed only in reduced mode; terminal and agents remain off by default |
 

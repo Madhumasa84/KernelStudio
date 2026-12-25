@@ -1,8 +1,10 @@
 //! Change notifications for directories the client has expanded.
 //!
-//! Uses inotify (via `notify`) with non-recursive watches. When the kernel
-//! refuses more watches (`max_user_watches`) the directory falls back to
-//! polling its metadata every few seconds; the poll set is bounded. Events
+//! Uses inotify (via `notify`) with non-recursive watches, for changes only:
+//! entries created, removed, renamed, written, closed after writing or given
+//! new metadata. Reading a file or listing a folder is not reported. When the
+//! kernel refuses more watches (`max_user_watches`) the directory falls back
+//! to polling its metadata every few seconds; the poll set is bounded. Events
 //! are coalesced for a short window and sent as one `fs.changed` event.
 
 use std::collections::{HashMap, HashSet};
@@ -11,7 +13,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Condvar, Mutex};
 use std::time::Duration;
 
-use notify::{RecommendedWatcher, RecursiveMode, Watcher as _};
+use notify::{Config, EventKindMask, RecommendedWatcher, RecursiveMode, Watcher as _};
 use serde_json::json;
 
 use super::confine::Root;
@@ -78,7 +80,12 @@ impl Watcher {
                 shared.wake.notify_one();
             }
         };
-        match notify::recommended_watcher(handler) {
+        // Only what a writer does. The default also reports opens, and a
+        // listing opens the folder: the client lists a changed folder again,
+        // so it would never stop.
+        let kinds = EventKindMask::CORE | EventKindMask::ACCESS_CLOSE;
+        let config = Config::default().with_event_kinds(kinds);
+        match RecommendedWatcher::new(handler, config) {
             Ok(w) => *self.inner.lock().unwrap() = Some(w),
             Err(e) => crate::server::log(&format!("inotify unavailable, polling only: {e}")),
         }

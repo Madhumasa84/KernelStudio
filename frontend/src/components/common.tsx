@@ -28,6 +28,7 @@ const PATHS: Record<string, string> = {
   play: "M5 3l8 5-8 5z",
   stop: "M4 4h8v8H4z",
   split: "M2 3h12v10H2zM8 3v10",
+  lineInput: "M2 5h12v6H2zM4.5 7v2M7 9h4",
   trash: "M3 4h10M6 4V2h4v2M4 4l1 10h6l1-10",
   upload: "M8 11V3M5 6l3-3 3 3M3 13h10",
   download: "M8 3v8M5 8l3 3 3-3M3 13h10",

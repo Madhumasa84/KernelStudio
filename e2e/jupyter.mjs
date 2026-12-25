@@ -10,9 +10,8 @@
 import { execFileSync } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { chromium } from "playwright-core";
+import { HOST_NAME, SERVER as URL, TOKEN, hostError, kernelIdle, openNotebook } from "./host.mjs";
 
-const URL = process.env.JUPYTER_URL ?? "http://127.0.0.1:8899";
-const TOKEN = process.env.JUPYTER_TOKEN ?? "";
 const OUT = process.env.OUT ?? "out";
 const THEME = process.env.THEME ?? "dark";
 mkdirSync(OUT, { recursive: true });
@@ -28,8 +27,9 @@ const api = (path, init) => fetch(`${URL}${path}`, { ...init, headers: { Authori
 async function shutdownKernels() {
   for (const s of await (await api("/api/sessions")).json()) await api(`/api/sessions/${s.id}`, { method: "DELETE" });
 }
+// Processes whose executable is the runtime (not every command line that names it).
 const runtimePids = () => {
-  try { return execFileSync("pgrep", ["-f", "kernelstudio-runtime"]).toString().trim().split("\n").filter(Boolean); } catch { return []; }
+  try { return execFileSync("pgrep", ["-f", "^[^ ]*kernelstudio-runtime( |$)"]).toString().trim().split("\n").filter(Boolean); } catch { return []; }
 };
 await shutdownKernels();
 // Saved widget outputs from an earlier run point at models of a kernel that
@@ -49,7 +49,7 @@ const ctx = await browser.newContext({ viewport: { width: 1500, height: 1000 }, 
 const page = await ctx.newPage();
 const consoleErrors = [];
 page.on("console", (m) => { if (m.type() === "error") consoleErrors.push(m.text()); });
-page.on("pageerror", (e) => consoleErrors.push(String(e)));
+page.on("pageerror", (e) => { if (!hostError(String(e))) consoleErrors.push(String(e)); });
 
 const root = page.locator(".ks-root");
 const shot = async (name, target = root) => {
@@ -70,11 +70,10 @@ async function typeTerm(text) {
   await page.keyboard.type(text, { delay: 2 });
 }
 // Open an activity view (clicking the active one collapses it, as in VS Code).
-// Run the launch cell only once JupyterLab reports the kernel idle: a cell
-// run while the kernel connection is still being set up can stay queued.
+// Run the launch cell only once the kernel is reported idle: a cell run
+// while the kernel connection is still being set up can stay queued.
 async function runLaunchCell(p) {
-  await p.waitForFunction(() => /\|\s*Idle/.test(document.querySelector("#jp-main-statusbar")?.textContent ?? ""), null, { timeout: 90000 })
-    .catch(() => { throw new Error("JupyterLab never reported the kernel as Idle (kernel start problem, before KernelStudio runs)"); });
+  await kernelIdle(p);
   await p.locator(".jp-Notebook .jp-Cell .cm-content").first().click();
   const t = Date.now();
   await p.keyboard.press("Shift+Enter");
@@ -87,8 +86,7 @@ async function activity(label) {
 
 try {
   // ------------------------------------------------------------ launch
-  await page.goto(`${URL}/lab/tree/demo.ipynb?token=${TOKEN}`);
-  await page.locator(".jp-Notebook .jp-Cell").first().waitFor({ timeout: 60000 });
+  await openNotebook(page);
   await page.waitForTimeout(1000);
   // Collapse JupyterLab's left sidebar for room.
   await page.keyboard.press("Control+b").catch(() => {});
@@ -96,7 +94,7 @@ try {
   await root.waitFor({ timeout: 60000 });
   await page.locator(".ks-status.conn-connected").waitFor({ timeout: 60000 });
   results.timings.launch_to_connected_ms = Date.now() - t0;
-  check("IDE renders and connects in JupyterLab", true, `${results.timings.launch_to_connected_ms} ms from Shift+Enter`);
+  check(`IDE renders and connects in ${HOST_NAME}`, true, `${results.timings.launch_to_connected_ms} ms from Shift+Enter`);
   await page.evaluate(() => document.querySelector(".ks-root")?.scrollIntoView());
   await shot("01-welcome");
 
@@ -342,8 +340,7 @@ try {
     document.hasFocus = () => false;
   });
   const page2 = await ctx.newPage();
-  await page2.goto(`${URL}/lab/tree/demo.ipynb?token=${TOKEN}`);
-  await page2.locator(".jp-Notebook .jp-Cell").first().waitFor({ timeout: 60000 });
+  await openNotebook(page2);
   await runLaunchCell(page2);
   await page2.locator(".ks-status.conn-connected").waitFor({ timeout: 60000 });
   await page2.locator(".ks-term-item").first().waitFor({ timeout: 15000 });

@@ -153,6 +153,29 @@ fn filesystem_roundtrip_and_confinement() {
         c.err_code("fs.read", json!({"root": "work", "path": "etc/hostname"})),
         "outside_workspace"
     );
+    // A link to a folder opens like that folder when it stays in the root,
+    // and not at all when it leaves it.
+    std::os::unix::fs::symlink("src", t.path().join("work/alias")).unwrap();
+    let names = |v: &serde_json::Value| -> Vec<String> {
+        let entries = v["entries"].as_array().unwrap();
+        entries
+            .iter()
+            .map(|e| e["name"].as_str().unwrap().to_string())
+            .collect()
+    };
+    let direct = c.ok("fs.list", json!({"root": "work", "path": "src"}));
+    let linked = c.ok("fs.list", json!({"root": "work", "path": "alias"}));
+    assert!(!names(&direct).is_empty());
+    assert_eq!(names(&linked), names(&direct));
+    let watched = c.ok("fs.watch", json!({"root": "work", "path": "alias"}));
+    assert_eq!(watched["path"], "src");
+    for m in ["fs.list", "fs.watch"] {
+        assert_eq!(
+            c.err_code(m, json!({"root": "work", "path": "etc"})),
+            "outside_workspace",
+            "{m}"
+        );
+    }
 
     // Delete requires confirmation.
     assert_eq!(
@@ -236,6 +259,47 @@ fn chunked_upload_and_download() {
 }
 
 #[test]
+fn watched_folder_reports_changes_but_not_reads() {
+    let t = workspace();
+    let mut c = Client::start(t.path());
+    c.ok(
+        "fs.write",
+        json!({"root": "work", "path": "a.txt", "content": "one\n"}),
+    );
+    c.ok("fs.watch", json!({"root": "work", "path": ""}));
+    let changed =
+        |p: &ks_protocol::Packet| matches!(&p.msg, Message::Evt { e, .. } if e == "fs.changed");
+
+    // Looking is not changing. The explorer lists a folder again whenever it
+    // is reported changed, so a listing that counted as a change would repeat
+    // without end.
+    c.ok("fs.list", json!({"root": "work", "path": ""}));
+    let (read, _) = c.request_with("fs.read", json!({"root": "work", "path": "a.txt"}), vec![]);
+    read.unwrap();
+    std::fs::read(t.path().join("work/a.txt")).unwrap();
+    assert!(
+        c.wait_for(changed, Duration::from_millis(600)).is_none(),
+        "reading a watched folder was reported as a change"
+    );
+
+    // A write by another program is reported, as the file and its folder.
+    std::fs::write(t.path().join("work/b.txt"), "two\n").unwrap();
+    let p = c
+        .wait_for(changed, Duration::from_secs(5))
+        .expect("no fs.changed after a write");
+    let Message::Evt { p, .. } = &p.msg else {
+        unreachable!()
+    };
+    let paths: Vec<&str> = p["changes"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|c| c["path"].as_str().unwrap())
+        .collect();
+    assert!(paths.contains(&"b.txt") && paths.contains(&""), "{paths:?}");
+}
+
+#[test]
 fn terminal_echo_resize_and_ctrl_c() {
     let t = workspace();
     let mut c = Client::start(t.path());
@@ -291,13 +355,24 @@ fn output_flood_is_bounded_and_other_terminals_stay_responsive() {
     let mut c = Client::start(t.path());
     let noisy = c.ok("term.create", json!({}))["id"].as_u64().unwrap();
     let quiet = c.ok("term.create", json!({}))["id"].as_u64().unwrap();
-    // Flood without acknowledging anything.
+    // Flood without acknowledging anything. A shell can need seconds to
+    // start on a busy machine, so wait for the output itself: until the
+    // window is all but used, and then a while longer.
     c.note(
         "term.input",
         json!({"id": noisy, "data": "yes ks-flood-line\n"}),
         vec![],
     );
-    std::thread::sleep(Duration::from_millis(1500));
+    let from_noisy = |p: &ks_protocol::Packet| matches!(&p.msg, Message::Evt { e, p } if e == "term.data" && p["id"] == noisy);
+    let mut noisy_bytes = 0usize;
+    while noisy_bytes < 1024 * 1024 - 128 * 1024 {
+        let p = c.wait_for(from_noisy, Duration::from_secs(30));
+        noisy_bytes += p
+            .expect("the flood never filled the window")
+            .attachment
+            .len();
+    }
+    std::thread::sleep(Duration::from_millis(1000));
     // The quiet terminal still answers promptly.
     let start = std::time::Instant::now();
     c.note(
@@ -309,11 +384,7 @@ fn output_flood_is_bounded_and_other_terminals_stay_responsive() {
     assert!(start.elapsed() < Duration::from_secs(5));
 
     // The noisy terminal sent at most one window of unacked output.
-    let mut noisy_bytes = 0usize;
-    while let Some(p) = c.wait_for(
-        |p| matches!(&p.msg, Message::Evt { e, p } if e == "term.data" && p["id"] == noisy),
-        Duration::from_millis(300),
-    ) {
+    while let Some(p) = c.wait_for(from_noisy, Duration::from_millis(300)) {
         noisy_bytes += p.attachment.len();
     }
     assert!(
@@ -430,6 +501,7 @@ fn acking_client_gets_a_flood_through_without_resend_loops() {
     let start = std::time::Instant::now();
     let (mut received, mut pending, mut resyncs) = (0usize, 0usize, 0usize);
     let mut last = Vec::<u8>::new();
+    let mut last_data = start;
     loop {
         assert!(
             start.elapsed() < Duration::from_secs(20),
@@ -440,11 +512,21 @@ fn acking_client_gets_a_flood_through_without_resend_loops() {
             Duration::from_millis(50),
         ) else {
             // Idle: ack everything rendered so far, as the frontend does.
-            assert!(pending > 0, "output stopped after {received} bytes with nothing to ack");
-            c.note("term.ack", json!({"id": id, "bytes": pending}), vec![]);
-            pending = 0;
+            if pending > 0 {
+                c.note("term.ack", json!({"id": id, "bytes": pending}), vec![]);
+                pending = 0;
+            } else {
+                // Nothing is owed, so the runtime is free to send. A short gap
+                // is the producer starting up or losing the CPU on a loaded
+                // machine; only a lasting one is a stalled stream.
+                assert!(
+                    last_data.elapsed() < Duration::from_secs(5),
+                    "output stopped after {received} bytes with nothing to ack"
+                );
+            }
             continue;
         };
+        last_data = std::time::Instant::now();
         if matches!(&p.msg, Message::Evt { e, .. } if e == "term.resync") {
             resyncs += 1;
             assert!(p.attachment.len() <= 256 * 1024);

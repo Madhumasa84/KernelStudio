@@ -12,12 +12,11 @@
 //
 //   JUPYTER_TOKEN=... [JUPYTER_URL=http://127.0.0.1:8899] [OUT=dir] node restart.mjs
 import { chromium } from "playwright-core";
+import { HOST_NAME, SERVER as URL_, TOKEN, hostError, kernelIdle, openNotebook } from "./host.mjs";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
 
-const URL_ = process.env.JUPYTER_URL ?? "http://127.0.0.1:8899";
-const TOKEN = process.env.JUPYTER_TOKEN;
 const OUT = process.env.OUT;
 assert.equal(new URL(URL_).hostname, "127.0.0.1");
 if (OUT) mkdirSync(OUT, { recursive: true });
@@ -27,9 +26,10 @@ const api = async (path, method = "GET", data) => {
   assert(r.ok, `${method} ${path}: ${r.status}`);
   return r.status === 204 ? null : r.json();
 };
+// Processes whose executable is the runtime (not every command line that names it).
 const runtimes = () => {
   try {
-    return execFileSync("pgrep", ["-f", "kernelstudio-runtime"]).toString().trim().split("\n").filter(Boolean).length;
+    return execFileSync("pgrep", ["-f", "^[^ ]*kernelstudio-runtime( |$)"]).toString().trim().split("\n").filter(Boolean).length;
   } catch {
     return 0;
   }
@@ -44,9 +44,9 @@ const pass = (name, detail) => {
 
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM ?? "/snap/bin/chromium", headless: true, args: ["--no-sandbox", "--disable-gpu"] });
 const page = await (await browser.newContext({ viewport: { width: 1500, height: 1000 } })).newPage();
-page.on("pageerror", (e) => results.errors.push(String(e).split("\n")[0]));
+page.on("pageerror", (e) => { if (!hostError(String(e))) results.errors.push(String(e).split("\n")[0]); });
 const root = () => page.locator(".ks-root").last();
-const idle = () => page.waitForFunction(() => /\|\s*Idle/.test(document.querySelector("#jp-main-statusbar")?.textContent ?? ""), null, { timeout: 90000 });
+const idle = () => kernelIdle(page);
 const shot = (name) => (OUT ? page.screenshot({ path: `${OUT}/${name}.png` }) : null);
 const conn = () => root().evaluate((el) => (el.querySelector(".ks-status")?.className.match(/conn-(\w+)/) ?? [])[1] ?? "none");
 async function launch() {
@@ -56,11 +56,17 @@ async function launch() {
 /** Opens a terminal in the newest IDE view and checks it echoes a command. */
 async function terminalWorks(tag) {
   const ide = root();
+  const before = await ide.locator(".ks-term-item").count();
   await ide.getByRole("button", { name: "New terminal" }).first().click();
-  await page.waitForFunction(() => {
-    const rows = [...document.querySelectorAll(".ks-root")].at(-1)?.querySelector(".ks-term-pane .xterm-rows");
-    return /demo:/.test(rows?.textContent ?? "");
-  }, null, { timeout: 30000 });
+  // Wait for the new terminal itself: a view that reattached to a running
+  // session already shows an older terminal with a prompt, and keys typed
+  // before the new one takes over the pane would go to that one.
+  await page.waitForFunction((n) => {
+    const ide = [...document.querySelectorAll(".ks-root")].at(-1);
+    const items = [...(ide?.querySelectorAll(".ks-term-item") ?? [])];
+    const text = ide?.querySelector(".ks-term-pane .xterm-rows")?.textContent ?? "";
+    return items.length > n && items.at(-1).classList.contains("active") && /^\s*demo:\S*\$\s*$/.test(text);
+  }, before, { timeout: 30000 });
   await ide.locator(".xterm-helper-textarea").first().focus();
   await page.keyboard.type(`echo ${tag}-$((6*7))\n`, { delay: 5 });
   await page.waitForFunction((t) => {
@@ -70,14 +76,14 @@ async function terminalWorks(tag) {
 }
 
 try {
-  await page.goto(`${URL_}/lab/tree/demo.ipynb?token=${TOKEN}`);
+  await openNotebook(page);
   await idle();
   await launch();
   await root().locator(".conn-connected").waitFor({ timeout: 60000 });
   await terminalWorks("first");
   pass("Launch and terminal before any restart");
 
-  // 1. Lab's own restart.
+  // 1. The application's own restart, from its Kernel menu.
   await page.locator(".lm-MenuBar-itemLabel").filter({ hasText: /^Kernel$/ }).click();
   await page.locator(".lm-Menu-itemLabel").filter({ hasText: /^Restart Kernel(…|\.\.\.)?$/ }).first().click();
   const [menuRestart] = await Promise.all([
@@ -91,7 +97,7 @@ try {
   assert.equal(await root().locator(".ks-term-item").count(), 0, "no terminals survive a restart");
   await terminalWorks("menu");
   assert.equal(runtimes(), 1);
-  pass("Lab menu restart: relaunch works without a reload, one runtime");
+  pass(`${HOST_NAME} menu restart: relaunch works without a reload, one runtime`);
 
   // 2. Restart behind the page's back.
   const [session] = await api("sessions");

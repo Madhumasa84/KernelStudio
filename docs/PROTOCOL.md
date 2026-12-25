@@ -170,7 +170,8 @@ dialog that names the target.
   bytes as attachment, strictly sequential; `fs.upload_finish` fsyncs and
   renames into place. At most 16 uploads at once.
 * `fs.watch {root, path}` subscribes to one directory (non-recursive).
-  Changes arrive as `fs.changed`.
+  Changes arrive as `fs.changed`. Reading a file or listing the directory
+  is not a change.
 
 ## Terminals
 
@@ -204,7 +205,7 @@ dialog that names the target.
 |---|---|
 | `term.data`, `term.resync`, `term.exit` | see above |
 | `fs.changed` | `{changes: [{root, path}]}`: watched directories that changed, coalesced over 150 ms |
-| `res.sample` | one resource sample per interval while subscribed (≥ 1 s) |
+| `res.sample` | one resource sample per interval while subscribed (≥ 1 s). The widget link forwards it only while a page is there ([below](#periodic-events-and-idle-kernels)) |
 | `job.progress`, `job.finished` | download progress and result |
 | `agent.started`, `agent.exited` | agent session lifecycle |
 | `workspace.progress` | export/restore progress |
@@ -220,18 +221,88 @@ The browser sends one JSON object per comm message, with binary buffers:
 | `hello` | `view`, `focused` | A view (output cell rendering) wants the session. |
 | `takeover` | `view` | The user chose "Use it here". |
 | `batch` | `view`, `msgs` | Protocol messages (`req`/`note` only). A message's `a` field indexes the comm buffer that is its attachment. |
-| `pull` | `view` | In Colab the active browser requests one queued batch. An empty batch completes the pull when nothing is ready. |
+| `pull` | `view`, `woken` | In Colab and on Kaggle the active browser requests one queued batch. An empty batch completes the pull when nothing is ready. On Kaggle `woken: true` marks a pull that answers a wake-up (below). |
 | `received` | `view` | The active frontend matched a reply to an outstanding request. Diagnostic only. |
+| `present` | `view` | The page is on screen and has had nothing else to send ([below](#periodic-events-and-idle-kernels)). |
 | `restart`, `close` | `view` | Restart or stop the runtime. |
 
 Python answers `welcome {view, info}` to the view that holds the session, or
 `inactive {view}` to any other. One view holds the session: the first to say
 hello, a view the user has focused, or one that takes over. Messages from
-other views are dropped and answered with `inactive`. Runtime-to-browser
+other views are dropped and answered with `inactive`. After
+`launch(repo=...)`, `info.repo` names a repository (`owner/name` or a URL);
+the frontend offers once per rendering to open it, through `git.clone` and
+its confirmation. Runtime-to-browser
 traffic is `batch {view, msgs}` with attachments as buffers. The default sender spaces batches about 16 ms apart. A batch contains up to 256 messages with a 4 MiB target. A single larger protocol packet can exceed that target.
 
-Colab adds `pull: true` to the widget welcome. In this mode Python returns a queued batch only inside a pull callback. The visible frontend checks every 500 ms for outstanding requests or a request in the previous ten seconds. A pull without a reply can be retried after ten seconds. When the queue fills, the relay drops the queued data and releases the view so the reader can continue serving Python. Reattach and check file revisions before retrying a write whose outcome is unknown. See [Colab evidence](COLAB_VALIDATION.md).
+### Periodic events and idle kernels
+
+A Jupyter server can stop kernels that have been idle for a while, and
+JupyterHub's idle culler stops whole servers by the activity they report.
+Both count a kernel's last output, so output that nobody reads must not
+look like use.
+`res.sample` is the one event the runtime sends on a timer. Python forwards
+it only while a page was heard from in the last 120 seconds (any message
+from any view counts), or while a notebook cell is running: a busy kernel is
+in use, and a kernel without subshells cannot hear the page until the cell
+ends. Otherwise the sample is dropped. The runtime keeps its own history,
+which `res.subscribe` returns, so a page that is shown again asks for it.
+
+Where output is pushed (JupyterLab, Notebook 7), the welcome carries
+`present_ms`. A page that is visible and has sent nothing for that long sends
+`present {view}`; a hidden page stays silent. Colab and Kaggle get no
+`present_ms`: there a page is heard when it fetches output, and a timer
+would make an open but idle page send frames.
+
+Events that follow what the user's programs do (`term.data`, `fs.changed`,
+job and agent events) always travel, as the output of a running cell would.
+
+Colab adds `pull: true` to the widget welcome. In this mode Python returns a queued batch only inside a pull callback. The visible frontend checks every 100 ms for outstanding requests or a request in the previous ten seconds. A pull without a reply can be retried after ten seconds. When the queue fills, the relay drops the queued data and releases the view so the reader can continue serving Python. Reattach and check file revisions before retrying a write whose outcome is unknown. See [Colab evidence](COLAB_VALIDATION.md).
 
 ### Kaggle stock widgets
 
-The adapter exchanges JSON arrays of sequence number, existing widget message and base64 attachments. A null reply acknowledges a send without a response. An idle empty string clears the values. The browser allows one outstanding exchange and stops on timeout without replay. Payloads can appear in synchronized widget state. Use only synthetic private data. The existing relay retains view ownership and filters runtime requests.
+Kaggle's notebook cannot load anywidget, so the adapter talks through hidden
+stock controls. The browser writes a frame `[seq, message, buffers]` (base64
+attachments) into a text control, and Python answers
+`[seq, message or null, buffers]` in a label. A null reply acknowledges a
+frame that has no response. The browser allows one outstanding frame and
+stops on a timeout (120 s) without replay. The existing relay retains view
+ownership and filters runtime requests.
+
+Kaggle's kernel has no subshell and its notebook sends one widget update at
+a time, so every frame costs a full round trip of that link (about half a
+second in the recorded rc2 session). The link is therefore used as an
+exchange, which the welcome announces with `exchange: true`:
+
+* **A reply carries output.** The reply to a `batch` frame is a `batch` with
+  everything that is ready. Python waits up to 100 ms for the runtime to
+  answer the frame's requests and, when the frame carries `term.input`,
+  for output to arrive and then pause for 25 ms. A frame that asks for
+  nothing is answered at once.
+* **One frame per round trip.** While a frame is on its way the browser
+  sends nothing. What gathers meanwhile goes in the next frame, at most 200
+  messages, so typing costs one frame per round trip instead of one per key.
+* **Wake-up.** Python cannot send on its own. When output is queued and no
+  frame is being answered, it raises a counter in a third hidden label:
+  once, until the output is fetched, and again after 2 s if more arrives.
+  The adapter passes that on as `{k: "wake"}` and the frontend answers with
+  `pull {woken: true}`. `res.sample` and `fs.changed` events do not raise
+  the counter. They travel with the next frame, so an open page that
+  nobody uses sends nothing.
+* **Polling fallback.** Until a wake-up has reached the page, the frontend
+  polls as in Colab. A hidden page sends no pull, and asks once when it is
+  shown again.
+* **Timing.** A frame may carry a fourth element
+  `[seq, queue_ms, round_trip_ms]` about an earlier frame: how long it
+  waited in the browser and how long its reply took. Python checks the
+  values and adds its own handling time.
+  `Studio.frontend_status()["transport"]` reports p50, p95 and max of
+  `queue_ms`, `round_trip_ms`, `kernel_ms` and `link_ms` (the round trip
+  without the kernel's part), with the number of frames and wake-ups.
+* **Clearing.** Both synchronized values are cleared 250 ms after a reply
+  that no frame followed. Until then payloads can appear in synchronized
+  widget state. Use only synthetic private data.
+
+This has been verified against a local model of the link only
+(`e2e/slowlink.mjs`). Whether Kaggle's notebook delivers the wake-up is
+recorded by step 8b of the quickstart notebook (`woken_pulls`).

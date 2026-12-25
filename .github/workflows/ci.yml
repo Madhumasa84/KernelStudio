@@ -1,18 +1,32 @@
-# Continuous integration: checks, tests, wheels and an install test without a
-# compiler. Actions are pinned to commit SHAs (tag in the comment).
+# Continuous integration: checks, tests, wheels, an install test without a
+# compiler, and the browser suites in JupyterLab. Actions are pinned to commit
+# SHAs (tag in the comment).
+#
+# The weekly run, and a run started by hand, test the newest JupyterLab and
+# ipykernel releases instead of the pinned ones (see browser-tests).
 name: CI
 
 on:
   push:
     branches: [main]
   pull_request:
-  workflow_call:
+  workflow_call: # from release.yml, which always tests the pinned versions
+  workflow_dispatch:
+    inputs:
+      newest:
+        description: Browser tests with the newest JupyterLab and ipykernel instead of the pinned versions
+        type: boolean
+        default: true
+  schedule:
+    - cron: "23 4 * * 1" # Mondays, 04:23 UTC
 
 permissions:
   contents: read
 
+# Per workflow and event, so that a push to main cancels neither the weekly
+# run nor a release that called this workflow.
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.workflow }}-${{ github.ref }}-${{ github.event_name }}
   cancel-in-progress: true
 
 env:
@@ -55,6 +69,8 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm run typecheck
       - run: pnpm test
+      - name: Kaggle transport, browser side (jsdom)
+        run: node --test ../e2e/kaggle_mount.mjs
       - run: pnpm run build
       - name: Bundle size budget
         run: python3 ../scripts/check_budgets.py frontend
@@ -148,6 +164,91 @@ jobs:
           audit_dir="$(mktemp -d)"
           python -m pip install --target "$audit_dir" dist/*.whl
           pip-audit --path "$audit_dir"
+
+  # The IDE in a real JupyterLab, driven through headless Chromium, with the
+  # wheel built above: scripts/e2e-run.sh. Pushes, pull requests and releases
+  # test the pinned versions. The weekly run and runs started by hand test the
+  # newest release of both, so an upstream change shows up here first.
+  browser-tests:
+    needs: wheels
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        host: [lab]
+        jupyterlab: ${{ fromJSON((github.event_name == 'schedule' || inputs.newest) && '["newest"]' || '["4.6.7", "4.7.0"]') }}
+        ipykernel: ${{ fromJSON((github.event_name == 'schedule' || inputs.newest) && '["newest"]' || '["7.3.0", "7.4.0"]') }}
+        include:
+          # The same suites in Jupyter Notebook 7, and in JupyterLab behind a
+          # JupyterHub with one local user. "app" is the package that adds.
+          - host: notebook
+            app: notebook
+            app_version: ${{ (github.event_name == 'schedule' || inputs.newest) && 'newest' || '7.7.0' }}
+            jupyterlab: ${{ (github.event_name == 'schedule' || inputs.newest) && 'newest' || '4.7.0' }}
+            ipykernel: ${{ (github.event_name == 'schedule' || inputs.newest) && 'newest' || '7.4.0' }}
+          - host: hub
+            app: jupyterhub
+            app_version: ${{ (github.event_name == 'schedule' || inputs.newest) && 'newest' || '6.3.0' }}
+            jupyterlab: ${{ (github.event_name == 'schedule' || inputs.newest) && 'newest' || '4.7.0' }}
+            ipykernel: ${{ (github.event_name == 'schedule' || inputs.newest) && 'newest' || '7.4.0' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: 10.33.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: e2e/pnpm-lock.yaml
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist-x86_64
+          path: dist/
+      - name: Install the wheel, JupyterLab and ipykernel
+        env:
+          JUPYTERLAB: ${{ matrix.jupyterlab }}
+          IPYKERNEL: ${{ matrix.ipykernel }}
+          APP: ${{ matrix.app }}
+          APP_VERSION: ${{ matrix.app_version }}
+        run: |
+          pin() { if [ "$2" = newest ]; then echo "$1"; else echo "$1==$2"; fi; }
+          python -m pip install dist/*.whl "$(pin jupyterlab "$JUPYTERLAB")" "$(pin ipykernel "$IPYKERNEL")" \
+            ${APP:+"$(pin "$APP" "$APP_VERSION")"}
+      - name: JupyterHub's proxy
+        if: matrix.host == 'hub'
+        env:
+          PROXY: ${{ matrix.app_version == 'newest' && 'configurable-http-proxy' || 'configurable-http-proxy@5.4.0' }}
+        run: npm install --global --ignore-scripts "$PROXY"
+      - name: Test dependencies and Chromium
+        working-directory: e2e
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm exec playwright-core install --with-deps --no-shell chromium
+      - name: Browser suites
+        env:
+          E2E_HOST: ${{ matrix.host }}
+          E2E_DIR: ${{ runner.temp }}/e2e
+          # Shared runners are slower and less even than the machines the
+          # latency figures in docs/ come from, so the limits are wider here.
+          # They still fail when input waits for a busy cell (tens of seconds).
+          IDLE_P95_MS: 500
+          BUSY_P95_MS: 1500
+          MAX_MS: 5000
+        run: scripts/e2e-run.sh
+      - name: Keep the logs, screenshots and results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: browser-tests-${{ matrix.host }}-${{ matrix.jupyterlab }}-${{ matrix.ipykernel }}
+          path: |
+            ${{ runner.temp }}/e2e/*/out/
+            ${{ runner.temp }}/e2e/*/*.log
+          if-no-files-found: warn
 
   install-without-compiler:
     needs: wheels

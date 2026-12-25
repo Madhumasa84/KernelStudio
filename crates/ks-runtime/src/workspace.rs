@@ -38,8 +38,8 @@ use zip::write::SimpleFileOptions;
 
 use crate::error::{RpcError, RpcResult};
 use crate::experiments::{self, SCHEMA, SCHEMA_VERSION};
-use crate::fs::confine::{Root, components, file_kind, resolve};
-use crate::fs::{AtomicFile, is_binary};
+use crate::fs::confine::{Root, components, file_kind, lstat_exact, resolve};
+use crate::fs::{AtomicFile, is_binary, open_regular};
 use crate::proc::now_ms;
 use crate::server::{Ctx, PathRef, RUNTIME_VERSION, Reply, params, unknown};
 use crate::{jobs, settings, util};
@@ -362,8 +362,13 @@ fn plan(ctx: &Ctx, p: PlanParams) -> RpcResult<Value> {
         else {
             continue; // non-UTF-8 names are not exported
         };
-        let ft = e.file_type();
-        if ft.is_some_and(|t| t.is_dir()) {
+        // The walk goes by name, so an entry is a candidate: what it is and
+        // how large comes from the confined resolver, or it is left out.
+        let Some(meta) = lstat_exact(root, &join(&base_rel, &rel)) else {
+            continue;
+        };
+        let kind = file_kind(&meta);
+        if kind == "dir" {
             let name = path.file_name().and_then(|n| n.to_str()).unwrap_or("");
             if let Some((st, reason)) = classify_dir(name) {
                 skipped_dirs.push(json!({"path": rel, "status": st.as_str(), "reason": reason}));
@@ -378,15 +383,15 @@ fn plan(ctx: &Ctx, p: PlanParams) -> RpcResult<Value> {
             truncated = true;
             break;
         }
-        if ft.is_some_and(|t| t.is_symlink()) {
+        if kind == "symlink" {
             files
                 .push(json!({"path": rel, "size": 0, "status": "skip", "reason": "symbolic link"}));
             continue;
         }
-        if !ft.is_some_and(|t| t.is_file()) {
+        if kind != "file" {
             continue;
         }
-        let size = e.metadata().map(|m| m.len()).unwrap_or(0);
+        let size = meta.st_size as u64;
         let (mut status, mut reason) = classify_path(&rel, size);
         let mut scan = None;
         if status == Status::Include {
@@ -411,7 +416,7 @@ fn plan(ctx: &Ctx, p: PlanParams) -> RpcResult<Value> {
     let deps: Vec<&str> = DEPENDENCY_FILES
         .iter()
         .copied()
-        .filter(|f| base_abs.join(f).is_file())
+        .filter(|f| open_regular(root, &join(&base_rel, f)).is_ok())
         .collect();
     let exp = experiments::open(ctx).ok().flatten().and_then(|c| {
         c.query_row("SELECT COUNT(*) FROM runs", [], |r| r.get::<_, i64>(0))

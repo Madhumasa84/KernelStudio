@@ -177,6 +177,8 @@ installed = AGENTS_TO_INSTALL if studio.capabilities["features"]["agents"]["enab
 report = feasibility.run(studio, agents=installed, network=True)
 report["wheel_sha256"] = expected
 report["binary_probe_ms"] = sorted(probe.samples)
+# Kaggle's transport: where each frame's time went (browser queue, widget link, Python).
+report["transport_steps"] = dict(probe=getattr(probe, "timing", dict)(), ide=studio.frontend_status().get("transport"))
 print("Binary samples", len(probe.samples))
 REPORT_PATH = "{report_path}"
 feasibility.save(report, REPORT_PATH)
@@ -651,13 +653,11 @@ runtime**: *Runtime > Change runtime type > CPU*.
    *Run all*. Several steps need you to look at the IDE, and widget messages
    only arrive between cells.
 
-**Reduced mode.** Colab's FAQ (https://research.google.com/colaboratory/faq.html)
-restricts remote shells and similar uses on free-of-charge runtimes.
-KernelStudio therefore turns the terminal and coding agents off on Colab
-unless Step 7 sets `PAID_RUNTIME = True`. Do that only if you have permission
-and a positive compute-unit balance. On a free runtime, Steps 8, 10 and 11
-are recorded as *skipped* with that reason, and Steps 12 to 14 run their
-programs in the notebook kernel instead of an IDE terminal.
+**Release validation uses reduced mode.** Keep `PAID_RUNTIME = False`; Colab's
+FAQ (https://research.google.com/colaboratory/faq.html) restricts remote
+shells on free runtimes. Steps 8, 10 and 11 are skipped, and Steps 12 to 14
+run their programs in the notebook kernel. Paid-mode terminal checks are
+separate and do not qualify this release gate.
 
 **Labels.**
 * **AUTOMATED** cells check something themselves.
@@ -885,7 +885,13 @@ def round_trips():
     s = sorted(probe.samples)
     if len(s) < 100:
         raise AssertionError(f"only {len(s)}/100 round trips arrived")
-    return {"round_trips": len(s), "p50_ms": round(s[49], 1), "p95_ms": round(s[94], 1), "max_ms": round(s[-1], 1)}
+    out = {"round_trips": len(s), "p50_ms": round(s[49], 1), "p95_ms": round(s[94], 1), "max_ms": round(s[-1], 1)}
+    if hasattr(probe, "timing"):
+        # Kaggle's transport: where each round trip's time went. queue_ms is the
+        # wait in the browser, link_ms the notebook's widget link in both
+        # directions, kernel_ms the part spent in Python.
+        out["steps"] = probe.timing()
+    return out
 
 record(6, "Messages in both directions", round_trips)'''
 
@@ -944,7 +950,8 @@ Skip this on Colab's free runtime, where terminals are off. Otherwise, in
 the IDE:
 
 1. The **quickstart** terminal shows the command that Step 8 typed. Click
-   **+** in the terminal panel to open a new terminal.
+   **+** in the terminal panel to open a new terminal, then click inside
+   the terminal so that the next steps type into it.
 2. Type `echo hello` and press Enter. The output should appear at once.
 3. Type quickly: `python3 -c "print(sum(range(10**7)))"`. Every character
    should appear as you type, without pauses.
@@ -955,11 +962,38 @@ the IDE:
 6. **Busy cell.** Run the next cell, which keeps the kernel busy for 30
    seconds. While it runs, type `echo busy` in the terminal and press Enter.
    Note when the output appeared: at once, only after the cell finished, or
-   never."""
+   never.
+7. **Command line.** Under the terminal is a command line (on Kaggle it is
+   shown from the start; elsewhere turn it on with the command-line button
+   below the list of terminals). Type `echo line` there and press Enter.
+   The text must appear as you type, and the command must run in the
+   terminal.
+
+After the busy cell has finished, run the two cells below it: the first
+records what you saw, the second what the IDE's link to the kernel carried
+while you typed."""
+
+QS_TERMINAL_MD_REDUCED = """### Step 8, MANUAL: skipped in reduced mode
+
+The release gate keeps Colab in reduced mode, where terminals are disabled.
+Terminal observations are recorded as n/a. Paid-mode terminal checks are
+separate and do not qualify this release."""
 
 QS_BUSY = r'''# Step 8, MANUAL: keeps the kernel busy for 30 s. Type in the IDE terminal meanwhile.
 time.sleep(30)
 print("Busy cell finished.")'''
+
+QS_TYPING_CHECK = r'''# Step 8b [AUTOMATED]: run after the manual terminal checks.
+def typing_transport():
+    # What the IDE's link to the kernel carried so far. On Kaggle, "transport"
+    # says where each frame's time went (p50, p95 and max in milliseconds):
+    # queue_ms waiting in the browser, link_ms in the notebook's widget link,
+    # kernel_ms in Python. "woken_pulls" above zero means that Kaggle delivers
+    # the kernel's own widget updates, so output does not wait for a poll.
+    st = studio.frontend_status()
+    return {k: st[k] for k in ("from_frontend", "batches_to_frontend", "to_frontend", "pulls", "woken_pulls", "transport") if k in st}
+
+record("8b", "Transport while typing", typing_transport)'''
 
 QS_TERMINAL_MANUAL = r'''# Step 8, MANUAL: record what you saw (True/False, or "n/a" if terminals are off here).
 MANUAL["8"] = {
@@ -969,6 +1003,18 @@ MANUAL["8"] = {
     "full_screen_programs_render": None,
     "terminal_keys_do_not_trigger_notebook_shortcuts": None,
     "busy_cell_input": None,   # "at once", "after the cell finished" or "never"
+    "command_line_sends_a_line_on_enter": None,
+}'''
+
+QS_TERMINAL_MANUAL_REDUCED = r'''# Step 8, MANUAL: record what you saw (True/False, or "n/a" if terminals are off here).
+MANUAL["8"] = {
+    "new_terminal_opens_with_a_prompt": "n/a",
+    "typing_echoes_at_once": "n/a",
+    "fast_typing_without_pauses": "n/a",
+    "full_screen_programs_render": "n/a",
+    "terminal_keys_do_not_trigger_notebook_shortcuts": "n/a",
+    "busy_cell_input": "n/a",
+    "command_line_sends_a_line_on_enter": "n/a",
 }'''
 
 QS_FILES = r'''# Step 9 [AUTOMATED]: the file service creates, lists, renames and protects files.
@@ -1080,86 +1126,32 @@ AGENT_PROMPT = """In this folder is a small Python package `calc`, with unittest
 Show me the final test output."""
 print("Project helpers ready.")'''
 
-QS_AGENTS_MD = """## Steps 10 and 11: Claude Code and Codex
+QS_AGENTS_MD = {
+    "kaggle": """## Steps 10 and 11: Coding agent checks
 
-Each step installs the agent with the vendor's official installer. The
-installer runs in a visible IDE terminal, using the command shown in the
-agents panel. The step then starts the agent in its own project folder and
-checks that it stays running. Starting an agent does **not** need a sign-in.
-Testing it on the project does (the MANUAL part).
+Third-party agent sign-in and authenticated tasks are excluded from this
+hosted validation notebook. Leave `AGENTS_PERMITTED = False`; the report
+records these steps as skipped. Kaggle's synchronized widget values may be
+retained and are not confidential. Do not load platform secrets into agents,
+enter credentials or use sensitive data.""",
+    "colab": """## Steps 10 and 11: Coding agent checks
 
-**Signing in.** Sign in only inside the agent's own terminal, using the
-vendor's flow. The IDE's agents panel has **Sign-in help** for each agent.
-Never paste keys, codes or tokens into notebook cells. This notebook never
-reads, stores or prints credentials. Keep the agents' approval prompts on:
-approve each file change and command yourself.
+Third-party agent sign-in and authenticated tasks are excluded from this
+hosted validation notebook. Leave `AGENTS_PERMITTED = False`; the report
+records these steps as skipped. The release gate validates Colab's reduced
+mode only; it does not establish terminal or agent support. Do not load
+platform secrets into agents or enter credentials during this validation.""",
+}
 
-* **Claude Code.** In its terminal, choose a sign-in method. Then open the
-  link it shows, sign in with your Claude account or Anthropic Console, and
-  paste the code it gives you back into the terminal.
-* **Codex.** In a new IDE terminal, run `codex login --device-auth`. Open the
-  link it shows and enter the code. Then start Codex from the agents panel or
-  with Step 11 again.
-
-**On Kaggle**, terminal input and output pass through two hidden ipywidgets
-controls. Kaggle may keep their latest values with the notebook. So use only
-sign-ins that type no secret into the terminal:
-
-* Store `ANTHROPIC_API_KEY` or `OPENAI_API_KEY` as a Kaggle secret
-  (*Add-ons > Secrets*) and load it with the settings cell below.
-* For Codex, `codex login --device-auth` also works: you enter its code on
-  OpenAI's site, not in the terminal.
-* Do **not** use Claude Code's interactive sign-in on Kaggle: it asks you to
-  paste a code into the terminal.
-* Do not *Save Version* while a sign-in code is on screen, and never run
-  `env` or print keys.
-
-When you finish, sign out (`/logout` in Claude Code, `codex logout`) and stop
-the session.
-
-**Permission first.** Coding agents send your prompts and code to the
-vendor's service. Run Steps 10 and 11 only where the platform's terms and
-your project allow that. Earlier reviews found no blanket permission on
-Kaggle (https://www.kaggle.com/aup). Set `AGENTS_PERMITTED = True` in the
-next cell to run them. Otherwise they are recorded as skipped."""
-
-QS_SECRETS = r'''# Settings for Steps 10 and 11.
-# True only after checking that running third-party coding agents is allowed here.
-AGENTS_PERMITTED = False
-
-# Optional: load API keys from the platform's secrets manager into the agents'
-# environment. Nothing is printed or saved. Leave False to sign in
-# interactively instead.
-USE_PLATFORM_SECRETS = False
-SECRET_NAMES = ["ANTHROPIC_API_KEY", "OPENAI_API_KEY"]
-
-def platform_secret(name):
-    try:
-        if "google.colab" in sys.modules:
-            from google.colab import userdata
-            return userdata.get(name)
-        from kaggle_secrets import UserSecretsClient
-        return UserSecretsClient().get_secret(name)
-    except Exception:
-        return None
-
-if USE_PLATFORM_SECRETS and AGENTS_PERMITTED:
-    loaded = []
-    for name in SECRET_NAMES:
-        value = platform_secret(name)
-        if value:
-            os.environ[name] = value
-            loaded.append(name)
-    del value
-    print("Loaded:", loaded or "none")
-    if loaded:
-        studio.restart()   # new terminals and agents start with these variables
-        print("KernelStudio restarted. Wait for Connected before Step 10.")'''
+QS_AGENT_SETTINGS = r'''# Keep third-party agent sign-in disabled in hosted release validation.
+AGENTS_PERMITTED = False'''
 
 QS_AGENT = r'''# Step NUM [AUTOMATED]: install (if needed) and start AGENT_NAME.
 INSTALL_AGENTS = True   # False: only start an agent that is already installed
 
 def start_agent(agent_id):
+    if ENV.get("platform") in ("kaggle", "colab"):
+        return ("skip", "Third-party agent tasks are excluded from hosted release validation")
     if not AGENTS_PERMITTED:
         return ("skip", "AGENTS_PERMITTED is False: running third-party coding agents here was not confirmed as allowed")
     if not FEATURES.get("agents"):
@@ -1186,17 +1178,13 @@ def start_agent(agent_id):
 
 record(NUM, "AGENT_NAME starts", lambda: start_agent("AGENT_ID"))'''
 
-QS_AGENT_TASK_MD = """### Step NUM, MANUAL: AGENT_NAME on the project
+QS_AGENT_TASK_MD = """### Step NUM, MANUAL: skipped
 
-1. In the IDE, select the AGENT_NAME terminal. Its first screen should be
-   visible. Sign in as described above.
-2. Paste the task that the next cell prints into AGENT_NAME. Approve its
-   file changes and commands yourself.
-3. When it has finished, run the check cell. It verifies the agent's work
-   independently: the new files exist, `main.py` changed, and the tests pass."""
+Third-party agent testing is excluded from hosted release validation. Do not
+start or sign in to AGENT_NAME in this notebook."""
 
-QS_AGENT_TASK = r'''# Step NUM, MANUAL: the task to paste into AGENT_NAME.
-print(AGENT_PROMPT)'''
+QS_AGENT_TASK = r'''# Step NUM is deliberately skipped for hosted release validation.
+print("Skipped: authenticated agent testing is outside this release gate.")'''
 
 QS_AGENT_CHECK = r'''# Step NUMb [AUTOMATED]: check AGENT_NAME's work on the project.
 def agent_work(agent_id):
@@ -1220,10 +1208,10 @@ def agent_work(agent_id):
 
 record("NUMb", "AGENT_NAME completed the project task", lambda: agent_work("AGENT_ID"))
 MANUAL["NUM"] = {
-    "agent_first_screen_visible": None,
-    "signed_in_with_the_official_flow": None,
-    "agent_asked_before_changing_files_or_running_commands": None,
-    "agent_ran_python_and_the_tests_itself": None,
+    "agent_first_screen_visible": "n/a",
+    "signed_in_with_the_official_flow": "n/a",
+    "agent_asked_before_changing_files_or_running_commands": "n/a",
+    "agent_ran_python_and_the_tests_itself": "n/a",
 }'''
 
 QS_RUN_PROJECT = r'''# Step 12 [AUTOMATED]: a multi-file Python project runs, with its tests.
@@ -1510,17 +1498,18 @@ def quickstart(provider):
         code(QS_LAUNCH_CHECK),
         md("## Step 8: terminal"),
         code(QS_TERMINAL),
-        md(QS_TERMINAL_MD),
+        md(QS_TERMINAL_MD_REDUCED if provider == "colab" else QS_TERMINAL_MD),
         code(QS_BUSY),
-        code(QS_TERMINAL_MANUAL),
+        code(QS_TERMINAL_MANUAL_REDUCED if provider == "colab" else QS_TERMINAL_MANUAL),
+        code(QS_TYPING_CHECK),
         md("## Step 9: files and editor"),
         code(QS_FILES),
         md(QS_FILES_MD),
         code(QS_FILES_CHECK),
         md("## The test project\n\nThis cell defines the small multi-file project, and the task given to the agents in Steps 10 and 11."),
         code(QS_PROJECT),
-        md(QS_AGENTS_MD),
-        code(QS_SECRETS),
+        md(QS_AGENTS_MD[provider]),
+        code(QS_AGENT_SETTINGS),
         *agent(10, "claude", "Claude Code"),
         *agent(11, "codex", "Codex"),
         md("## Steps 12 to 14: run code\n\nWhere terminals are on, each program runs in a new IDE terminal so you can watch it. Otherwise it runs in this kernel."),

@@ -1,6 +1,7 @@
 import { Icon } from "../components/common";
 import { set, useStore } from "../lib/store";
 import { createTerminal } from "../lib/terminals";
+import { openRepository } from "./Git";
 
 export function Welcome() {
   const info = useStore((s) => s.info);
@@ -9,6 +10,8 @@ export function Welcome() {
   const disabled = Object.entries(features).filter(([, f]) => !f.enabled);
   const terminal = features.terminal ?? { enabled: true };
   const agents = features.agents ?? { enabled: true };
+  // A clone needs Git, and the terminal it runs in.
+  const noClone = [features.git, terminal].find((f) => f && !f.enabled);
   const validation = caps.validation ?? {};
   return (
     <div className="ks-scroll ks-welcome">
@@ -19,10 +22,11 @@ export function Welcome() {
       <section>
         <h2>Start here</h2>
         <p className="ks-dim">
-          Create a starter project or open your files. {terminal.enabled ? "Run code from the editor in a terminal." : "Terminal execution is disabled in this notebook."}
+          Create a starter project, open a repository or browse your files. {terminal.enabled ? "Run code from the editor in a terminal." : "Terminal execution is disabled in this notebook."}
         </p>
         <div className="ks-welcome-actions">
           <button className="ks-btn primary" onClick={() => set({ activity: "templates", sidebarOpen: true })}><Icon name="templates" /> Create a starter project</button>
+          <button className="ks-btn" onClick={() => openRepository()} disabled={!!noClone} title={noClone?.reason}><Icon name="git" /> Open a GitHub repository</button>
           <button className="ks-btn" onClick={() => set({ activity: "files", sidebarOpen: true })}><Icon name="files" /> Browse files</button>
           <button className="ks-btn" onClick={() => createTerminal()} disabled={!terminal.enabled} title={terminal.reason}><Icon name="terminal" /> New terminal</button>
         </div>

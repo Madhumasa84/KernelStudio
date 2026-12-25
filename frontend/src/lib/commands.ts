@@ -1,7 +1,7 @@
 // Command registry shared by the palette and keyboard shortcuts.
 
 import { closeTab, save } from "./files";
-import { feature, get, rpc, set, type Activity } from "./store";
+import { feature, get, lineInputOn, rpc, set, type Activity } from "./store";
 import { createTerminal } from "./terminals";
 
 export interface Command {
@@ -26,6 +26,7 @@ export function commands(): Command[] {
     { id: "file.saveAll", title: "Save all", run: async () => { for (const t of get().tabs) if (t.dirty) await save(t.key); } },
     { id: "tab.close", title: "Close tab", keys: "Ctrl+W", run: () => { if (active) void closeTab(active); } },
     { id: "term.new", title: "New terminal", keys: "Ctrl+Shift+`", run: () => void createTerminal() },
+    { id: "term.lineInput", title: "Toggle terminal command line (type locally, send with Enter)", run: () => set((s) => ({ lineInput: !lineInputOn(s.lineInput), panelOpen: true, bottomTab: "terminal" })) },
     { id: "view.panel", title: "Toggle terminal panel", keys: "Ctrl+`", run: () => set((s) => ({ panelOpen: !s.panelOpen })) },
     { id: "view.sidebar", title: "Toggle sidebar", keys: "Ctrl+B", run: () => set((s) => ({ sidebarOpen: !s.sidebarOpen })) },
     { id: "view.expanded", title: "Toggle expanded mode", keys: "Ctrl+Shift+F11", run: () => set((s) => ({ expanded: !s.expanded })) },

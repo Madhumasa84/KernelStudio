@@ -247,19 +247,20 @@ pub fn resolve(root: &Root, rel: &str, follow: bool, flags: OFlags) -> RpcResult
                         rel,
                     });
                 }
-                // O_NOFOLLOW on a symlink without O_PATH.
-                Err(Errno::LOOP) if follow => {
-                    {
-                        let t = readlinkat(cur, &c, Vec::new())?;
-                        expand_link(root, t.as_bytes(), &mut queue, &mut stack, &mut links)?
+                // O_NOFOLLOW on a symlink: ELOOP without O_PATH, and ENOTDIR
+                // with O_DIRECTORY, which a file gets as well.
+                Err(e @ (Errno::LOOP | Errno::NOTDIR)) => {
+                    let Ok(t) = readlinkat(cur, &c, Vec::new()) else {
+                        return Err(e.into());
                     };
+                    if !follow {
+                        return Err(RpcError::bad_request(format!(
+                            "{} is a symbolic link",
+                            join_rel(&stack, Some(&c))
+                        )));
+                    }
+                    expand_link(root, t.as_bytes(), &mut queue, &mut stack, &mut links)?;
                     continue;
-                }
-                Err(Errno::LOOP) => {
-                    return Err(RpcError::bad_request(format!(
-                        "{} is a symbolic link",
-                        join_rel(&stack, Some(&c))
-                    )));
                 }
                 Err(e) => return Err(e.into()),
             }
@@ -331,6 +332,21 @@ fn finish_dir(
             })
         }
     }
+}
+
+/// What is at `rel`, without following a final symlink: `None` unless it
+/// exists in the root at exactly that path, with no link on the way.
+///
+/// For the entries of a walk that goes by name (the `ignore` crate). Such a
+/// walk follows whatever a folder's name has become since the path was
+/// resolved, so its entries are candidates, and nothing about one is
+/// reported before this has found it.
+pub fn lstat_exact(root: &Root, rel: &str) -> Option<Stat> {
+    let res = resolve(root, rel, false, OFlags::PATH).ok()?;
+    if res.rel != rel {
+        return None;
+    }
+    fstat(res.file.as_ref()?).ok()
 }
 
 /// Replace a symlink component with its target's components (`bytes`).
@@ -451,6 +467,13 @@ mod tests {
                 .unwrap_or_else(|| panic!("{p} escaped"));
             assert_eq!(e.code, codes::OUTSIDE_WORKSPACE, "{p}");
         }
+        // The same for a link asked for as a folder.
+        for p in ["rootlink", "sub/up"] {
+            let e = resolve(&r, p, true, OFlags::PATH | OFlags::DIRECTORY)
+                .err()
+                .unwrap_or_else(|| panic!("{p} escaped"));
+            assert_eq!(e.code, codes::OUTSIDE_WORKSPACE, "{p}");
+        }
     }
 
     #[test]
@@ -479,6 +502,52 @@ mod tests {
         let link = resolve(&r, "alias", false, OFlags::PATH).unwrap();
         assert_eq!(link.rel, "alias");
         assert!(is_symlink(&fstat(link.file.as_ref().unwrap()).unwrap()));
+        // A link to a folder, asked for as a folder, is that folder.
+        for flags in [OFlags::PATH, OFlags::RDONLY] {
+            let dir = resolve(&r, "alias", true, flags | OFlags::DIRECTORY).unwrap();
+            assert_eq!(dir.rel, "real");
+            assert!(dir.exists());
+        }
+        let e = resolve(&r, "alias", false, OFlags::PATH | OFlags::DIRECTORY)
+            .err()
+            .expect("a link was opened without following it");
+        assert!(e.message.contains("symbolic link"), "{}", e.message);
+        // A file is still not a folder, whether named or linked to.
+        for p in ["real/f", "absf"] {
+            let e = resolve(&r, p, true, OFlags::PATH | OFlags::DIRECTORY)
+                .err()
+                .unwrap_or_else(|| panic!("{p} opened as a folder"));
+            assert_eq!(e.code, codes::BAD_REQUEST, "{p}");
+        }
+    }
+
+    #[test]
+    fn lstat_exact_needs_the_entry_at_that_very_path() {
+        let t = tempfile::tempdir().unwrap();
+        let ws = t.path().join("ws");
+        std::fs::create_dir_all(ws.join("real/sub")).unwrap();
+        std::fs::create_dir_all(t.path().join("out")).unwrap();
+        std::fs::write(ws.join("real/f"), "12345").unwrap();
+        std::fs::write(t.path().join("out/f"), "outside").unwrap();
+        symlink("real", ws.join("alias")).unwrap();
+        symlink(t.path().join("out"), ws.join("escape")).unwrap();
+        let r = root(&ws, true);
+        let kind = |p: &str| lstat_exact(&r, p).map(|st| (file_kind(&st), st.st_size));
+        assert_eq!(kind("real/f"), Some(("file", 5)));
+        assert_eq!(kind("real/sub").map(|k| k.0), Some("dir"));
+        assert_eq!(kind("").map(|k| k.0), Some("dir"));
+        // A link is itself, and is not a way to what is behind it.
+        assert_eq!(kind("alias").map(|k| k.0), Some("symlink"));
+        assert_eq!(kind("escape").map(|k| k.0), Some("symlink"));
+        for p in [
+            "alias/f",
+            "escape/f",
+            "real/missing",
+            "missing/f",
+            "../out/f",
+        ] {
+            assert!(kind(p).is_none(), "{p}");
+        }
     }
 
     #[test]

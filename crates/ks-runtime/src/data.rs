@@ -9,6 +9,7 @@
 
 use std::collections::{BTreeMap, HashSet};
 use std::io::{BufRead, BufReader, Read};
+use std::os::fd::AsFd;
 use std::sync::Arc;
 
 use ks_protocol::codes;
@@ -18,7 +19,7 @@ use serde_json::{Map, Value, json};
 
 use crate::error::{RpcError, RpcResult};
 use crate::fs::confine::{file_kind, resolve};
-use crate::fs::open_regular;
+use crate::fs::{open_regular, tree_size};
 use crate::server::{Ctx, PathRef, Reply, params, unknown};
 
 const MAX_PREVIEW_ROWS: usize = 500;
@@ -313,30 +314,6 @@ async fn preview(ctx: &Arc<Ctx>, p: PreviewParams) -> RpcResult<Value> {
     .map_err(|e| RpcError::internal(e.to_string()))?
 }
 
-/// Bounded recursive size of a directory: (bytes, files, complete).
-fn dir_size(root: &crate::fs::confine::Root, rel: &str, budget: usize) -> (u64, u64, bool) {
-    let mut bytes = 0;
-    let mut files = 0;
-    let mut seen = 0usize;
-    for e in ignore::WalkBuilder::new(root.abs(rel))
-        .standard_filters(false)
-        .follow_links(false)
-        .build()
-    {
-        seen += 1;
-        if seen > budget {
-            return (bytes, files, false);
-        }
-        if let Ok(e) = e
-            && e.file_type().is_some_and(|t| t.is_file())
-        {
-            files += 1;
-            bytes += e.metadata().map(|m| m.len()).unwrap_or(0);
-        }
-    }
-    (bytes, files, true)
-}
-
 fn sources(ctx: &Ctx) -> RpcResult<Value> {
     let mut out = Vec::new();
     for root in ctx.roots.iter().filter(|r| !r.writable) {
@@ -359,7 +336,7 @@ fn sources(ctx: &Ctx) -> RpcResult<Value> {
                 .map(|s| file_kind(&s))
                 .unwrap_or("other");
             let (bytes, files, complete) = if kind == "dir" {
-                dir_size(root, &n, 50_000)
+                tree_size(fd.as_fd(), 50_000)
             } else {
                 (0, 1, true)
             };
@@ -367,6 +344,22 @@ fn sources(ctx: &Ctx) -> RpcResult<Value> {
         }
     }
     Ok(json!({"sources": out}))
+}
+
+/// Bounded size of one file or directory under a root.
+fn stat(ctx: &Ctx, p: &PathRef) -> RpcResult<Value> {
+    let root = ctx.root(&p.root)?;
+    // Sized through the fd that confinement opened, not through the path
+    // again: a name can stand for something else by the time it is reopened.
+    let res = resolve(root, &p.path, true, OFlags::PATH)?;
+    let fd = res.file()?;
+    let st = rustix::fs::fstat(fd)?;
+    let (bytes, files, complete) = match file_kind(&st) {
+        "dir" => tree_size(fd.as_fd(), 200_000),
+        "file" => (st.st_size as u64, 1, true),
+        _ => (0, 0, true),
+    };
+    Ok(json!({"bytes": bytes, "files": files, "complete": complete}))
 }
 
 pub async fn rpc(ctx: &Arc<Ctx>, m: &str, p: Value) -> RpcResult<Reply> {
@@ -382,9 +375,11 @@ pub async fn rpc(ctx: &Arc<Ctx>, m: &str, p: Value) -> RpcResult<Reply> {
         }
         "data.stat" => {
             let p: PathRef = params(p)?;
-            let root = ctx.root(&p.root)?;
-            let (bytes, files, complete) = dir_size(root, &p.path, 200_000);
-            Ok(json!({"bytes": bytes, "files": files, "complete": complete}).into())
+            let ctx = ctx.clone();
+            Ok(tokio::task::spawn_blocking(move || stat(&ctx, &p))
+                .await
+                .map_err(|e| RpcError::internal(e.to_string()))??
+                .into())
         }
         _ => Err(unknown(m)),
     }

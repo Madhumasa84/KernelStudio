@@ -118,7 +118,8 @@ def main() -> int:
     left = []
     for d in Path("/proc").iterdir():
         try:
-            if d.name.isdigit() and b"kernelstudio-runtime" in (d / "cmdline").read_bytes():
+            # The executable, not any command line that mentions the name.
+            if d.name.isdigit() and (d / "cmdline").read_bytes().split(b"\0", 1)[0].endswith(b"kernelstudio-runtime"):
                 left.append(d.name)
         except OSError:
             pass
