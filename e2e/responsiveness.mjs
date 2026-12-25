@@ -14,11 +14,10 @@
 // targets. Prints one JSON line with p50/p95/p99/max for both phases and the
 // kernel's ipykernel, jupyterlab_widgets and anywidget versions.
 import { chromium } from "playwright-core";
+import { SERVER as URL_, TOKEN, hostError, kernelIdle, openNotebook } from "./host.mjs";
 import assert from "node:assert/strict";
 import { mkdirSync, writeFileSync } from "node:fs";
 
-const URL_ = process.env.JUPYTER_URL ?? "http://127.0.0.1:8899";
-const TOKEN = process.env.JUPYTER_TOKEN;
 const N = Number(process.env.N ?? 40);
 const BUSY_S = Number(process.env.BUSY_S ?? 30);
 const TARGET = {
@@ -56,15 +55,15 @@ let result;
 try {
   const page = await (await browser.newContext({ viewport: { width: 1500, height: 1000 } })).newPage();
   const errors = [];
-  page.on("pageerror", (e) => errors.push(e.name));
+  page.on("pageerror", (e) => { if (!hostError(String(e))) errors.push(e.name); });
   const cell = (i) => page.locator(".jp-Notebook .jp-Cell").nth(i);
   const run = async (i) => {
     await cell(i).locator(".jp-InputArea .cm-content").first().click();
     await page.keyboard.press("Control+Enter");
   };
   const output = (i, text) => cell(i).locator(".jp-OutputArea-output").filter({ hasText: text });
-  await page.goto(`${URL_}/lab/tree/demo.ipynb?token=${TOKEN}`);
-  await page.waitForFunction(() => /\|\s*Idle/.test(document.querySelector("#jp-main-statusbar")?.textContent ?? ""), null, { timeout: 90000 });
+  await openNotebook(page);
+  await kernelIdle(page);
   await run(0);
   const root = page.locator(".ks-root").first();
   await root.locator(".conn-connected").waitFor({ timeout: 60000 });

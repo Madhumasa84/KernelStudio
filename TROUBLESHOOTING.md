@@ -29,6 +29,14 @@ In a notebook: `kernelstudio.current().diagnostics()`.
   `jupyterlab_widgets` / `widgetsnbextension` packages matching ipywidgets 8.
 * **The cell shows `[*]` and nothing happens.** The kernel is still starting
   or busy with another cell. Wait until it is idle.
+* **The IDE appears but stays on "Connecting", then says "No reply from the
+  notebook kernel", while no cell is running.** Check the browser console
+  for `[anywidget] Failed to initialize model.` anywidget 0.11 gives a widget
+  two seconds to initialize. If the page was busy for longer at that moment
+  (a slow device, a large notebook still rendering), the widget no longer
+  receives messages from the kernel, and running the cell again does not
+  help. Reload the page, then run the cell with `kernelstudio.launch()`
+  again. Seen once in about 15 local runs of the kernel-restart browser test.
 
 ## "This view is inactive" / "Use it here"
 
@@ -75,6 +83,23 @@ jupyter lab --config bench/jupyter_nodelay_config.py
 That brings typing latency to about 27 ms. Hosted platforms (Kaggle, Colab)
 run their own servers, so this cannot be changed there.
 
+On **Kaggle** every key typed in the terminal takes a round trip of the
+notebook's widget link before it shows, about half a second in the recorded
+session. Use the **command line** under the terminal instead: what you type
+there shows at once, and Enter sends the whole line. Up and Down recall
+earlier lines, and Ctrl+C on an empty line interrupts the running program.
+
+* Click the terminal itself for full-screen programs, Tab completion and
+  anything the terminal must not show, such as a password: the command line
+  shows what you type.
+* The command-line button below the list of terminals turns it on and off
+  on any platform.
+* `studio.frontend_status()["transport"]`, run in a notebook cell, shows
+  where the time goes: `queue_ms` in the browser, `link_ms` in Kaggle's
+  widget link, `kernel_ms` in Python.
+* While a notebook cell runs, Kaggle's kernel handles nothing else, so
+  terminal input waits for the cell to finish.
+
 ## A feature is greyed out
 
 Every disabled feature says why (hover it, or see `capabilities`). Common
@@ -99,6 +124,11 @@ reasons:
   or with `studio.restart()`. Terminals and running programs stop.
   Files and experiments are kept.
 * Kernel restart always stops the runtime and everything it started.
+* On a shared server or a JupyterHub, the kernel may be stopped after it
+  has been idle for a while (the administrator sets how long). The IDE
+  does not count as use once its page has been closed or hidden for two
+  minutes, so a program you left running in a terminal can be stopped with
+  the kernel. Ask your administrator which limits apply.
 * `studio.diagnostics()` includes the runtime's last log lines
   (`runtime.log_tail`).
 

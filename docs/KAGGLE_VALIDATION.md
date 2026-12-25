@@ -1,5 +1,49 @@
 # Kaggle validation
 
+## Transport changes after the rc2 run (not yet run on Kaggle)
+
+The rc2 run below failed on typing. Kaggle's kernel has no subshell and its
+notebook sends one widget update at a time, so each message between the IDE
+and the kernel costs a round trip of the widget link. The source tree now
+uses that link differently ([protocol](PROTOCOL.md#kaggle-stock-widgets)):
+
+* the reply to a frame carries the output that is ready, and what is typed
+  during a round trip goes in one frame;
+* the kernel wakes the page when output arrives, so output does not wait
+  for a key press or a poll;
+* a command line under the terminal takes a whole line locally and sends it
+  with Enter.
+
+**None of this has been observed on Kaggle.** The figures below come from
+`e2e/slowlink.mjs`: local JupyterLab 4.7.0 over the same stock-widget
+transport, with every kernel WebSocket message delayed by 240 ms in each
+direction (a 480 ms round trip, the rc2 probe's median). They are a model
+of the link, not evidence about Kaggle.
+
+| Measurement | rc2 transport | This source tree |
+|---|---|---|
+| Echo of a key typed while idle, median | 1,606 ms | 547 ms |
+| Output of a 41-character command typed at 80 ms per key, after Enter | 10,894 ms | 745 ms |
+| Output of a line sent from the command line, after Enter | not available | 544 ms |
+| Output printed after 14 quiet seconds | not shown until a key was pressed | 778 ms after it was printed |
+| Messages from an idle page in 10 s | 0 | 0 |
+
+The same suite passes with Kaggle's kernel packages (ipykernel 6.17.1,
+ipywidgets 8.1.5) in JupyterLab 4.6.7 on Python 3.10.
+
+Still open, and only a Kaggle session can settle them:
+
+* **Whether this was the cause of the rc2 delays.** The model shows the same
+  pattern with the rc2 transport: a typed command took 10.9 s to show its
+  result (8.81 s on Kaggle for an idle `echo`), and output stayed hidden
+  until the next key (on Kaggle a result was still absent after 14 s). That
+  fits, but it is not proof. The quickstart now records where each frame's
+  time went (steps 6 and 8b: `queue_ms`, `link_ms`, `kernel_ms`).
+* **Whether Kaggle's notebook delivers the wake-up.** Step 8b records
+  `woken_pulls`. If it stays at zero, the page keeps polling as before.
+* **Input during a busy cell.** Kaggle's kernel handles nothing else while
+  a cell runs, so the gate's busy-cell check cannot pass there as written.
+
 ## 0.1.0rc2 hosted quickstart (2026-12-14)
 
 The live quickstart rendered the IDE and passed its automated functional

@@ -1,5 +1,61 @@
 # Compatibility matrix
 
+## Jupyter Notebook 7 and JupyterHub (2026-12-25)
+
+A wheel built from source passed the browser suites in Jupyter Notebook 7
+and in JupyterLab behind JupyterHub, on the same Linux x86_64 host as the
+JupyterLab results below (headless Chromium driven by Playwright, Python
+3.12.13, jupyter_server 2.21.3, ipykernel 7.4.0, ipywidgets 8.1.9,
+jupyterlab_widgets 3.0.17, anywidget 0.11.0). No released wheel contains
+these changes, so neither is part of the validated baseline yet.
+
+| Suite | Jupyter Notebook 7.7.0 | JupyterLab 4.7.0 behind JupyterHub 6.3.0 |
+|---|---|---|
+| `e2e/jupyter.mjs`: 26 checks, coding agents not started | PASSED | PASSED |
+| `e2e/restart.mjs`: Kernel menu and REST restarts | PASSED | PASSED |
+| `e2e/responsiveness.mjs`: idle p95 / busy-cell p95, limits 200 / 500 ms | PASSED, 65 / 65 ms | PASSED, 67 / 66 ms |
+| `e2e/dark.mjs` | PASSED | PASSED |
+| `e2e/repository.mjs`: 15 checks | PASSED | PASSED |
+| `e2e/slowlink.mjs`: 11 checks, Kaggle's transport over a delayed link | PASSED | PASSED |
+| `e2e/idle.mjs`: 8 checks, an idle IDE leaves its kernel idle | PASSED | PASSED |
+
+`E2E_HOST=notebook` or `E2E_HOST=hub` selects them for
+`scripts/e2e-run.sh`, and CI has a job for each
+([how to run them](DEVELOPMENT.md#browser-end-to-end-tests)).
+
+**Notebook 7.** The notebook page was opened at `/notebooks/demo.ipynb`.
+Terminal input stayed responsive during a 30-second busy cell (p95 65 ms),
+and a kernel restart from Notebook's Kernel menu needed no page reload.
+Notebook 7.7.0 itself raises one error in the page while it starts
+(`Cannot read properties of undefined (reading 'schema')`), also with no
+other package installed; the suites ignore that one message.
+
+**JupyterHub.** The hub was JupyterHub 6.3.0 with configurable-http-proxy
+5.4.0, its dummy authenticator and its simple local-process spawner, all on
+127.0.0.1 (`scripts/e2e-hub-config.py`). The browser signed in through the
+hub's login page and reached JupyterLab under `/user/demo/` through the
+proxy, with the hub's cookies and no token in the address. That covers the
+address prefix, the proxy in front of the kernel's WebSocket and the hub's
+sign-in. It does not cover a hub that starts servers in containers or on
+other machines (KubeSpawner, DockerSpawner, batch systems), single sign-on,
+a proxy on another host with its own timeouts, or shared file systems.
+
+**Idle culling.** A Jupyter server can stop kernels that have been idle for
+a while, by the kernel's last output. JupyterHub's idle culler stops whole
+servers by the activity they report, which includes their kernels'; that
+service was not run here, the figures are for the server's own kernel cull.
+Before this change the IDE's resource samples
+counted as output every 10 seconds, also after its page was closed. With a
+40-second cull, the kernel of a plain notebook was stopped 45 s after its
+page closed. A kernel with the IDE was not stopped in the 120 s it was
+watched, and its last activity kept advancing every 10 s; now it is stopped
+after 145 s (samples stop 120 s after the last word from a page). While the IDE's page
+is on screen its resource figures stay live, and that still counts as
+activity, as a refreshing page does. A terminal program that keeps printing,
+or files that keep changing in a folder that is open in the explorer, also
+count: they are output of what you started
+([protocol](PROTOCOL.md#periodic-events-and-idle-kernels)).
+
 ## JupyterLab 4.7.0 regression (2026-12-24)
 
 On Linux x86_64, the 0.1.0rc2 CI wheel stalled terminal input until a
@@ -7,9 +63,36 @@ On Linux x86_64, the 0.1.0rc2 CI wheel stalled terminal input until a
 with ipykernel 7.3.0 and 7.4.0 (busy-cell latency about 30 seconds, against
 the 500 ms limit in `e2e/responsiveness.mjs`). The same wheel passed with
 JupyterLab 4.6.7 and jupyter_server 2.21.2 on both kernel versions
-(busy-cell p95 at most 70 ms). JupyterLab 4.7.0 is not validated for
-interactive use until this regression is resolved; use the tested 4.6.7
-combination.
+(busy-cell p95 at most 70 ms).
+
+**Cause.** JupyterLab 4.7.0 changed the default of *Settings → Kernels →
+Kernel Comms over subshells* to *Disabled*. Widget messages then go to the
+kernel's main shell and wait for the running cell. With the rc2 wheel,
+setting it back to *One subshell per comm-target* removed the stall
+(busy-cell p95 71 ms).
+
+**Fix.** The IDE now asks JupyterLab for a kernel subshell for its own
+widget. The setting and other widgets are left as they are
+([how it works](IPYKERNEL_LATENCY.md#jupyterlab-47-no-widget-subshell-by-default)).
+A wheel built from the fixed source passed these local checks on
+2026-12-24, with JupyterLab's default settings:
+
+| Check | JupyterLab 4.7.0, ipykernel 7.4.0 | JupyterLab 4.7.0, ipykernel 7.3.0 | JupyterLab 4.6.3, ipykernel 7.3.0 |
+|---|---|---|---|
+| `e2e/responsiveness.mjs`: busy-cell p95, limit 500 ms | PASSED, 71–82 ms (3 runs) | PASSED, 75–86 ms (3 runs) | PASSED, 85–108 ms (2 runs) |
+| `e2e/jupyter.mjs`: 26 checks, coding agents not started | PASSED | PASSED | PASSED |
+| `e2e/restart.mjs` | PASSED | PASSED | PASSED |
+| `e2e/dark.mjs` | PASSED | not run | PASSED |
+
+The host was Ubuntu 22.04.5 under WSL2 (Linux x86_64, glibc 2.35) with
+headless Chromium 160 driven by Playwright. JupyterLab 4.7.0 ran on
+Python 3.12.13 with jupyter_server 2.21.3, and JupyterLab 4.6.3 on Python
+3.10.16 with jupyter_server 2.20.0. Both had ipywidgets 8.1.9,
+jupyterlab_widgets 3.0.17 and anywidget 0.11.0.
+
+The rc2 CI wheel does not contain the fix. JupyterLab 4.7.0 is not part
+of the validated baseline until a CI-built wheel passes the same checks.
+With the rc2 wheel, use JupyterLab 4.6.7 or change the setting as above.
 
 ## 0.1.0rc2 (2026-12-14)
 
@@ -73,7 +156,7 @@ the GUI as a person sees it.
 | Kaggle CPU | All automated quickstart checks passed. Terminal response took 8.81 s idle and 35.15 s for a command sent during the busy cell. [Report](evidence/rc2-windows-chrome/kernelstudio-quickstart-kaggle.json) |
 | Colab CPU | Passed in free-tier reduced mode. Full mode remains unverified. [Report](evidence/rc2-windows-chrome/kernelstudio-quickstart-colab.json) |
 | Kaggle and Colab GPU | BLOCKED: no accelerator session |
-| Notebook 7, VS Code, JupyterHub | UNTESTED |
+| Notebook 7, VS Code, JupyterHub | UNTESTED with rc2. Notebook 7 and a local JupyterHub [passed later, from source](#jupyter-notebook-7-and-jupyterhub-2026-12-25) |
 | Linux aarch64 | CI built the wheel and passed compiler-free install smoke tests; no ARM64 notebook runtime was tested |
 | Optional extras (`hub`, `kaggle`, `data`, `all`) | Python 3.11 or newer. The resolutions for 3.9 to 3.13 audit clean ([audit](SECURITY_AUDIT.md)) |
 

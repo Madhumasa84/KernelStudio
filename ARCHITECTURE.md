@@ -62,7 +62,7 @@ streaming.
 | `outbox.rs` | One bounded queue (256 frames) drained by one writer task. Frames never interleave, and a slow reader applies backpressure. |
 | `fs/confine.rs` | Path resolution beneath a root, one component at a time, each step `openat(O_NOFOLLOW)` relative to a held directory fd. Symlinks are resolved by the same walk, so they cannot leave the root. Swapping a directory for a symlink between check and use cannot redirect the walk. |
 | `fs/mod.rs` | List (paged), stat, read, chunked read, revision-checked atomic write, create, copy, move, delete, search, chunked upload. Operates on fds, never on path strings. |
-| `fs/watch.rs` | inotify watches on expanded directories (at most 512). Falls back to polling (at most 64 directories, every 3 s) when the kernel refuses watches. Events are coalesced over 150 ms. |
+| `fs/watch.rs` | inotify watches on expanded directories (at most 512), for changes only: reads and listings are not reported. Falls back to polling (at most 64 directories, every 3 s) when the kernel refuses watches. Events are coalesced over 150 ms. |
 | `term.rs` | PTY terminals with bounded scrollback and credit-based flow control (below). |
 | `proc.rs` | Supervisor: every launched process leads its own session. Signals only go to managed ids. The runtime is a child subreaper, so escaped descendants are found and stopped at shutdown. |
 | `resources.rs` | cgroup v2/v1-aware CPU and memory, disk, GPU via `nvidia-smi`. Samples only while subscribed; 600-point history ring. |
@@ -118,6 +118,9 @@ models and datasets, experiments) use `React.lazy`, so they render only when
 opened, but their code is part of the one module.
 
 `lib/transport.ts` speaks the same protocol over the widget channel.
+`lib/subshell.ts` asks JupyterLab for a kernel subshell for the IDE's own
+widget, so its messages do not wait for a running cell
+(docs/IPYKERNEL_LATENCY.md).
 `lib/terminals.ts` owns the xterm instances, acknowledgements and replay.
 `lib/files.ts` owns open buffers, revisions, autosave and conflict handling.
 

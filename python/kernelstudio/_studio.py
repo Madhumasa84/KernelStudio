@@ -40,6 +40,8 @@ class Studio:
         self.runtime: Optional[Runtime] = None
         self.widget = None
         self.relay = None
+        # launch(repo=...): the IDE offers to clone and open it.
+        self.repo: Optional[str] = None
         self._session = ""
         self._lock = threading.RLock()
 
@@ -77,7 +79,7 @@ class Studio:
 
     def frontend_info(self) -> dict:
         w = (self.runtime.welcome if self.runtime else None) or {}
-        return {
+        info = {
             "version": __version__,
             "runtime": w.get("runtime"),
             "protocol": proto.PROTOCOL_VERSION,
@@ -86,6 +88,9 @@ class Studio:
             "welcome": w.get("info") or {},
             "capabilities": self.provider.capabilities(),
         }
+        if self.repo:
+            info["repo"] = self.repo
+        return info
 
     def show(self) -> "Studio":
         """Display the IDE in the current output cell (taking over older views)."""
@@ -103,7 +108,7 @@ class Studio:
                 self.relay.stop()
                 self.widget.close()
             self.widget = KaggleWidget(self.frontend_info(), self.height)
-            self.relay = Relay(self, self.widget, pull=True)
+            self.relay = Relay(self, self.widget, pull=True, exchange=True)
             display(self.widget.box)
             return self
         if self.widget is None:
@@ -169,6 +174,10 @@ class Studio:
         """
         r = self.relay
         stats = dict(r.stats) if r is not None else {}
+        timing = getattr(self.widget, "timing", None)
+        if timing is not None:
+            # Kaggle's transport: where a frame's time goes (KaggleWidget.timing).
+            stats["transport"] = timing()
         return {
             "displayed": self.widget is not None,
             "connected": bool(r is not None and r.active_view is not None and stats.get("hello")),
@@ -350,6 +359,7 @@ def launch(
     features: Optional[Dict[str, bool]] = None,
     root: Optional[str] = None,
     new: bool = False,
+    repo: Optional[str] = None,
 ) -> Studio:
     """Start KernelStudio and display the IDE in this notebook.
 
@@ -367,7 +377,14 @@ def launch(
         Workspace folder for standard Jupyter (default: current directory).
     new:
         Start a second, independent session instead of reusing the current one.
+    repo:
+        A Git repository to open: ``"owner/name"`` on GitHub, or a URL. The
+        IDE asks before it clones it into the workspace, then shows the
+        folder and its README. A folder of that name that is already there
+        is shown as it is.
     """
+    if repo is not None and (not isinstance(repo, str) or not repo.strip()):
+        raise ValueError('repo must be "owner/name" or a Git URL')
     global _current
     with _current_lock:
         if _current is not None and not new and _current.runtime and _current.runtime.alive:
@@ -380,6 +397,7 @@ def launch(
                 opts["root"] = root
             studio = Studio(provider, height=height, **opts)
             _current = studio
+    studio.repo = repo.strip() if repo else None
     studio.show()
     return studio
 

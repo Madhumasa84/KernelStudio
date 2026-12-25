@@ -45,6 +45,23 @@ describe("welcome onboarding", () => {
     activityRoot.unmount();
   });
 
+  it("offers to open a repository only where Git and the terminal are available", () => {
+    const button = () => {
+      const el = document.createElement("div");
+      const root = createRoot(el);
+      flushSync(() => root.render(createElement(Welcome)));
+      const b = [...el.querySelectorAll("button")].find((x) => x.textContent?.includes("Open a GitHub repository"));
+      root.unmount();
+      return b;
+    };
+    expect(button()?.disabled).toBe(false);
+    set({ info: { capabilities: { features: { terminal: { enabled: false, reason: "No terminal on this runtime." } } } } as any });
+    expect(button()?.disabled).toBe(true);
+    expect(button()?.title).toBe("No terminal on this runtime.");
+    set({ info: { capabilities: { features: { git: { enabled: false, reason: "Git is turned off." } } } } as any });
+    expect(button()?.title).toBe("Git is turned off.");
+  });
+
   it("keeps the coding-agent command available when the provider allows it", () => {
     set({ info: { capabilities: { features: { agents: { enabled: true } } } } as any });
     expect(commands().some((command) => command.id === "view.agents")).toBe(true);

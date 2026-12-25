@@ -64,19 +64,72 @@ KERNELSTUDIO_TEST_INSTALLED=1 python -m pytest python/tests
 python scripts/install_smoke.py            # what CI runs in compiler-free containers
 ```
 
-### Browser end-to-end test
+### Browser end-to-end tests
+
+The suites in `e2e/` drive the IDE in a real JupyterLab through headless
+Chromium. `scripts/e2e-run.sh` runs them: for each suite it prepares a fresh
+workspace, starts JupyterLab on 127.0.0.1, runs the suite and stops the
+server again.
+
+```bash
+python -m pip install dist/kernelstudio-*.whl jupyterlab     # into a virtual environment
+(cd e2e && pnpm install --frozen-lockfile && pnpm exec playwright-core install chromium)
+scripts/e2e-run.sh                         # jupyter, restart, responsiveness, dark, repository, slowlink, idle
+scripts/e2e-run.sh jupyter                 # or only the suites you name
+```
+
+* `PYTHON` selects the environment (default `python3`), `E2E_PORT` the port
+  (default 8899) and `CHROMIUM` another browser binary.
+* `E2E_DIR` must be a fresh work folder. Each suite leaves its server log, test log,
+  screenshots and results in `E2E_DIR/SUITE`.
+* `E2E_HOST` selects the notebook application: `lab` (JupyterLab, the
+  default), `notebook` (Jupyter Notebook 7: install `notebook` as well) or
+  `hub` (JupyterLab behind a JupyterHub with one local user).
+  * A hub needs `jupyterhub` in the environment and its proxy:
+    `npm install -g configurable-http-proxy`, or the proxy's path in
+    `CONFIGURABLE_HTTP_PROXY`. It also uses the two ports after `E2E_PORT`.
+  * The hub's settings are in `scripts/e2e-hub-config.py`. It listens on
+    127.0.0.1, and its one user signs in with the fixture's token.
+  * What differs between the three is in `e2e/host.mjs`.
+* Other variables go to the suites, for example `N=40 BUSY_S=30` for
+  `responsiveness`.
+
+A suite that fails is run once more from scratch, and its first attempt is
+kept in `E2E_DIR/SUITE.attempt1`. Two start-up problems outside this project
+fail a run now and then:
+
+* with ipykernel 7.3.0, a new kernel sometimes never reports a status, and
+  JupyterLab shows it as "Unknown";
+* anywidget 0.11 gives a widget two seconds to initialize. If the page stalls
+  for longer at that moment, the widget receives no messages until the page
+  is reloaded (see TROUBLESHOOTING.md).
+
+A defect fails both attempts. A pass on the second attempt is printed as
+`needed a second attempt: SUITE`, and CI marks the run with a warning, so
+read the first attempt's log before trusting it.
+
+CI runs the same script with the wheel it built (`browser-tests` in
+`.github/workflows/ci.yml`), once for each pinned JupyterLab and ipykernel
+pair, once in Notebook 7 and once behind JupyterHub. Every Monday, and when the workflow is started by hand, it installs
+the newest release of both instead, so an upstream change that breaks the
+IDE fails there first. CI uses wider latency limits than the defaults,
+because shared runners are slower; the figures in `docs/` come from local
+runs with the defaults.
+
+To run one suite by hand against your own server:
 
 ```bash
 scripts/e2e-workspace.sh /tmp/ks-e2e       # prints the JupyterLab command and token
 # start JupyterLab as printed, in an environment with the wheel installed, then:
-(cd e2e && pnpm install && JUPYTER_TOKEN=... E2E_LAUNCH_AGENTS=1 OUT=out node jupyter.mjs)
+(cd e2e && JUPYTER_TOKEN=... E2E_LAUNCH_AGENTS=1 OUT=out node jupyter.mjs)
 ```
 
-It drives JupyterLab in headless Chromium (`CHROMIUM=/path/to/chromium`),
-checks 28 behaviors, writes screenshots to `OUT`, and prints a JSON summary.
-Run `e2e-workspace.sh` again before each run: it resets the workspace.
-`E2E_LAUNCH_AGENTS=1` also launches Claude Code and Codex CLI if installed.
-They run with empty configuration directories and receive no prompts.
+`jupyter.mjs` checks 28 behaviors, writes screenshots to `OUT`, and prints a
+JSON summary. Run `e2e-workspace.sh` again before each run: it resets the
+workspace. `E2E_LAUNCH_AGENTS=1` also launches the two supported test agents if
+installed. They run with empty configuration directories and receive no
+prompts. Without it, `jupyter.mjs` checks 26 behaviors; the runner and CI
+leave it unset.
 
 `e2e/dark.mjs` checks that the IDE follows JupyterLab's dark theme. Prepare
 the workspace with `scripts/e2e-workspace.sh DIR dark`, start JupyterLab the
@@ -88,8 +141,8 @@ starting JupyterLab, copy `e2e/pendulum.py` and a `loss.png` (written by
 `e2e/workflow.py` to `outputs/loss.png`) into the workspace's notebook root.
 Then run `JUPYTER_URL=http://127.0.0.1:PORT node interactive.mjs`.
 
-The same workspace and server serve four more tests. Prepare a fresh
-workspace for each.
+The same workspace and server serve more tests. Prepare a fresh workspace
+for each.
 
 * **`e2e/responsiveness.mjs`** measures terminal keystroke latency in the
   browser.
@@ -100,14 +153,40 @@ workspace for each.
     (500) or any sample > `MAX_MS` (2000), or when a keystroke is lost.
 
   For example: `N=40 BUSY_S=30 node responsiveness.mjs`. Run it with each
-  ipykernel version you support. ipykernel 7.4 is the one that once held
-  input until the cell finished (docs/IPYKERNEL_LATENCY.md).
+  ipykernel version you support, and with JupyterLab 4.7 or later as well
+  as 4.6. ipykernel 7.4 and JupyterLab 4.7 each once held input until the
+  cell finished (docs/IPYKERNEL_LATENCY.md).
 * **`e2e/restart.mjs`** restarts the kernel from JupyterLab's Kernel menu,
   then through the server's REST API.
   * After the REST restart, the old view must stop claiming a connection.
   * A relaunch without reloading must either work or say that the kernel
     restarted.
   * Reload and relaunch must give a working terminal.
+* **`e2e/slowlink.mjs`** types in the IDE over the stock-widget transport
+  that Kaggle needs, with every kernel WebSocket message delayed by
+  `LINK_DELAY_MS` (240) in each direction.
+  * It measures the echo of single keys, a quickly typed command, a line
+    sent from the command line and output that arrives after a quiet time,
+    and checks that an idle page sends nothing.
+  * The limits are multiples of the round trip. `REPORT_ONLY=1` prints the
+    figures without applying them, for example to compare another build.
+  * It is a local model of the link, not evidence about Kaggle.
+* **`e2e/idle.mjs`** checks that an idle IDE leaves its kernel idle, so a
+  Jupyter server or JupyterHub that culls idle kernels still can.
+  * It reads the page's kernel connection and the kernel's `last_activity`
+    from the server: resource samples must arrive while the page is on
+    screen, and stop when it is hidden or closed.
+  * The launch cell shortens the 120 s after which a silent page is given
+    up on, to keep the run near a minute.
+* **`e2e/kaggle_mount.mjs`** tests the browser side of that transport
+  (`python/kernelstudio/_kaggle.js`) in jsdom, without a browser:
+  `node --test e2e/kaggle_mount.mjs` after `pnpm install` in `frontend/`.
+* **`e2e/repository.mjs`** opens a repository with `launch(repo=...)` and
+  with **Open a GitHub repository** on the welcome page.
+  * It serves a small repository with a local `git daemon`, so it needs no
+    network; `git` must be installed.
+  * Nothing may be cloned or installed before the user confirms, and a
+    repository that is already there must be shown, not cloned again.
 * **`e2e/quickstart.mjs`** runs `notebooks/kaggle_quickstart.ipynb` (or,
   with `NB=colab`, the Colab one) cell by cell in the browser.
   * It waits where the instructions ask a person to wait, types in the

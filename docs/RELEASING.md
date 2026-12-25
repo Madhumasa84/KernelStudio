@@ -88,6 +88,26 @@ Bump it only for incompatible changes.
    Install it in a clean notebook. Only after the evidence gate and this review
    pass, approve the `pypi` deployment, then publish the GitHub release.
 
+## Preview builds
+
+A preview lets people try a branch before a release exists. It is a GitHub
+pre-release, never a PyPI upload, and it makes no claim about Kaggle or
+Colab.
+
+1. On GitHub: **Actions → Release → Run workflow**, and choose the branch.
+2. The workflow runs the full CI for that commit with the pinned JupyterLab
+   and ipykernel versions (browser tests included), then writes the SBOMs,
+   `SHA256SUMS` and build-provenance attestations as for a release.
+3. It publishes the files as a pre-release tagged
+   `preview-<version>-<commit>`, for example `preview-0.1.0rc2-3ad93b6`. The
+   release notes carry the install command for each wheel. The `pypi` job
+   does not run.
+
+Every preview of one version carries the same version number, so the
+install command uses `--force-reinstall`. Running the workflow twice for
+one commit fails at the last step, because the tag already exists. Delete a
+preview that should no longer be used: nothing else refers to it.
+
 ## Yanking
 
 If a release is broken, yank it on PyPI (it stays installable by exact

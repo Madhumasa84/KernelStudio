@@ -9,7 +9,7 @@ Use the [five-environment matrix](docs/COMPATIBILITY.md) for feature results and
 
 **0.1.0rc2** was tested locally on Linux x86_64 with JupyterLab 4.6.7 and ipykernel 7.3.0/7.4.0, and live on Kaggle and Colab CPU on 2026-12-14. Kaggle rendered the IDE but failed terminal responsiveness; Colab passed only in free-tier reduced mode. The [reports](docs/evidence/rc2-windows-chrome/README.md) identify the tested wheel. Full interactive validation is limited to JupyterLab 4.6.7. Authenticated agent tasks remain unvalidated and are not part of the hosted release gate.
 
-[Kaggle](docs/KAGGLE_VALIDATION.md) loaded the IDE on CPU, but the 2026-12-14 report failed the terminal latency checks. [Colab](docs/COLAB_VALIDATION.md) passed the reduced CPU workspace; its terminal remains disabled by default. Both trials used Windows Chrome against Linux hosts. Jupyter Notebook 7, Classic, VS Code and JupyterHub are untested. CI now builds and smoke-installs an ARM64 wheel, but no ARM64 notebook session was verified. Native macOS and Windows are unsupported.
+[Kaggle](docs/KAGGLE_VALIDATION.md) loaded the IDE on CPU, but the 2026-12-14 report failed the terminal latency checks. [Colab](docs/COLAB_VALIDATION.md) passed the reduced CPU workspace; its terminal remains disabled by default. Both trials used Windows Chrome against Linux hosts. Jupyter Notebook 7, Classic, VS Code and JupyterHub are untested with the rc2 wheel. From source, Notebook 7.7.0 and JupyterLab behind a local JupyterHub 6.3.0 [pass the browser suites](docs/COMPATIBILITY.md#jupyter-notebook-7-and-jupyterhub-2026-12-25); Classic Notebook, VS Code and hubs with containers or single sign-on remain untested. CI now builds and smoke-installs an ARM64 wheel, but no ARM64 notebook session was verified. Native macOS and Windows are unsupported.
 
 ## Provider details
 
@@ -65,7 +65,10 @@ python -m kernelstudio doctor
     under 200 ms with both 7.3.0 and 7.4.0 ([details](docs/IPYKERNEL_LATENCY.md)).
   * Kaggle rc2 probe p95 was 569.4 ms; terminal output took 8.81 s while
     idle and 35.15 s during a busy cell. Its current live report fails the
-    release gate. Colab's reduced-mode probe p95 was 415 ms; terminals are
+    release gate. The transport was reworked after that run and a command
+    line was added for typing over the slow link
+    ([details](docs/KAGGLE_VALIDATION.md)); this has not run on Kaggle
+    yet, and input still waits for a busy cell there. Colab's reduced-mode probe p95 was 415 ms; terminals are
     disabled there by default. See the [hosted evidence](docs/evidence/rc2-windows-chrome/README.md).
 * **Keystroke latency** depends on the notebook server and system load. See [measurements](docs/BENCHMARKS.md).
 * **One active view per session.** If the output cell is shown in two tabs,

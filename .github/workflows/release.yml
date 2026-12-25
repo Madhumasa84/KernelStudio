@@ -4,11 +4,17 @@
 # environment, which must require a maintainer's approval (repository
 # Settings > Environments > pypi > Required reviewers). Nothing is published
 # without that approval. See docs/RELEASING.md.
+#
+# Preview: started by hand (Actions > Release > Run workflow) for a branch.
+# It builds and tests that branch's commit the same way and publishes the
+# files as a GitHub PRE-RELEASE tagged preview-<version>-<commit>, so people
+# can try a build before the PyPI gate passes. A preview never goes to PyPI.
 name: Release
 
 on:
   push:
     tags: ["v*"]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -24,15 +30,26 @@ jobs:
       contents: read
       id-token: write
       attestations: write
+    outputs:
+      tag: ${{ steps.tag.outputs.tag }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Tag matches the package version
-        run: python3 scripts/check_version.py "${GITHUB_REF_NAME}"
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: dist-*
           merge-multiple: true
           path: dist/
+      - name: Release tag
+        id: tag
+        run: |
+          if [ "${GITHUB_EVENT_NAME}" = push ]; then
+            python3 scripts/check_version.py "${GITHUB_REF_NAME}"
+            tag=${GITHUB_REF_NAME}
+          else
+            sdist=$(basename dist/kernelstudio-*.tar.gz .tar.gz)
+            tag=preview-${sdist#kernelstudio-}-${GITHUB_SHA::7}
+          fi
+          echo "tag=${tag}" | tee -a "$GITHUB_OUTPUT" >> "$GITHUB_ENV"
       - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1
         with:
           toolchain: stable
@@ -48,8 +65,8 @@ jobs:
           python -m venv /tmp/sbom-env
           /tmp/sbom-env/bin/pip install -q dist/*x86_64.whl
           mkdir -p release
-          python scripts/sbom.py --python-env /tmp/sbom-env/bin/python --target x86_64-unknown-linux-gnu > release/kernelstudio-${GITHUB_REF_NAME#v}-x86_64.cdx.json
-          python scripts/sbom.py --python-env /tmp/sbom-env/bin/python --target aarch64-unknown-linux-gnu > release/kernelstudio-${GITHUB_REF_NAME#v}-aarch64.cdx.json
+          python scripts/sbom.py --python-env /tmp/sbom-env/bin/python --target x86_64-unknown-linux-gnu > release/kernelstudio-${tag#v}-x86_64.cdx.json
+          python scripts/sbom.py --python-env /tmp/sbom-env/bin/python --target aarch64-unknown-linux-gnu > release/kernelstudio-${tag#v}-aarch64.cdx.json
           cp dist/* release/
           (cd release && sha256sum * > SHA256SUMS)
           ls -l release
@@ -73,13 +90,44 @@ jobs:
           name: release
           path: release/
       - name: Draft release (a maintainer reviews and publishes it)
+        if: github.event_name == 'push'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "${GITHUB_REF_NAME}" release/* --repo "${GITHUB_REPOSITORY}" --draft --verify-tag \
             --title "KernelStudio ${GITHUB_REF_NAME}" --notes "See CHANGELOG.md. Verify downloads with SHA256SUMS and \`gh attestation verify <file> --repo ${GITHUB_REPOSITORY}\`."
+      - name: Preview pre-release
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.assemble.outputs.tag }}
+        run: |
+          base="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/releases/download/${TAG}"
+          {
+            echo "Preview build of \`${GITHUB_REF_NAME}\` at commit ${GITHUB_SHA}. It passed this repository's CI, including the browser tests in JupyterLab."
+            echo
+            echo "It is **not a release**: it is not on PyPI, it has not been checked on Kaggle or Colab, and it may change or be removed. See docs/COMPATIBILITY.md for what is tested."
+            echo
+            echo "Install it in the environment your notebook kernel uses, then restart the kernel:"
+            echo
+            echo '```bash'
+            for wheel in release/*.whl; do
+              case "$wheel" in *aarch64*) arch="Linux ARM64" ;; *) arch="Linux x86_64" ;; esac
+              echo "# ${arch}"
+              echo "python -m pip install --force-reinstall \"${base}/$(basename "$wheel")\""
+            done
+            echo '```'
+            echo
+            echo "\`--force-reinstall\` matters: every preview of one version has the same version number, so pip would otherwise keep the build you already have."
+            echo
+            echo "Verify a download with \`SHA256SUMS\` and \`gh attestation verify <file> --repo ${GITHUB_REPOSITORY}\`."
+          } > notes.md
+          gh release create "${TAG}" release/* --repo "${GITHUB_REPOSITORY}" --prerelease --latest=false --target "${GITHUB_SHA}" \
+            --title "KernelStudio preview ${TAG#preview-}" --notes-file notes.md
 
   pypi:
+    # Tagged releases only: a preview is never uploaded.
+    if: github.event_name == 'push'
     needs: [assemble, github-release]
     runs-on: ubuntu-24.04
     environment:

@@ -11,10 +11,12 @@ import { App } from "./App";
 import { onFsChanged } from "./lib/files";
 import { startResources } from "./lib/resources";
 import { loadSettings, log, set, setTransport } from "./lib/store";
+import { ownSubshell } from "./lib/subshell";
 import { cancelPendingTerminalInput, syncTerminals, wireTerminalEvents } from "./lib/terminals";
 import { Transport, type WidgetModel } from "./lib/transport";
 import "./styles.css";
 import { onTreeChanged } from "./views/Explorer";
+import { openRepository } from "./views/Git";
 import { wireJobEvents } from "./views/Hub";
 
 interface Live {
@@ -60,12 +62,18 @@ function mount(model: WidgetModel, el: HTMLElement, takeover = false): () => voi
   }));
   wireTerminalEvents();
   wireJobEvents();
+  let repoOffered = false;
   offs.push(transport.on("session.welcome", (info) => {
     set({ info: { ...info } });
     if (info.alive !== false) {
       void syncTerminals();
       void loadSettings();
       startResources();
+      // launch(repo=...): once per rendering, however often it reattaches.
+      if (typeof info.repo === "string" && !repoOffered) {
+        repoOffered = true;
+        void openRepository(info.repo, true);
+      }
     }
   }));
   offs.push(transport.on("fs.changed", (p) => {
@@ -100,8 +108,20 @@ function mount(model: WidgetModel, el: HTMLElement, takeover = false): () => voi
   return () => l.dispose();
 }
 
+/** How long a view waits for the kernel to open the widget's subshell. */
+const SUBSHELL_WAIT_MS = 1000;
+
 export default {
-  render({ model, el }: { model: WidgetModel; el: HTMLElement }) {
-    return mount(model, el);
+  async render({ model, el }: { model: WidgetModel; el: HTMLElement }) {
+    // Before the first message, so that it already goes where the rest will.
+    const subshell = ownSubshell(model);
+    const late = new Promise<"late">((resolve) => setTimeout(resolve, SUBSHELL_WAIT_MS, "late"));
+    const waited = await Promise.race([subshell, late]);
+    const dispose = mount(model, el);
+    // The kernel was too slow, and the view has said hello on the main shell.
+    // Saying it again through the subshell makes ipykernel 7.4 send the
+    // widget's later messages there (docs/IPYKERNEL_LATENCY.md).
+    if (waited === "late") void subshell.then((opened) => opened && live?.el === el && live.transport.hello());
+    return dispose;
   },
 };

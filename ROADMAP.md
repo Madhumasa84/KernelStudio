@@ -24,7 +24,9 @@ features.
 * **Optional OS sandboxing** for agents and terminals (for example
   bubblewrap or Landlock where the platform allows them). Today they run
   with the notebook's own permissions (SECURITY.md).
-* Validation in Jupyter Notebook 7, VS Code notebooks and JupyterHub.
+* Validation in VS Code notebooks, and on a JupyterHub that starts servers in
+  containers behind single sign-on. Jupyter Notebook 7 and a local JupyterHub
+  pass the browser suites (docs/COMPATIBILITY.md).
 * Faster `fs.list` for directories with 100k+ entries (stream entries
   instead of reading and sorting all of them).
 * Bit-for-bit reproducible wheels.

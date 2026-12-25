@@ -16,3 +16,6 @@ __pycache__/
 /docs/evidence/**/*.log
 /docs/evidence/**/*.png
 /docs/evidence/**/*.webm
+
+# Local working plan, not part of the repository.
+/plan.md

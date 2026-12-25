@@ -7,7 +7,7 @@
 import { FitAddon } from "@xterm/addon-fit";
 import { SearchAddon } from "@xterm/addon-search";
 import { Terminal, type ITheme } from "@xterm/xterm";
-import { get, rpc, set, showError, usesPullTransport, withConfirm, type TermInfo } from "./store";
+import { get, rpc, set, showError, usesExchangeTransport, usesPullTransport, withConfirm, type TermInfo } from "./store";
 import { TerminalInputBatcher } from "./terminalInputBatch";
 
 export interface Entry {
@@ -130,7 +130,9 @@ function ensure(id: number): Entry {
   const host = document.createElement("div");
   host.className = "ks-term-host";
   term.open(host);
-  const inputBatcher = usesPullTransport()
+  // Polling transports gather keys for 100 ms. An exchange sends the first
+  // key at once and what is typed during its round trip with the next frame.
+  const inputBatcher = usesPullTransport() && !usesExchangeTransport()
     ? new TerminalInputBatcher((data) => rpc().note("term.input", { id, data }))
     : undefined;
   // Never let terminal output open links or windows on its own.
@@ -232,6 +234,25 @@ export function adoptTerminal(t: any) {
   ensure(t.id);
   upsert(info(t));
   set({ activeTerm: t.id, panelOpen: true, bottomTab: "terminal" });
+}
+
+/** Call `then` once, with the exit code, when a terminal's process has ended. */
+export function onTerminalExit(id: number, then: (code: number | null) => void) {
+  let done = false;
+  const finish = (code: number | null) => {
+    if (done) return;
+    done = true;
+    off();
+    then(code);
+  };
+  const off = rpc().on("term.exit", (p) => {
+    if (p.id === id) finish(p.code ?? null);
+  });
+  // The process may have ended before this listener existed.
+  rpc().call("term.list").then((r) => {
+    const t = r.terminals.find((x: any) => x.id === id);
+    if (!t || t.state === "exited") finish(t?.exit_code ?? null);
+  }).catch(() => {});
 }
 
 export function sendInput(id: number, text: string) {

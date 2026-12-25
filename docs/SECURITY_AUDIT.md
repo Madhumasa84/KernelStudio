@@ -137,3 +137,111 @@ Both hosted trials used synthetic files. The [Kaggle](evidence/kaggle-cpu-2026-1
 ## Kaggle 7bdd84e3 follow-up
 
 The experimental Kaggle transport serializes requests into synchronized Text and Label controls. Base64 provides no confidentiality. Idle clearing passed a local synthetic marker check but cannot revoke saved state. Do not authenticate agents or use secrets. JEV flagged the Studio and packaging group as high risk. Review covered relay delegation, invalid envelopes, replacement, restart, shutdown and installed assets. See [JEV](evidence/kaggle-adapter/jev2.log) and [tests](evidence/kaggle-adapter/python.xml).
+
+## `data.stat` follow-up (2026-12-24)
+
+The *Path traversal* row above did not hold for one method. `data.stat`
+passed the client's path to a directory walk without workspace confinement.
+With `..`, an absolute path or a symlink, it returned the number of files
+and their total size for a folder outside the roots. It read no file
+contents and changed nothing, which is why the fuzz test did not see it:
+that test checks that nothing outside the roots changes. With a path such
+as `/` the walk covered up to 200,000 entries, and the fuzz test then
+sometimes timed out. Severity: low (metadata only; the client is the
+user's own notebook page, and the IDE's frontend does not call this
+method).
+
+Fix: `data.stat` resolves its path with `fs::confine::resolve` like the
+other methods, and runs off the async threads. Test:
+`data_previews_are_sampled_and_confined` now asks for `../outside`, a
+symlink to it and its absolute path, and expects `outside_workspace`.
+The other callers of `Root::abs` pass a path that was resolved first, or
+only compare paths. For a walk that is not enough: see the next section.
+
+The same day, the resolver (`fs/confine.rs`) was changed to follow a
+symlink in the final position when the caller asks for a directory. The
+kernel answers `ENOTDIR` there, not `ELOOP`, so a link to a folder inside
+the root was refused as "a file". The link goes through the same
+expansion as every other link: relative targets are walked from held
+directory fds, `..` cannot pass the root, and an absolute target must lie
+inside the root. Tests: `symlinks_inside_root_work` (a linked folder
+resolves to the folder; a linked file is still not a folder),
+`symlink_escape_is_refused` (links to `/` and to `../../` asked for as
+folders answer `outside_workspace`) and
+`filesystem_roundtrip_and_confinement` (`fs.list` and `fs.watch`).
+
+## Walks by name follow-up (2026-12-25)
+
+*Path traversal* and "no path TOCTOU" did not hold for three walks. Each
+resolved its folder with `fs::confine::resolve` and then gave the path to
+`ignore::WalkBuilder`, which opens every folder by name. A folder inside
+the root that was exchanged for a symlink in between sent the walk to the
+link's target.
+
+| Walk | Reported from outside the root |
+|---|---|
+| `data.stat`, `data.sources` | file count and total bytes |
+| `fs.search` by name | file and folder names |
+| `workspace.plan` | file names and sizes |
+
+No file contents were exposed. Content search, `workspace.export` and the
+plan's secret scan open each file through `resolve`. The race needs a
+program that renames folders inside the workspace while a request runs.
+Such a program already runs as the user (a cell, a terminal, an agent).
+Severity: low.
+
+Reproduction: a thread exchanges a folder with a link beside it
+(`renameat2(RENAME_EXCHANGE)`, about 100,000 times a second). The folder
+holds 8 files of 1 byte and the link's target 160 files of 1,000 bytes.
+With sizing by path, the first `data.stat` of the test answers 65 to 84
+files and 35,003 to 49,003 bytes (three runs). Before the fix, `fs.search`
+answered `a/b/s2/f2`, a name found only outside, and `workspace.plan` a
+size of 1,000 for a file of 1 byte.
+
+Fix:
+
+* `fs::tree_size` measures a folder from the fd that `resolve` opened.
+  Each step is `openat(O_NOFOLLOW | O_DIRECTORY)` or
+  `statat(AT_SYMLINK_NOFOLLOW)` relative to a held directory fd. Limits:
+  200,000 entries (50,000 per source), 256 levels. `data.stat` and
+  `data.sources` use it.
+* `confine::lstat_exact` resolves an entry's path again and answers only
+  when the entry is at that path with no link on the way. `fs.search`
+  reports a name match, and `workspace.plan` lists an entry with the type
+  and size from that answer, only when there is one. `workspace.plan` also
+  looks for dependency files through `resolve`.
+
+Tests, in `crates/ks-runtime`:
+
+* `tree_walks_cannot_be_raced_out_of_the_root` runs all five methods 150
+  times against three folders that are being exchanged, in a writable and
+  in a read-only root. Every answer is the inside tree or a refusal. With
+  only a subfolder exchanged, search and the plan still list the rest.
+* `tree_size_counts_files_and_never_follows_links`,
+  `tree_size_keeps_to_the_folder_it_was_given`,
+  `tree_size_stops_at_the_depth_limit` and
+  `lstat_exact_needs_the_entry_at_that_very_path`.
+* Each guard was removed once to see a test fail: sizing by path in
+  `data.stat` and in `data.sources`, opening a subfolder without
+  `O_NOFOLLOW`, `statat` following links, search and the plan without
+  `lstat_exact`, and `lstat_exact` accepting a path through a link.
+
+Cost on a tree of 20,000 files, release build, median of 5: the plan went
+from 420 to 525 ms, a name search with 2,000 results from 8 to 28 ms, and
+`data.stat` from 71 to 51 ms.
+
+Not changed:
+
+* Search and the plan still walk by name (`ignore` is kept for
+  `.gitignore` rules). A raced walk can enter the folder outside. Its
+  entries are dropped, but `visited` in a search answer counts them, and
+  the answer takes longer.
+* While a name is changing, `resolve` can answer `io` in place of
+  `outside_workspace`. Both are refusals.
+* `fs.watch` gives the resolved path to the kernel by name. A raced watch
+  would report the names of entries that change in the folder outside. The
+  window is one system call. 58 raced watches in a scratch run reported
+  nothing from outside. This has no regression test.
+* A terminal's starting folder, Git's working tree and a job's arguments
+  are paths given to another program, which runs with the user's own
+  access.

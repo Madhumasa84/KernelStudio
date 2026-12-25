@@ -98,6 +98,8 @@ interface State {
   terms: TermInfo[];
   activeTerm: number | null;
   splitTerm: number | null;
+  /** The command line under a terminal; null follows the transport (see lineInputOn). */
+  lineInput: boolean | null;
   bottomTab: "terminal" | "output";
   output: { ts: number; level: "info" | "error"; text: string }[];
   toasts: Toast[];
@@ -127,6 +129,7 @@ export const useStore = create<State>(() => ({
   terms: [],
   activeTerm: null,
   splitTerm: null,
+  lineInput: null,
   bottomTab: "terminal",
   output: [],
   toasts: [],
@@ -155,6 +158,19 @@ export function rpc(): Transport {
 
 export function usesPullTransport(): boolean {
   return transport?.usesPullTransport ?? false;
+}
+
+export function usesExchangeTransport(): boolean {
+  return transport?.usesExchange ?? false;
+}
+
+/**
+ * Whether terminals show a command line that is sent with Enter. Unless the
+ * user chose, it is shown where every key typed in the terminal itself takes
+ * a round trip of the notebook's widget link to echo (Kaggle).
+ */
+export function lineInputOn(chosen: boolean | null = get().lineInput): boolean {
+  return chosen ?? usesExchangeTransport();
 }
 
 // ---------------------------------------------------------------- features

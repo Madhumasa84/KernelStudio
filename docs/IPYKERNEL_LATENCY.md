@@ -34,7 +34,8 @@ happens in some runs and not others.
 JupyterLab's widget manager opens a subshell: a separate execution
 thread in the kernel. It sends widget (comm) messages to that subshell,
 so they are handled while the main shell runs a cell. That is why
-widgets respond during a busy cell at all.
+widgets respond during a busy cell at all. JupyterLab 4.7 does this only
+when asked to; see *JupyterLab 4.7: no widget subshell by default*.
 
 ipykernel 7.4.0 adds a step. Line numbers below refer to the 7.4.0
 wheel.
@@ -266,6 +267,66 @@ path:
 4. Reload, relaunch: the IDE must work, with exactly one runtime.
 
 Restarting from JupyterLab's Kernel menu needs no reload.
+
+## JupyterLab 4.7: no widget subshell by default
+
+Everything above assumes that the page sends widget messages to a
+subshell. JupyterLab 4.4 to 4.6 did that for every widget. JupyterLab
+4.7.0 changed the default of *Settings → Kernels → Kernel Comms over
+subshells* from *One subshell per comm-target* to *Disabled*
+([jupyterlab#20819](https://github.com/jupyterlab/jupyterlab/pull/20819)).
+The reason was widgets whose handlers are not safe to run beside a cell
+([jupyterlab#19719](https://github.com/jupyterlab/jupyterlab/issues/19719)).
+With the new default, a widget's messages go to the main shell and wait
+for the running cell, whatever the ipykernel version.
+
+The rc2 wheel in JupyterLab 4.7.0 with ipykernel 7.4.0 (`N=20 BUSY_S=20`,
+milliseconds, p50 / p95 / max):
+
+| *Kernel Comms over subshells* | Idle | Busy cell |
+|---|---|---|
+| *Disabled* (the 4.7 default) | 63 / 81 / 86 | **19,996** (stalled for the whole cell; test stopped) |
+| *One subshell per comm-target* (the 4.6 default) | 63 / 76 / 87 | 65 / 71 / 75 |
+
+The IDE's handler in the kernel only moves messages between the browser
+and the runtime, and it has always run beside cells. So the IDE asks
+JupyterLab for a subshell for its own comm
+(`frontend/src/lib/subshell.ts`):
+
+* The widget tells the frontend its comm id (`IDEWidget.comm_id`).
+* Before a view mounts, the frontend looks that comm up in JupyterLab's
+  widget manager. If the comm's `commsOverSubshells` is `disabled` and
+  the kernel supports subshells, the frontend sets it to `perComm` and
+  waits, for at most one second, until the kernel has opened the
+  subshell.
+* Only then does the view say hello. With ipykernel 7.4, the first reply
+  therefore already records the subshell (see *Where messages go in a
+  notebook kernel*). If the kernel needs longer than that second, the view
+  starts on the main shell and says hello again through the subshell once
+  it is open.
+
+Nothing else changes. The user's setting and every other widget stay as
+they are. With any other value of the setting, the IDE uses the subshell
+that JupyterLab gives it. Hosts and kernels without this API (Colab,
+Kaggle, JupyterLab before 4.4, ipykernel before 7) behave as before.
+
+With the fix, in JupyterLab 4.7.0 with its default settings
+(`N=40 BUSY_S=30`, same host and units as *Measurements*, p50 / p95 /
+p99 / max):
+
+| ipykernel | Run | Idle | Busy cell |
+|---|---|---|---|
+| 7.4.0 | 1 | 63 / 74 / 78 / 78 | 62 / 72 / 75 / 75 |
+| 7.4.0 | 2 | 62 / 78 / 88 / 88 | 60 / 71 / 85 / 85 |
+| 7.4.0 | 3 | 67 / 78 / 82 / 82 | 65 / 82 / 104 / 104 |
+| 7.3.0 | 1 | 71 / 87 / 114 / 114 | 63 / 86 / 97 / 97 |
+| 7.3.0 | 2 | 62 / 77 / 80 / 80 | 62 / 75 / 78 / 78 |
+| 7.3.0 | 3 | 65 / 73 / 85 / 85 | 61 / 75 / 84 / 84 |
+
+A relaunch after a restart made from outside the page works here without
+a reload: the new widget gets a new subshell of its own, where
+JupyterLab 4.6 kept addressing the old kernel's shared one
+(`e2e/restart.mjs`).
 
 ## Hosted platforms
 

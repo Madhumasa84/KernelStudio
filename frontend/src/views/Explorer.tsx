@@ -21,6 +21,8 @@ interface Dir {
   total: number;
   loading: boolean;
   error?: string;
+  /** Where the runtime found the folder: another path when a link leads to it. */
+  real?: string;
 }
 
 interface TreeState {
@@ -39,11 +41,11 @@ async function loadDir(root: string, path: string, more = false) {
   const key = k(root, path);
   const cur = useTree.getState().dirs[key];
   const offset = more && cur ? cur.entries.length : 0;
-  useTree.setState((s) => ({ dirs: { ...s.dirs, [key]: { entries: cur?.entries ?? [], total: cur?.total ?? 0, loading: true } } }));
+  useTree.setState((s) => ({ dirs: { ...s.dirs, [key]: { entries: cur?.entries ?? [], total: cur?.total ?? 0, loading: true, real: cur?.real } } }));
   try {
     const r = await rpc().call("fs.list", { root, path, offset, limit: PAGE });
     useTree.setState((s) => ({
-      dirs: { ...s.dirs, [key]: { entries: more ? [...(cur?.entries ?? []), ...r.entries] : r.entries, total: r.total, loading: false } },
+      dirs: { ...s.dirs, [key]: { entries: more ? [...(cur?.entries ?? []), ...r.entries] : r.entries, total: r.total, loading: false, real: r.path } },
     }));
   } catch (e: any) {
     useTree.setState((s) => ({ dirs: { ...s.dirs, [key]: { entries: [], total: 0, loading: false, error: e?.message ?? String(e) } } }));
@@ -56,16 +58,13 @@ export function refreshDir(root: string, path: string) {
 
 /** fs.changed: reload any loaded directory that changed. */
 export function onTreeChanged(changes: { root: string; path: string }[]) {
-  const dirs = useTree.getState().dirs;
-  const seen = new Set<string>();
-  for (const c of changes) {
-    for (const p of [c.path, dirname(c.path)]) {
-      const key = k(c.root, p);
-      if (dirs[key] && !seen.has(key)) {
-        seen.add(key);
-        void loadDir(c.root, p);
-      }
-    }
+  const changed = new Set<string>();
+  for (const c of changes) for (const p of [c.path, dirname(c.path)]) changed.add(k(c.root, p));
+  for (const [key, dir] of Object.entries(useTree.getState().dirs)) {
+    const i = key.indexOf(":");
+    const root = key.slice(0, i);
+    // Changes are reported where the folder is, not where a link shows it.
+    if (changed.has(key) || (dir.real !== undefined && changed.has(k(root, dir.real)))) void loadDir(root, key.slice(i + 1));
   }
 }
 
@@ -77,6 +76,18 @@ function toggle(root: string, path: string) {
     if (!useTree.getState().dirs[key]) void loadDir(root, path);
     watchDir(root, path);
   } else unwatchDir(root, path);
+}
+
+/** Show a folder in the tree: expand it and the folders above it, and select it. */
+export function revealDir(root: string, path: string) {
+  const parts = path.split("/").filter(Boolean);
+  for (let i = 0; i <= parts.length; i++) {
+    const p = parts.slice(0, i).join("/");
+    // A folder that is already open may have been listed before `path` existed.
+    if (useTree.getState().open[k(root, p)]) void loadDir(root, p);
+    else toggle(root, p);
+  }
+  useTree.setState({ selected: k(root, parts.join("/")) });
 }
 
 interface Row {

@@ -13,12 +13,29 @@ reports for the exact x86_64 wheel before PyPI upload.
 |---|---|---|
 | Main CI | PASSED on `81d3193` | 11 hosted jobs passed, including x86_64/aarch64 wheels and compiler-free install checks. The new gate code still needs its own CI run. |
 | JupyterLab 4.6.7, Linux x86_64 | PASSED locally | Existing browser and interactive suites pass. |
-| JupyterLab 4.7.0 | BLOCKED | Reproduced terminal input delay of about 30 seconds; keep it out of the supported baseline until fixed. |
+| JupyterLab 4.7.0 | FIXED IN SOURCE, NOT YET RELEASE-VALIDATED | The rc2 wheel delayed terminal input by about 30 seconds: 4.7.0 no longer sends widget messages to a kernel subshell by default. The IDE now requests a subshell for its own widget, and local browser checks pass with ipykernel 7.3.0 and 7.4.0 ([results](docs/COMPATIBILITY.md)). Keep 4.7.0 out of the supported baseline until a CI-built wheel passes `e2e/responsiveness.mjs`, `jupyter.mjs` and `restart.mjs` on it. |
 | Kaggle CPU terminal | FAILED on rc2 | 569.4 ms probe p95; 8.81 s idle echo; 35.15 s during a busy cell; manual fast-typing/echo checks failed. A fresh exact-wheel report must meet the new gate. |
 | Colab CPU reduced mode | PASSED on rc2 | 415 ms probe p95; terminal and agents are disabled. A fresh exact-wheel report is required for each release. |
 | Hosted release publication | GATED, not yet exercised | Upload both sanitized quickstart reports to the draft release. The PyPI job checks wheel version/hash, live-session verdict, latency, and platform mode before publishing. |
 | Security boundary | DOCUMENTED LIMIT | No OS sandbox; terminal and agent processes inherit notebook-user permissions. Kaggle synchronized widget state is not confidential; keep credentials and sensitive data out. |
 | Publishing setup | MAINTAINER CHECK REQUIRED | Verify PyPI Trusted Publishing and that the `pypi` environment requires maintainer approval. |
+
+### Changes in source on 2026-12-25
+
+The verdict above stands. None of the following is in a released wheel, and
+none has run on GitHub. The workflows were checked with a linter. The
+steps of the browser job were also run in a clean `ubuntu:24.04` container
+with 4 CPUs, where JupyterLab 4.7.0, Notebook 7.7.0 and JupyterHub 6.3.0
+(ipykernel 7.4.0) each passed all seven suites in about ten minutes.
+
+| Change | Status | Still needed |
+|---|---|---|
+| Browser tests in CI (`browser-tests`) | ADDED, NOT YET RUN ON GITHUB | Seven browser suites against the wheel CI builds: JupyterLab 4.6.7 and 4.7.0, each with ipykernel 7.3.0 and 7.4.0, Jupyter Notebook 7.7.0 and JupyterHub 6.3.0; the newest releases every Monday. All of them pass locally ([results](docs/COMPATIBILITY.md)). The first hosted run decides the JupyterLab 4.7.0 gate above. |
+| Jupyter Notebook 7.7.0; JupyterLab 4.7.0 behind JupyterHub 6.3.0 | PASSED LOCALLY, FROM SOURCE | Not part of the supported baseline until a CI-built wheel passes there. A hub with containers, single sign-on or a remote proxy, and VS Code, are untested. |
+| Idle kernels | FIXED IN SOURCE | Without the fix, a launched IDE keeps a Jupyter server or JupyterHub from culling its idle kernel, also after the page is closed (measured on the source build before the fix; rc2 has the same code). `e2e/idle.mjs` checks the fix. |
+| Kaggle terminal | CHANGED IN SOURCE, NOT MEASURED ON KAGGLE | Replies carry the output that is ready, the kernel wakes the page for late output, and a command line sends a whole line per round trip. On a local model of the link (240 ms each way) a key echoes in about 0.55 s instead of 1.6 s. The Kaggle gate above stays FAILED until a live report from a candidate wheel passes. |
+| `launch(repo=...)` and **Open a GitHub repository** | ADDED, PASSED LOCALLY | `e2e/repository.mjs` against a local Git server. A clone from github.com through the IDE has not been tried. |
+| Preview pre-release | ADDED, NOT YET EXERCISED | Starting the `Release` workflow by hand for a branch publishes a GitHub pre-release and never uploads to PyPI ([procedure](docs/RELEASING.md#preview-builds)). No preview has been published. |
 
 The latest hosted reports are in [rc2 evidence](docs/evidence/rc2-windows-chrome/README.md).
 Their Kaggle result is a known failure, not a release pass. See the

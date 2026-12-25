@@ -61,3 +61,29 @@ def test_experiment_digest_checked_before_merge(tmp_path, monkeypatch):
         assert "checksum" in res["extras"]["experiments"].get("error", "")
     finally:
         s.close()
+
+
+def test_launch_repo_reaches_the_frontend(monkeypatch, tmp_path):
+    import pytest
+
+    import kernelstudio
+    from kernelstudio import _studio
+    from kernelstudio.providers import JupyterProvider, Root
+    monkeypatch.setattr(JupyterProvider, "workspace_roots", lambda self: [Root("ws", str(tmp_path), True, "Work")])
+    monkeypatch.setenv("KERNELSTUDIO_DATA_DIR", str(tmp_path / "data"))
+    monkeypatch.setattr("IPython.display.display", lambda w: None)
+    monkeypatch.setattr(_studio, "_current", None)
+    for bad in ("", "   ", 7, ["a/b"]):
+        with pytest.raises(ValueError):
+            kernelstudio.launch("jupyter", repo=bad)
+    assert _studio._current is None
+    s = kernelstudio.launch("jupyter", repo=" owner/name ")
+    try:
+        # The frontend asks before it clones; Python only names the repository.
+        assert s.frontend_info()["repo"] == "owner/name"
+        assert not (tmp_path / "name").exists()
+        # A later launch without it does not offer the repository again.
+        assert kernelstudio.launch("jupyter") is s
+        assert "repo" not in s.frontend_info()
+    finally:
+        s.close()

@@ -44,6 +44,8 @@ export interface WidgetModel {
   on(event: string, cb: (...args: any[]) => void): void;
   off(event: string, cb?: (...args: any[]) => void): void;
   send(content: any, callbacks?: any, buffers?: ArrayBuffer[] | ArrayBufferView[]): void;
+  /** The host's widget manager, where anywidget exposes one (see subshell.ts). */
+  widget_manager?: any;
 }
 
 type Pending = { resolve: (r: Reply) => void; reject: (e: Error) => void; sent: number; m: string; long: boolean; timer?: ReturnType<typeof setTimeout> };
@@ -57,6 +59,8 @@ export const UNRESPONSIVE_AFTER_MS = 30_000;
  * one, a single session.ping makes the silence measurable. */
 const PROBE_AFTER_MS = 3000;
 const PULL_POLL_MS = 100;
+/** Messages in one exchange frame (the kernel side accepts 256 attachments). */
+const MAX_EXCHANGE_MSGS = 200;
 const PULL_TIMEOUT_MS = 10_000;
 export const KERNEL_RESTARTED = "Notebook kernel restarted. Reload the page and relaunch KernelStudio.";
 
@@ -84,6 +88,21 @@ export class Transport {
   private pull = false;
   private pullSent = 0;
   private pullTimer?: ReturnType<typeof setInterval>;
+  /** A pull transport that carries one frame at a time, where the reply to
+   * every frame brings the output that was ready (Kaggle's stock widgets). */
+  private exchange = false;
+  /** Exchange: when the frame in flight was sent; 0 with none. */
+  private inFlight = 0;
+  /** Exchange: the kernel said that output is waiting for a frame. */
+  private woken = false;
+  /** Exchange: a wake-up has reached this page, so output needs no polling. */
+  private pushes = false;
+  private wasHidden = false;
+  /** How often to tell the kernel's side that this page is on screen; 0:
+   * never (see checkPresent). */
+  private presentMs = 0;
+  /** When this page last sent anything. */
+  private sentAt = 0;
   private lastRequest = 0;
   /** When the first hello went out; 0 once a welcome arrived. */
   private helloAt = 0;
@@ -109,6 +128,11 @@ export class Transport {
 
   get usesPullTransport(): boolean {
     return this.pull;
+  }
+
+  /** One frame at a time, each a round trip of the notebook's widget link (Kaggle). */
+  get usesExchange(): boolean {
+    return this.exchange;
   }
 
   hello(takeover = false) {
@@ -175,18 +199,31 @@ export class Transport {
 
   private send(content: any, buffers?: ArrayBuffer[]) {
     if (this.state === "stale") return;
-    this.model.send(content, this.callbacks, buffers);
+    try {
+      this.model.send(content, this.callbacks, buffers);
+      this.sentAt = Date.now();
+    } catch {
+      // The host has discarded this widget's comm (JupyterLab throws "Cannot
+      // send"): its kernel restarted or shut down, and the runtime went with
+      // it. Report that instead of failing in whatever timer or click sent.
+      this.lose("closed", { code: "unavailable", message: "The notebook kernel no longer serves this view.", hint: "Run kernelstudio.launch() again." });
+    }
   }
 
   /** The kernel refused a message from this page: nothing sent from here can
    * reach it again. Fail what is pending and stop sending. */
   private markStale() {
-    if (this.state === "stale") return;
-    this.setState("stale");
+    if (this.state !== "stale") this.lose("stale", { code: "kernel_restarted", message: KERNEL_RESTARTED });
+  }
+
+  /** Nothing sent from this view can arrive any more: fail what is waiting. */
+  private lose(state: "stale" | "closed", e: ErrorBody) {
+    this.setState(state);
     this.queue = [];
+    this.inFlight = 0;
     for (const p of this.pending.values()) {
       clearTimeout(p.timer);
-      p.reject(new RpcError({ code: "kernel_restarted", message: KERNEL_RESTARTED }));
+      p.reject(new RpcError(e));
     }
     this.pending.clear();
   }
@@ -203,10 +240,39 @@ export class Transport {
 
   private flush() {
     this.scheduled = false;
+    if (this.exchange) this.exchangeNow();
+    else this.sendQueue();
+  }
+
+  /**
+   * Exchange mode: send the next frame, unless one is in flight. Everything
+   * queued goes in one frame, so what was typed during a round trip costs one
+   * more, not one each. With nothing queued, an empty frame asks for output:
+   * when the kernel said some is waiting, while a request is unanswered, and,
+   * until a wake-up has shown that the kernel can say so, for ten seconds
+   * after the last request. A hidden page asks for nothing.
+   */
+  private exchangeNow() {
+    const now = Date.now();
+    if (this.inFlight && now - this.inFlight <= PULL_TIMEOUT_MS) return;
+    if (this.queue.length) {
+      this.inFlight = now;
+      this.woken = false; // the reply carries what is waiting
+      this.sendQueue();
+    } else if (!document.hidden && (this.woken || this.pending.size > 0 || (!this.pushes && now - this.lastRequest < PULL_TIMEOUT_MS))) {
+      this.inFlight = now;
+      const woken = this.woken;
+      this.woken = false;
+      this.send(woken ? { k: "pull", view: this.view, woken: true } : { k: "pull", view: this.view });
+    }
+  }
+
+  private sendQueue() {
     if (!this.queue.length) return;
     const msgs: any[] = [];
     const buffers: ArrayBuffer[] = [];
-    for (const o of this.queue.splice(0)) {
+    // What gathers during a round trip stays within what one frame may hold.
+    for (const o of this.queue.splice(0, this.exchange ? MAX_EXCHANGE_MSGS : this.queue.length)) {
       const m = { ...o.msg };
       if (o.att && o.att.byteLength) {
         m.a = buffers.length;
@@ -220,12 +286,23 @@ export class Transport {
 
   private receive(msg: any, buffers: any[]) {
     if (!msg || typeof msg !== "object" || this.state === "stale") return;
+    if (msg.k === "wake") {
+      // Kaggle's transport: the kernel has output and no frame to send it with.
+      if (this.exchange) {
+        this.woken = this.pushes = true;
+        this.exchangeNow();
+      }
+      return;
+    }
     this.noteAt = 0;
     if (msg.k === "welcome") {
       if (msg.view === this.view) {
         this.helloAt = 0;
         this.info = msg.info || this.info;
         this.pull = msg.pull === true;
+        this.exchange = this.pull && msg.exchange === true;
+        this.presentMs = typeof msg.present_ms === "number" && msg.present_ms > 0 ? msg.present_ms : 0;
+        this.inFlight = 0;
         this.pullSent = 0;
         if (this.pull && !this.pullTimer) this.pullTimer = setInterval(() => this.checkPull(), PULL_POLL_MS);
         else if (!this.pull && this.pullTimer) {
@@ -250,6 +327,7 @@ export class Transport {
       return;
     }
     this.pullSent = 0;
+    this.inFlight = 0;
     for (const m of msg.msgs || []) {
       const att = typeof m.a === "number" && buffers[m.a] ? toBytes(buffers[m.a]) : null;
       if (m.t === "res") {
@@ -269,6 +347,9 @@ export class Transport {
       }
     }
     if (this.state === "waiting" || this.state === "connecting" || this.state === "unresponsive") this.setState("connected");
+    // What waited behind the frame that just returned goes now; an idle link
+    // is asked for output by the poll timer.
+    if (this.exchange && (this.queue.length || this.woken)) this.exchangeNow();
   }
 
   private emit(e: string, p: any, att: Uint8Array | null) {
@@ -303,10 +384,33 @@ export class Transport {
     for (const p of this.pending.values()) if (!p.long) oldest = Math.min(oldest, p.sent);
     const age = now - oldest;
     this.setState(age > UNRESPONSIVE_AFTER_MS ? "unresponsive" : age > WAITING_AFTER_MS ? "waiting" : "connected");
+    this.checkPresent(now);
+  }
+
+  /**
+   * The kernel's side sends periodic resource samples only while it hears
+   * from a page: a closed or hidden one must not keep the kernel looking
+   * active to the notebook server. A page that is on screen and has had
+   * nothing else to send says so.
+   */
+  private checkPresent(now: number) {
+    if (this.presentMs && this.state === "connected" && !document.hidden && now - this.sentAt >= this.presentMs) {
+      this.send({ k: "present", view: this.view });
+    }
   }
 
   private checkPull() {
     const now = Date.now();
+    if (this.exchange) {
+      // Output that arrived while the page was hidden is fetched once.
+      if (document.hidden) this.wasHidden = true;
+      else if (this.wasHidden) {
+        this.wasHidden = false;
+        this.woken = true;
+      }
+      this.exchangeNow();
+      return;
+    }
     // Some hosted widget managers only deliver runtime events during a live
     // callback. Poll frequently while active, but keep one pull in flight and
     // stop as soon as the view is hidden or has been idle for ten seconds.

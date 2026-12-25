@@ -1,6 +1,8 @@
 //! Filesystem service. Every operation resolves paths through
 //! [`confine::resolve`] and then acts on file descriptors, never on path
-//! strings, so validation and use refer to the same objects.
+//! strings, so validation and use refer to the same objects. Search finds
+//! its entries by name (the `ignore` crate, for `.gitignore` rules), so it
+//! resolves each one again before reporting or reading it.
 
 pub mod confine;
 pub mod watch;
@@ -28,7 +30,7 @@ use serde_json::{Value, json};
 use crate::error::{RpcError, RpcResult};
 use crate::outbox::Outbox;
 use crate::server::{Ctx, PathRef, Reply, params, unknown};
-use confine::{Resolved, Root, check_name, file_kind, mtime_ms, resolve, revision};
+use confine::{Resolved, Root, check_name, file_kind, lstat_exact, mtime_ms, resolve, revision};
 
 /// Largest file returned whole by `fs.read` (editor buffers).
 pub const MAX_READ: u64 = 6 * 1024 * 1024;
@@ -843,6 +845,80 @@ fn copy_tree(
     Ok(())
 }
 
+/// Bounded size of the tree under an open directory: (bytes, files,
+/// complete). `budget` is the most entries looked at.
+///
+/// Every step is relative to a held directory fd and never follows a
+/// symlink, so the walk stays in the tree it started in, whatever is
+/// renamed or replaced while it runs. Symlinks are not counted.
+pub fn tree_size(dir: BorrowedFd<'_>, budget: usize) -> (u64, u64, bool) {
+    let mut size = TreeSize {
+        bytes: 0,
+        files: 0,
+        left: budget,
+    };
+    let complete = size.add_dir(dir, 0);
+    (size.bytes, size.files, complete)
+}
+
+struct TreeSize {
+    bytes: u64,
+    files: u64,
+    left: usize,
+}
+
+impl TreeSize {
+    /// False when the budget or the depth limit ended the walk early.
+    /// What cannot be read (permissions, entries that vanish) is skipped.
+    fn add_dir(&mut self, dir: BorrowedFd<'_>, depth: usize) -> bool {
+        // "." of the held fd is the same directory, opened for reading:
+        // `dir` may be an O_PATH fd, which cannot be listed.
+        let flags = OFlags::RDONLY | OFlags::DIRECTORY | OFlags::CLOEXEC;
+        let Ok(mut entries) = openat(dir, ".", flags, Mode::empty()).and_then(Dir::new) else {
+            return true;
+        };
+        // List first, so that only one fd per level stays open below.
+        let mut subdirs = Vec::new();
+        while let Some(Ok(e)) = entries.read() {
+            let name = e.file_name();
+            if matches!(name.to_bytes(), b"." | b"..") {
+                continue;
+            }
+            if self.left == 0 {
+                return false;
+            }
+            self.left -= 1;
+            let Ok(st) = statat(dir, name, AtFlags::SYMLINK_NOFOLLOW) else {
+                continue;
+            };
+            match FileType::from_raw_mode(st.st_mode as _) {
+                FileType::RegularFile => {
+                    self.files += 1;
+                    self.bytes += st.st_size as u64;
+                }
+                FileType::Directory => subdirs.push(name.to_owned()),
+                _ => {}
+            }
+        }
+        drop(entries);
+        for name in subdirs {
+            if depth >= MAX_TREE_DEPTH {
+                return false;
+            }
+            // O_NOFOLLOW: a folder replaced by a link since it was listed
+            // is not opened.
+            let flags = OFlags::RDONLY | OFlags::DIRECTORY | OFlags::NOFOLLOW | OFlags::CLOEXEC;
+            let Ok(sub) = openat(dir, &name, flags, Mode::empty()) else {
+                continue;
+            };
+            if !self.add_dir(sub.as_fd(), depth + 1) {
+                return false;
+            }
+        }
+        true
+    }
+}
+
 /// Recursive delete through file descriptors; never follows symlinks.
 pub fn remove_tree(parent: BorrowedFd<'_>, name: &OsStr, depth: usize) -> RpcResult<usize> {
     if depth > MAX_TREE_DEPTH {
@@ -989,14 +1065,22 @@ fn search(ctx: &Ctx, p: SearchParams) -> RpcResult<Reply> {
         if rel.is_empty() {
             continue;
         }
-        let is_file = entry.file_type().is_some_and(|t| t.is_file());
         if !p.content {
-            if re.is_match(&entry.file_name().to_string_lossy()) {
-                results.push(json!({"path": rel, "kind": if is_file { "file" } else { "dir" }}));
+            // The walk goes by name, so a match is a candidate: only what is
+            // in the root at that path is reported.
+            if re.is_match(&entry.file_name().to_string_lossy())
+                && let Some(st) = lstat_exact(root, &rel)
+            {
+                let kind = if file_kind(&st) == "file" {
+                    "file"
+                } else {
+                    "dir"
+                };
+                results.push(json!({"path": rel, "kind": kind}));
             }
             continue;
         }
-        if !is_file {
+        if !entry.file_type().is_some_and(|t| t.is_file()) {
             continue;
         }
         // Content is read through the confined resolver, so a file swapped
@@ -1246,6 +1330,85 @@ mod tests {
         remove_tree(res.parent.as_fd(), res.name().unwrap(), 0).unwrap();
         assert!(!ws.join("d").exists());
         assert!(keep.join("precious").exists());
+    }
+
+    #[test]
+    fn tree_size_counts_files_and_never_follows_links() {
+        let t = tempfile::tempdir().unwrap();
+        let (ws, out) = (t.path().join("ws"), t.path().join("out"));
+        std::fs::create_dir_all(ws.join("d/sub/deep")).unwrap();
+        std::fs::create_dir_all(out.join("sub")).unwrap();
+        std::fs::write(ws.join("d/a"), "12345").unwrap();
+        std::fs::write(ws.join("d/sub/b"), "123").unwrap();
+        std::fs::write(ws.join("d/sub/deep/c"), "1").unwrap();
+        std::fs::write(out.join("big"), [0u8; 4096]).unwrap();
+        std::fs::write(out.join("sub/big"), [0u8; 4096]).unwrap();
+        // Links out of the root, to a folder and to a file, are not counted.
+        std::os::unix::fs::symlink(&out, ws.join("d/dirlink")).unwrap();
+        std::os::unix::fs::symlink(out.join("big"), ws.join("d/sub/filelink")).unwrap();
+        let r = root(&ws);
+        let open = || resolve(&r, "d", true, OFlags::PATH).unwrap();
+        assert_eq!(
+            tree_size(open().file().unwrap().as_fd(), 1000),
+            (9, 3, true)
+        );
+        // The budget counts every entry looked at: 7 here.
+        assert_eq!(tree_size(open().file().unwrap().as_fd(), 7), (9, 3, true));
+        let (_, files, complete) = tree_size(open().file().unwrap().as_fd(), 6);
+        assert!(!complete && files <= 3);
+        assert_eq!(tree_size(open().file().unwrap().as_fd(), 0), (0, 0, false));
+    }
+
+    #[test]
+    fn tree_size_keeps_to_the_folder_it_was_given() {
+        // What a racing program does between validation and the walk: the
+        // name now leads out of the root, and so does a name inside the tree.
+        let t = tempfile::tempdir().unwrap();
+        let (ws, out) = (t.path().join("ws"), t.path().join("out"));
+        std::fs::create_dir_all(ws.join("d/sub")).unwrap();
+        std::fs::create_dir_all(out.join("sub")).unwrap();
+        std::fs::write(ws.join("d/a"), "12345").unwrap();
+        std::fs::write(ws.join("d/sub/b"), "123").unwrap();
+        std::fs::write(out.join("big"), [0u8; 4096]).unwrap();
+        std::fs::write(out.join("sub/big"), [0u8; 4096]).unwrap();
+        let r = root(&ws);
+        let validated = resolve(&r, "d", true, OFlags::PATH).unwrap();
+        assert_eq!(validated.rel, "d");
+
+        std::fs::rename(ws.join("d"), ws.join("moved")).unwrap();
+        std::os::unix::fs::symlink(&out, ws.join("d")).unwrap();
+        // By name, "d" is now the folder outside the root.
+        assert!(ws.join("d/big").exists());
+        assert_eq!(
+            tree_size(validated.file().unwrap().as_fd(), 1000),
+            (8, 2, true)
+        );
+
+        std::fs::rename(ws.join("moved/sub"), ws.join("moved/was-sub")).unwrap();
+        std::os::unix::fs::symlink(out.join("sub"), ws.join("moved/sub")).unwrap();
+        assert!(ws.join("moved/sub/big").exists());
+        assert_eq!(
+            tree_size(validated.file().unwrap().as_fd(), 1000),
+            (8, 2, true)
+        );
+    }
+
+    #[test]
+    fn tree_size_stops_at_the_depth_limit() {
+        let t = tempfile::tempdir().unwrap();
+        let mut deep = t.path().join("d");
+        for _ in 0..MAX_TREE_DEPTH + 1 {
+            deep.push("x");
+        }
+        std::fs::create_dir_all(&deep).unwrap();
+        std::fs::write(t.path().join("d/top"), "1").unwrap();
+        std::fs::write(deep.join("bottom"), "1").unwrap();
+        let r = root(t.path());
+        let d = resolve(&r, "d", true, OFlags::PATH).unwrap();
+        assert_eq!(tree_size(d.file().unwrap().as_fd(), 100_000), (1, 1, false));
+        // One level less fits.
+        let d = resolve(&r, "d/x", true, OFlags::PATH).unwrap();
+        assert_eq!(tree_size(d.file().unwrap().as_fd(), 100_000), (1, 1, true));
     }
 
     #[test]

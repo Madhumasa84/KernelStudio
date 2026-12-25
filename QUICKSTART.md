@@ -45,6 +45,19 @@ studio = kernelstudio.launch()
 The IDE opens in the output cell. Ctrl+Shift+F11 (or the button at the right
 of the status bar) expands it to fill the browser window. Esc returns.
 
+To open a repository instead of an empty workspace:
+
+```python
+studio = kernelstudio.launch(repo="owner/name")  # GitHub, or any Git URL
+```
+
+The IDE asks before it clones. The clone runs in a terminal, where a private
+repository asks for credentials. Afterwards the folder and its README open,
+and you are offered `pip install -r requirements.txt` if the repository has
+that file. **Open a GitHub repository** on the welcome page starts the same
+steps. It needs the terminal, so it is not available in Colab's reduced
+mode, and on Kaggle the notebook needs **Internet** switched on.
+
 On Google Colab, the terminal and agents are off by default (see
 COMPATIBILITY.md). Only enable full mode when permitted and with a positive compute-unit balance. Close any existing instance first.
 
@@ -55,7 +68,9 @@ studio = kernelstudio.launch(colab_paid_runtime=True)
 ## 3. Use it
 
 * **Terminal:** the bottom panel. **+** adds a terminal, the split button
-  shows two side by side, and Ctrl+Shift+` opens a new one.
+  shows two side by side, and Ctrl+Shift+` opens a new one. On a slow link
+  (Kaggle), type in the command line under the terminal and press Enter to
+  send the line; click the terminal itself for full-screen programs.
 * **Files:** the explorer on the left. Click to open. Drag files in, or use
   upload. On Kaggle, `/kaggle/input` is read-only.
 * **Run code:** **Run** in the editor runs the current file in a new

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Empty, FeatureGate, Icon, IconButton } from "../components/common";
-import { prompt, set, useStore, type TermInfo } from "../lib/store";
-import { closeTerminal, createTerminal, fitTerm, focusTerm, mount, renameTerminal, searchTerm } from "../lib/terminals";
+import { lineInputOn, prompt, set, useStore, type TermInfo } from "../lib/store";
+import { closeTerminal, createTerminal, fitTerm, focusTerm, mount, renameTerminal, searchTerm, sendInput } from "../lib/terminals";
 
 export function BottomPanel() {
   const tab = useStore((s) => s.bottomTab);
@@ -22,6 +22,7 @@ function Terminals() {
   const terms = useStore((s) => s.terms);
   const active = useStore((s) => s.activeTerm);
   const split = useStore((s) => s.splitTerm);
+  const lineInput = lineInputOn(useStore((s) => s.lineInput));
   const [search, setSearch] = useState<string | null>(null);
   const cur = terms.find((t) => t.id === active) ?? null;
   return (
@@ -48,6 +49,7 @@ function Terminals() {
               if (other) set({ splitTerm: other.id });
             }} />
           <IconButton icon="search" label="Find in terminal" active={search != null} onClick={() => setSearch(search == null ? "" : null)} />
+          <IconButton icon="lineInput" label="Command line: type a command locally, send it with Enter" active={lineInput} onClick={() => set({ lineInput: !lineInput })} />
         </div>
       </div>
       <div className="ks-term-main">
@@ -63,8 +65,8 @@ function Terminals() {
           <Empty><button className="ks-btn" onClick={() => createTerminal()}><Icon name="terminal" /> Start a terminal</button></Empty>
         ) : (
           <div className="ks-term-panes">
-            {cur ? <TermPane term={cur} /> : null}
-            {split != null && split !== active ? (() => { const t = terms.find((x) => x.id === split); return t ? <TermPane term={t} /> : null; })() : null}
+            {cur ? <TermPane term={cur} lineInput={lineInput} /> : null}
+            {split != null && split !== active ? (() => { const t = terms.find((x) => x.id === split); return t ? <TermPane term={t} lineInput={lineInput} /> : null; })() : null}
           </div>
         )}
       </div>
@@ -72,18 +74,20 @@ function Terminals() {
   );
 }
 
-function TermPane({ term }: { term: TermInfo }) {
+function TermPane({ term, lineInput }: { term: TermInfo; lineInput: boolean }) {
   const host = useRef<HTMLDivElement>(null);
   const panelHeight = useStore((s) => s.panelHeight);
   const fontSize = useStore((s) => s.settings.terminalFontSize);
+  const compose = lineInput && term.running;
   useEffect(() => {
     if (!host.current) return;
     mount(term.id, host.current);
-    focusTerm(term.id);
     const ro = new ResizeObserver(() => fitTerm(term.id));
     ro.observe(host.current);
     return () => ro.disconnect();
   }, [term.id]);
+  // With a command line, that has the focus; clicking the terminal moves it there.
+  useEffect(() => { if (!compose) focusTerm(term.id); }, [term.id, compose]);
   useEffect(() => fitTerm(term.id), [panelHeight, fontSize, term.id]);
   return (
     <div className="ks-term-pane" onClick={() => { set({ activeTerm: term.id }); focusTerm(term.id); }}>
@@ -94,6 +98,59 @@ function TermPane({ term }: { term: TermInfo }) {
         </div>
       ) : null}
       <div className="ks-term-slot" ref={host} />
+      {compose ? <CommandLine term={term} /> : null}
+    </div>
+  );
+}
+
+/**
+ * A line typed here goes to the terminal when Enter is pressed. Typing is
+ * local, so it does not wait for the notebook's widget link the way each key
+ * typed in the terminal itself does. Up and Down recall earlier lines;
+ * Ctrl+C on an empty line interrupts the running program.
+ */
+export function CommandLine({ term }: { term: TermInfo }) {
+  // A pane can switch shells without unmounting. Never send its draft to another shell.
+  return <TerminalInput key={term.id} term={term} />;
+}
+
+function TerminalInput({ term }: { term: TermInfo }) {
+  const sentLines = useRef<string[]>([]).current;
+  const [text, setText] = useState("");
+  const input = useRef<HTMLInputElement>(null);
+  const back = useRef(0); // how many lines back in sentLines; 0 is the draft
+  const draft = useRef("");
+  useEffect(() => input.current?.focus(), [term.id]);
+  const onKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.nativeEvent.isComposing) return;
+    if (e.key === "Enter") {
+      e.preventDefault();
+      sendInput(term.id, `${text}\r`);
+      if (text.trim() && sentLines[sentLines.length - 1] !== text) {
+        sentLines.push(text);
+        if (sentLines.length > 100) sentLines.shift();
+      }
+      back.current = 0;
+      setText("");
+    } else if (e.key === "ArrowUp" || e.key === "ArrowDown") {
+      const to = back.current + (e.key === "ArrowUp" ? 1 : -1);
+      if (to < 0 || to > sentLines.length) return;
+      e.preventDefault();
+      if (back.current === 0) draft.current = text;
+      back.current = to;
+      setText(to === 0 ? draft.current : sentLines[sentLines.length - to]);
+    } else if (e.key === "c" && e.ctrlKey && !text) {
+      e.preventDefault();
+      sendInput(term.id, "\x03");
+    }
+  };
+  return (
+    <div className="ks-term-compose" onClick={(e) => { e.stopPropagation(); set({ activeTerm: term.id }); }}
+      title="Sent to the terminal when you press Enter. Click the terminal to type in it directly: full-screen programs, passwords, Tab completion.">
+      <span aria-hidden="true">›</span>
+      <input ref={input} value={text} aria-label={`Command line for ${term.name}`} placeholder="Type a command, press Enter to send it"
+        autoComplete="off" autoCapitalize="off" autoCorrect="off" spellCheck={false}
+        onChange={(e) => { back.current = 0; setText(e.target.value); }} onKeyDown={onKeyDown} />
     </div>
   );
 }
