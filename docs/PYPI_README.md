@@ -1,6 +1,33 @@
-# KernelStudio
+<h1 align="center">KernelStudio</h1>
 
-**A Linux development workspace inside a Jupyter notebook cell.**
+<p align="center">
+  <strong>A Linux development workspace inside a Jupyter notebook cell</strong>
+</p>
+
+<p align="center">
+  <a href="https://github.com/Madhumasa84/KernelStudio/blob/main/LICENSE"><img src="https://img.shields.io/badge/License-Apache%202.0-007EC6?style=flat-square" alt="Apache 2.0 license"></a>
+  <a href="https://github.com/Madhumasa84/KernelStudio/blob/main/pyproject.toml"><img src="https://img.shields.io/badge/Python-3.9%2B-3776AB?logo=python&amp;logoColor=white&amp;style=flat-square" alt="Python 3.9+"></a>
+  <a href="https://github.com/Madhumasa84/KernelStudio/blob/main/docs/COMPATIBILITY.md"><img src="https://img.shields.io/badge/JupyterLab-4.6.7-F37626?logo=jupyter&amp;logoColor=white&amp;style=flat-square" alt="JupyterLab 4.6.7 baseline"></a>
+  <a href="https://github.com/Madhumasa84/KernelStudio/blob/main/docs/COMPATIBILITY.md"><img src="https://img.shields.io/badge/Linux-x86__64-555?logo=linux&amp;logoColor=white&amp;style=flat-square" alt="Linux x86_64"></a>
+  <a href="https://github.com/Madhumasa84/KernelStudio/blob/main/RELEASE_READINESS.md"><img src="https://img.shields.io/badge/preview-0.1.0rc2-8A2BE2?style=flat-square" alt="Preview 0.1.0rc2"></a>
+  <a href="https://github.com/Madhumasa84/KernelStudio/actions/workflows/ci.yml?query=branch%3Amain"><img src="https://img.shields.io/github/actions/workflow/status/Madhumasa84/KernelStudio/ci.yml?branch=main&amp;label=CI&amp;logo=github&amp;style=flat-square" alt="CI on main"></a>
+  <a href="https://github.com/Madhumasa84/KernelStudio/blob/main/ARCHITECTURE.md"><img src="https://img.shields.io/badge/runtime-Rust-B7410E?logo=rust&amp;style=flat-square" alt="Rust runtime"></a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/Madhumasa84/KernelStudio/blob/main/README.md#quick-install">Quickstart</a> •
+  <a href="https://github.com/Madhumasa84/KernelStudio/blob/main/README.md#explore-the-workspace">Workspace</a> •
+  <a href="https://github.com/Madhumasa84/KernelStudio/blob/main/README.md#compare-experiment-runs">Experiments</a> •
+  <a href="https://github.com/Madhumasa84/KernelStudio/blob/main/README.md#architecture">Architecture</a> •
+  <a href="https://github.com/Madhumasa84/KernelStudio/blob/main/docs/PYTHON_API.md">Python API</a> •
+  <a href="https://github.com/Madhumasa84/KernelStudio/blob/main/README.md#platform-support">Compatibility</a> •
+  <a href="https://github.com/Madhumasa84/KernelStudio/blob/main/README.md#security-and-privacy">Security</a> •
+  <a href="https://github.com/Madhumasa84/KernelStudio/blob/main/README.md#license">License</a>
+</p>
+
+---
+
+## Overview
 
 Edit files, run scripts, review Git changes and compare experiments inside
 Jupyter. The interface runs in your browser. A Rust process on the kernel

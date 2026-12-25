@@ -1,10 +1,35 @@
-# KernelStudio
+<h1 align="center">KernelStudio</h1>
 
-**A Linux development workspace inside a Jupyter notebook cell.**
+<p align="center">
+  <strong>A Linux development workspace inside a Jupyter notebook cell</strong>
+</p>
+
+<p align="center">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache%202.0-007EC6?style=flat-square" alt="Apache 2.0 license"></a>
+  <a href="pyproject.toml"><img src="https://img.shields.io/badge/Python-3.9%2B-3776AB?logo=python&amp;logoColor=white&amp;style=flat-square" alt="Python 3.9+"></a>
+  <a href="docs/COMPATIBILITY.md"><img src="https://img.shields.io/badge/JupyterLab-4.6.7-F37626?logo=jupyter&amp;logoColor=white&amp;style=flat-square" alt="JupyterLab 4.6.7 baseline"></a>
+  <a href="docs/COMPATIBILITY.md"><img src="https://img.shields.io/badge/Linux-x86__64-555?logo=linux&amp;logoColor=white&amp;style=flat-square" alt="Linux x86_64"></a>
+  <a href="RELEASE_READINESS.md"><img src="https://img.shields.io/badge/preview-0.1.0rc2-8A2BE2?style=flat-square" alt="Preview 0.1.0rc2"></a>
+  <a href="https://github.com/Madhumasa84/KernelStudio/actions/workflows/ci.yml?query=branch%3Amain"><img src="https://img.shields.io/github/actions/workflow/status/Madhumasa84/KernelStudio/ci.yml?branch=main&amp;label=CI&amp;logo=github&amp;style=flat-square" alt="CI on main"></a>
+  <a href="ARCHITECTURE.md"><img src="https://img.shields.io/badge/runtime-Rust-B7410E?logo=rust&amp;style=flat-square" alt="Rust runtime"></a>
+</p>
+
+<p align="center">
+  <a href="#quick-install">Quickstart</a> •
+  <a href="#explore-the-workspace">Workspace</a> •
+  <a href="#compare-experiment-runs">Experiments</a> •
+  <a href="#architecture">Architecture</a> •
+  <a href="docs/PYTHON_API.md">Python API</a> •
+  <a href="#platform-support">Compatibility</a> •
+  <a href="#security-and-privacy">Security</a> •
+  <a href="#license">License</a>
+</p>
+
+---
+
+## Overview
 
 Edit a training script, run it in a terminal, review the Git diff and compare experiment curves without leaving Jupyter. The interface runs in your browser. Scripts and terminals use the files and compute available to your notebook kernel. No browser extension or extra listening port is required.
-
-[**Install**](#quick-install) · [**Launch**](#3-launch-the-workspace) · [Workspace tour](#explore-the-workspace) · [Python API](docs/PYTHON_API.md) · [Platform support](#platform-support) · [Architecture](#architecture) · [License](#license) · [Troubleshooting](TROUBLESHOOTING.md)
 
 ![KernelStudio showing the file explorer, editor and terminal in a JupyterLab cell](docs/screenshots/jupyterlab/03-editor.png)
 
@@ -199,6 +224,8 @@ See the [development guide](docs/DEVELOPMENT.md) for editable installs, wheel bu
 [Contributing](CONTRIBUTING.md) · [Issues](https://github.com/Madhumasa84/KernelStudio/issues) · [Roadmap](ROADMAP.md) · [Changelog](CHANGELOG.md) · [Screenshots](docs/screenshots/jupyterlab)
 
 ## License
+
+© 2026 KernelStudio contributors
 
 KernelStudio is open source under the [Apache License 2.0](LICENSE). You can use, modify and distribute it, including in commercial products, subject to the license terms.
 
